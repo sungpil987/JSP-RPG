@@ -1,12 +1,21 @@
-# JSP-RPG v0.6.0 — WORLD EXPANSION
+# JSP-RPG v0.7.0 — MONSTERS
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.6 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.7 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.7 MONSTERS
+- FrenchKrab CC BY 4.0 원본 4개 몬스터 모델/텍스처 및 idle/walk/attack 키프레임을 기존 JSP 리소스팩에 포함. 원본에 없는 애니메이션은 idle 대체, 키프레임 선형 보간.
+- 사냥터 자동 스폰: 타락한 묘목, 바위 갑각충, 뿔 야수, 고목 파수꾼/고대 숲의 군주.
+- 보스 2페이즈, 지면 강타/뿌리 폭발, 원형 위험 표시, 보스 체력바. 기존 보상과 길드 의뢰 연동.
+- 관리자 테스트 /rpg beast sprout|crab|hornbeast|treant (treant는 보스). 마을은 평화 난이도라 사냥터에서 테스트.
+- 접속 리소스팩 성공 시 커스텀 외형 표시. 수동 설치한 경우 /rpg models 전환. 팩 미적용/표시 제한 초과 시 기본 허스크 외형 유지.
+- 기존 MythicMobs, WorldEdit, 마을, 플레이어 데이터 유지. 기존 MythicMobs 자체 모델은 변경하지 않음.
+- 표시 엔티티 180개 상한. 기본 마크 허스크 히트박스/AI 사용; 커스텀 체형과 완벽히 일치하지 않음. 실제 렌더링과 애니메이션, 성능, 보스 패턴은 실기 검증 필요.
 
 ## v0.6 WORLD EXPANSION
 - 기존 서버 및 MythicMobs는 그대로 유지. 새 서버를 만들지 마세요.

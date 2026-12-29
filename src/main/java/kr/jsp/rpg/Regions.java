@@ -104,6 +104,10 @@ final class Regions implements Listener {
             Location dest=safe(l.getWorld(),x,zz,false);if(dest==null||Math.abs(dest.getY()-l.getY())>12)continue;
             boolean boss=z.id.equals("abyss")&&random.nextInt(8)==0&&a.getWorld().getNearbyEntities(l,48,35,48).stream().noneMatch(e->Byte.valueOf((byte)3).equals(e.getPersistentDataContainer().get(type,PersistentDataType.BYTE)));
             EntityType kind=z.id.equals("woods")?EntityType.HUSK:z.id.equals("ruins")&&random.nextBoolean()?EntityType.SKELETON:EntityType.HUSK;
+            if(p.creatures()!=null){String model=boss?"treant":z.id.equals("woods")?(random.nextBoolean()?"sprout":"crab"):z.id.equals("ruins")?"hornbeast":(random.nextBoolean()?"hornbeast":"treant");
+                Monster custom=p.creatures().spawn(dest,model,boss,z.id.equals("woods")?1:2);
+                if(custom!=null){custom.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);break;}
+            }
             Monster m=(Monster)l.getWorld().spawnEntity(dest,kind);
             int tier=boss?3:z.id.equals("woods")?1:2;
             double health=boss?180:z.id.equals("woods")?35:z.id.equals("ruins")?70:100;

@@ -35,6 +35,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Visuals visuals;
     private Regions regions;
     private Town town;
+    private Creatures creatures;
+    Creatures creatures(){return creatures;}
     Town town(){return town;}
     Regions regions(){return regions;}
     Equipment equipment(){return gear;}
@@ -76,6 +78,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         town=new Town(this);
         getServer().getPluginManager().registerEvents(town,this);
         town.start();
+        creatures=new Creatures(this,mobKey);
+        getServer().getPluginManager().registerEvents(creatures,this);
+        creatures.start();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+3);
@@ -86,7 +91,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this,this::flush,200L,200L);
     }
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
-    @Override public void onDisable(){if(visuals!=null)visuals.stop();flush();}
+    @Override public void onDisable(){if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
     @SuppressWarnings("unchecked")
@@ -192,6 +197,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
             case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}
             case "pack" -> visuals.sendPack(p);
+            case "beast" -> {if(admin(p)){if(args.length==2)creatures.spawnTest(p,args[1]);else p.sendMessage("§e/rpg beast sprout|crab|hornbeast|treant");}}
+            case "models" -> creatures.toggle(p);
             case "gear" -> gear.open(p);
             case "stats" -> gear.stats(p);
             case "loot" -> {if(admin(p))gear.testLoot(p);}

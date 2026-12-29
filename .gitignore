@@ -8,3 +8,5 @@ dist/
 src/main/resources/jsp-pack.zip
 
 vendor/
+
+src/main/resources/creature-frames.txt

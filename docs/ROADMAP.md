@@ -7,8 +7,8 @@ Progress is a scope estimate, not verified test coverage.
 | 0.3 Equipment | CI passed | set bonuses, accessories |
 | 0.4 Visual | CI passed | full custom client UI |
 | 0.5 World & Art | CI passed | in-game render and travel verification |
-| 0.6 World Expansion | Code committed | verify map availability/import and NPCs, more structures |
-| 0.7 Monsters | Planned | free 3D creatures, animation, boss patterns |
+| 0.6 World Expansion | CI passed | verify map availability/import and NPCs, more structures |
+| 0.7 Monsters | Code committed | Four community creature models, rendering/animation testing, hitboxes and further bosses |
 | 0.8 Class Expansion | Planned | class trees, advancement, ultimate skills |
 | 0.9 Story | Planned | branching story and quest journal |
 | 0.10 Dungeon | Planned | solo/party instances, mechanics, loot |
@@ -19,4 +19,4 @@ Progress is a scope estimate, not verified test coverage.
 | 0.15 Cosmetics | Planned | skins, wings, decorations |
 | 0.16 Endgame | Planned | repeatable encounters and final bosses |
 | 1.0 Release | Planned | QA, balancing, optimization |
-Overall rough estimate: 30% of the planned scope. Not a measure of fully completed features.
+Overall rough estimate: 34% of the planned scope. Not a measure of fully completed features.
