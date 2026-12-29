@@ -51,6 +51,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.24.0 던전 웨이브 전환 | CI 통과 | 웨이브 정리 후 3초 카운트다운과 이동 안내 추가. 도전 상태가 달라지면 예약 전환을 무시. Actions 52636968356에서 Java 테스트 8개와 Paper 기동, 던전 생성, 마을 가져오기, 리소스팩, 백업 검사 통과. 카운트다운 연출과 중단 상황은 실플레이 검증이 남음. |
 | 0.25.0 던전 보상 안내 | CI 통과 | 클리어 화면에 난이도별 확정 경험치·골드와 채팅에 강화 결정, 보장 장비 희귀도 범위를 표시. 보상표는 Equipment.reward tier 3 규칙과 맞춤. Actions 52638110555에서 Java 테스트 8개와 Paper 기동, 던전 생성, 마을, 리소스팩, 백업 검사 통과. 실제 플레이어에게 지급되는지는 실플레이 검증이 남음. |
 | 0.26.0 보스 2페이즈 연속 강타 | CI 통과 | 체력 절반 아래에서 기본 지면 강타 후 플레이어의 새 위치를 다시 표시하고 짧은 준비 시간 뒤 연속 강타. 2페이즈 표식, 소리, 회전 주기가 구분됨. 생존 보스가 중간에 사라지면 패턴 작업 정리. Paper smoke 회귀검사에 새 패턴 확인 추가. Actions 52638668777에서 Java 테스트 8개, Paper 기동, 던전 생성, 리소스팩, 마을과 데이터 백업 확인 통과. 연속 강타의 실제 타이밍과 회피는 플레이 검증이 남음. |
+| 0.27.0 원거리 던전 웨이브 | CI 검증 중 | 3구역을 활을 쏘는 해골 파수꾼 2마리로 분화. 메뉴에 근접·원거리·보스 순서를 표시하고, 몬스터를 모두 웨이브 관리와 보스/사망 정리에 포함. 실제 화살 피해와 방 안에서의 전투 감각은 게임 검증이 남음. |
 
 ## Estimated completion by area
 
@@ -64,8 +65,8 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 13% |
 | World, town, and travel | 10% |
 | Story and quests | 10% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 6% |
-| **Overall** | **About 16%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 8% |
+| **Overall** | **About 17%** |
 
 ## Next work
 

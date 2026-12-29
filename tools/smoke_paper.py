@@ -38,6 +38,8 @@ def main():
     dungeon_contract = [
         "room(run.slot(),run.wave())",
         "boolean boss=wave==3",
+        "Skeleton archer=world.spawn(spawn,Skeleton.class)",
+        "활 파수꾼",
         "private void cleanupSlot(int slot)",
         'path+".slot",slot',
         "record Run(int slot, int wave, Location origin, boolean hard, long startedAt)",

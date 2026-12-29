@@ -46,7 +46,7 @@ final class Dungeon implements Listener {
         Run run=runs.get(player.getUniqueId());
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
             run==null?"§5던전 입장":"§c진행 중인 도전",
-            List.of("§7솔로 · 일반 웨이브 3회 · 보스 1종","§7일반 클리어: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
+            List.of("§7근접 2구역 · 활 파수꾼 1구역 · 보스 1종","§7일반 클리어: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
         inv.setItem(13,icon(hard?Material.WITHER_SKELETON_SKULL:Material.IRON_INGOT,
             hard?"§c난이도: 고난도":"§a난이도: 일반",
@@ -109,21 +109,34 @@ final class Dungeon implements Listener {
         Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,startedAt));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
-        player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f적 "+count+"마리",5,35,10);
-        // Spawn the entire wave before enabling kill progression. Delayed spawns let an early kill
-        // observe an empty room and incorrectly advance while the remaining enemies are queued.
+        String waveName=switch(wave){case 0->"§c망각의 병사";case 1->"§6석실 파수병";case 2->"§b활 파수꾼";default->"§4봉인의 수호자";};
+        player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f"+waveName+" · "+count+"마리",5,35,10);
+        // Spawn the complete wave before death events can advance the encounter.
         for(int i=0;i<count;i++){
             Location spawn=center.clone().add((i%2==0?1:-1)*(2+i%3),0,i%2==0?2:-1);
-            Zombie mob=world.spawn(spawn,Zombie.class);mob.setAdult();mob.setPersistent(true);
-            boolean boss=wave==3;double hp=(boss?180:wave>=1?55:35)*(hard?1.6:1.0);
-            String name=boss?"§4◆ Lv.12 봉인 수호자":wave>=1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사";
-            mob.setCustomName(name);mob.setCustomNameVisible(true);
-            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);mob.setHealth(hp);
-            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)).setBaseValue((boss?8:wave>=1?5:3)*(hard?1.35:1.0));
+            boolean boss=wave==3;
+            Monster mob;
+            if(wave==2){
+                Skeleton archer=world.spawn(spawn,Skeleton.class);
+                archer.setPersistent(true);
+                archer.setCustomName("§bLv.9 활 파수꾼");
+                mob=archer;
+            }else{
+                Zombie melee=world.spawn(spawn,Zombie.class);
+                melee.setAdult();
+                melee.setPersistent(true);
+                melee.setCustomName(boss?"§4◆ Lv.12 봉인 수호자":wave==1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사");
+                mob=melee;
+            }
+            mob.setCustomNameVisible(true);
+            double hp=(boss?180:wave==2?42:wave==1?55:35)*(hard?1.6:1.0);
+            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);
+            mob.setHealth(hp);
+            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)).setBaseValue((boss?8:wave==2?4:wave==1?5:3)*(hard?1.35:1.0));
             mob.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)1);
             if(boss)mob.getPersistentDataContainer().set(bossKey,PersistentDataType.BYTE,(byte)1);
             dungeonMobs.add(mob.getUniqueId());
-            mob.getPersistentDataContainer().set(new NamespacedKey(plugin,"test_mob"),PersistentDataType.BYTE,(byte)(boss?3:wave>=1?2:1));
+            mob.getPersistentDataContainer().set(new NamespacedKey(plugin,"test_mob"),PersistentDataType.BYTE,(byte)(boss?3:wave==2?4:wave==1?2:1));
         }
         if(wave==3)startBossPattern(player,slot,hard);
     }
