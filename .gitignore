@@ -1,0 +1,6 @@
+target/
+server/
+dist/
+*.jar
+*.log
+.idea/

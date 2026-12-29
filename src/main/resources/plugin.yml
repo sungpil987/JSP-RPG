@@ -1,0 +1,11 @@
+name: JSP-RPG
+version: 0.1.0
+main: kr.jsp.rpg.RpgPlugin
+api-version: '1.20'
+commands:
+  rpg:
+    description: JSP RPG character and skills
+    usage: /rpg
+permissions:
+  jsprpg.admin:
+    default: op
