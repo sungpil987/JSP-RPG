@@ -3,6 +3,7 @@ package kr.jsp.rpg;
 import java.util.*;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.boss.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.PlayerDeathEvent;
