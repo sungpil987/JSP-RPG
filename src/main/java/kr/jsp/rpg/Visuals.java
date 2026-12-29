@@ -157,10 +157,25 @@ final class Visuals implements Listener {
         String model=mob.getPersistentDataContainer().get(new NamespacedKey(p,"creature_model"),PersistentDataType.STRING);
         if(model!=null)height=Math.max(height,model.equals("treant")?4.3:model.equals("hornbeast")?2.9:2.8);
         Location l=mob.getLocation().add((Math.random()-.5)*.6,height,(Math.random()-.5)*.6);
+        floatDamage(l,"§e§l"+number);
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
+    public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event){
+        if(!(event.getEntity() instanceof Player target)||event.getFinalDamage()<=0||!flag(target,"damage"))return;
+        Entity attacker=event.getDamager();
+        if(attacker instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)attacker=shooter;
+        if(!(attacker instanceof Monster))return;
+        String number=String.format(Locale.ROOT,"%.1f",event.getFinalDamage());
+        recentDamage.put(target.getUniqueId(),System.currentTimeMillis());
+        target.sendActionBar("§c♥ -"+number+" HP");
+        floatDamage(target.getLocation().add(0,1.8,0),"§c§l-"+number);
+    }
+    private void floatDamage(Location location,String textValue){
+        if(damageTexts.size()>=100)return;
         try{
-            TextDisplay text=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e§l"+number);d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setSeeThrough(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setTextOpacity((byte)-1);d.setPersistent(false);d.setViewRange(4);d.setVisibleByDefault(false);d.setBrightness(new Display.Brightness(15,15));});
+            TextDisplay text=location.getWorld().spawn(location,TextDisplay.class,d->{d.setText(textValue);d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setSeeThrough(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setTextOpacity((byte)-1);d.setPersistent(false);d.setViewRange(4);d.setVisibleByDefault(false);d.setBrightness(new Display.Brightness(15,15));});
             damageTexts.add(text);
-            for(Player viewer:mob.getWorld().getPlayers())if(flag(viewer,"damage"))viewer.showEntity(p,text);
+            for(Player viewer:location.getWorld().getPlayers())if(flag(viewer,"damage"))viewer.showEntity(p,text);
             int[] age={0};org.bukkit.scheduler.BukkitTask[] fade={null};
             fade[0]=Bukkit.getScheduler().runTaskTimer(p,()->{
                 if(!text.isValid()||++age[0]>=36){text.remove();damageTexts.remove(text);fade[0].cancel();return;}
@@ -168,6 +183,7 @@ final class Visuals implements Listener {
                 if(age[0]>20)text.setTextOpacity((byte)Math.max(0,255-(age[0]-20)*16));
             },1L,1L);
         }catch(RuntimeException ex){p.getLogger().warning("Floating damage display unavailable: "+ex.getMessage());}
+    }
     }
     private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
     private ItemStack icon(Material material,int cmd,String title,String... lore){
