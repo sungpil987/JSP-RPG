@@ -34,6 +34,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Equipment gear;
     private Visuals visuals;
     private Regions regions;
+    private Town town;
+    Town town(){return town;}
     Regions regions(){return regions;}
     Equipment equipment(){return gear;}
     Visuals visuals(){return visuals;}
@@ -71,6 +73,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         visuals=new Visuals(this,weaponKey);
         getServer().getPluginManager().registerEvents(visuals,this);
         visuals.start();
+        town=new Town(this);
+        getServer().getPluginManager().registerEvents(town,this);
+        town.start();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+3);
@@ -121,6 +126,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         p.sendMessage("§a+"+reward+" RPG 경험치");
         if(level(p)>old){p.sendTitle("§6LEVEL UP","§f레벨 "+level(p),5,40,10);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,1,1);}
         gear.reward(p,tier);
+        if(town!=null)town.onKill(p,tier);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void onEvade(EntityDamageByEntityEvent e){
@@ -183,6 +189,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");
+            case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
             case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}
             case "pack" -> visuals.sendPack(p);
             case "gear" -> gear.open(p);

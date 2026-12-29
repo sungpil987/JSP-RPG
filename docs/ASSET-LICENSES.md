@@ -4,3 +4,5 @@
 - Game-icons.net, icons by Lorc and Delapouite, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4 . Rasterized/recolored icons; see tools/generate_pack.py for exact icon names.
 - Minecraft base textures are references to user-installed assets, not distributed.
 All art is free of charge. Attribution included inside generated resource pack. Do not remove credits; review upstream permissions again before commercial distribution.
+
+- BuildSchem, Mossheart Village Survival Hub, CC BY-NC 4.0: https://www.schemcraft.com/schematics/mossheart-village-survival-hub . Optional schematic download/import into separate world. Not yet verified in game.

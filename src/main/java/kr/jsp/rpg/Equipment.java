@@ -34,6 +34,10 @@ final class Equipment implements Listener {
         String j=str(i,weapon);
         return plugin.playerLevel(p)>=n(i,req)&&(j.isEmpty()||j.equals(plugin.playerJob(p)));
     }
+    long balance(Player p){return gold(p);}
+    boolean pay(Player p,long amount){if(amount<0||gold(p)<amount)return false;gold(p,-amount);return true;}
+    void awardGold(Player p,long amount){if(amount>0)gold(p,amount);}
+    void awardShards(Player p,int amount){if(amount>0)give(p,shards(amount));}
     private long gold(Player p){return Math.max(0,plugin.getConfig().getLong(plugin.playerPath(p)+".gold",0));}
     private void gold(Player p,long delta){plugin.getConfig().set(plugin.playerPath(p)+".gold",Math.max(0,Math.min(1000000000L,gold(p)+delta)));plugin.changed();}
     private void give(Player p,ItemStack i){p.getInventory().addItem(i).values().forEach(x->p.getWorld().dropItemNaturally(p.getLocation(),x));}

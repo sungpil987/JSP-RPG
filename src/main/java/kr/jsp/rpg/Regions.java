@@ -15,7 +15,7 @@ final class Regions implements Listener {
     private record Zone(String id,String name,int level,int x,int z,int radius,int cap,String description){}
     private static final List<Zone> Z=List.of(
         new Zone("haven","은빛 쉼터",1,0,0,35,0,"안전 지역 · 모험의 시작"),
-        new Zone("woods","안개 숲",1,120,0,45,5,"타락한 병사 · 야생 늑대 대신 적대 몹"),
+        new Zone("woods","안개 숲",1,120,0,45,5,"타락한 병사 · 초보 모험가 사냥터"),
         new Zone("ruins","황혼 폐허",5,300,80,55,6,"저주받은 기사 · 해골 궁수"),
         new Zone("abyss","잿빛 전장",12,480,-100,65,7,"폐허의 수호자 · 정예 몬스터"));
     private final RpgPlugin p;
@@ -35,6 +35,7 @@ final class Regions implements Listener {
         return new Location(world,cfg.getDouble(key+".x",base.getX()+z.x),cfg.getDouble(key+".y",base.getY()),cfg.getDouble(key+".z",base.getZ()+z.z));
     }
     private Zone at(Location l){
+        if(p.town()!=null&&p.town().isTown(l.getWorld()))return Z.get(0);
         for(Zone z:Z){Location a=anchor(z);if(a!=null&&a.getWorld().equals(l.getWorld())&&Math.hypot(a.getX()-l.getX(),a.getZ()-l.getZ())<=z.radius)return z;}return null;
     }
     private Location safe(World w,int x,int z,boolean load){
@@ -55,6 +56,7 @@ final class Regions implements Listener {
         Zone z=find(id);if(z==null){player.sendMessage("§c알 수 없는 지역");return;}
         if(p.playerLevel(player)<z.level){player.sendMessage("§c필요 레벨: "+z.level);return;}
         if(System.currentTimeMillis()-lastCombat.getOrDefault(player.getUniqueId(),0L)<10000){player.sendMessage("§c전투 후 10초 동안 이동할 수 없습니다.");return;}
+        if(z.id.equals("haven")&&p.town()!=null&&p.town().arrival()!=null){player.teleport(p.town().arrival());player.sendTitle("§6은빛 쉼터","§7모험가의 마을",10,45,15);return;}
         Location a=anchor(z);if(a==null){player.sendMessage("§c지역 월드가 로드되지 않았습니다.");return;}
         Location dest=null;
         // Search only around the configured center; never create or overwrite terrain.

@@ -1,5 +1,5 @@
 name: JSP-RPG
-version: 0.5.0
+version: 0.6.0
 main: kr.jsp.rpg.RpgPlugin
 api-version: '1.20'
 commands:
@@ -10,4 +10,4 @@ permissions:
   jsprpg.admin:
     default: op
 
-softdepend: [MythicMobs]
+softdepend: [MythicMobs, WorldEdit]

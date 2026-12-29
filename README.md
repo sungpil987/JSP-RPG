@@ -1,17 +1,28 @@
-# JSP-RPG v0.5.0 — WORLD & COMMUNITY ART
+# JSP-RPG v0.6.0 — WORLD EXPANSION
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.5 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.6 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.6 WORLD EXPANSION
+- 기존 서버 및 MythicMobs는 그대로 유지. 새 서버를 만들지 마세요.
+- 서버를 종료하고 setup-town.bat을 실행(YES). 공개 맵/WorldEdit 7.2.15를 패키지에서 복사하거나 공식 배포처에서 내려받습니다. 자동 맵 다운로드가 막히면 브라우저에서 ZIP/.schem을 받은 뒤 파일 경로 입력.
+- start.bat 실행: 첫 마을 가져오기는 별도 jsp_haven 월드에서만 진행. 기존 world는 절대 변경하지 않음. 큰 맵 가져오기 중 지연 가능. 완료 후 지역 지도 > 은빛 쉼터로 이동.
+- 마을 안내인/대장장이/상인/길드 NPC 우클릭. 안내, 공방, 골드 상점, 첫 사냥 의뢰.
+- 통합 메뉴 > 모험가 길드에서 의뢰 수락/보상도 가능. RPG 몬스터 5마리 처치 보상 150골드/결정 5개.
+- OP 명령: /rpg town import (아직 가져오지 않은 경우), /rpg town npc guide|smith|merchant|guild (마을 내부 NPC 위치 조정).
+- 공개 건축: Mossheart Village Survival Hub, BuildSchem, CC BY-NC 4.0. https://www.schemcraft.com/schematics/mossheart-village-survival-hub
+- 가져오기가 실패하면 자동으로 재시도하거나 월드를 덮어쓰지 않습니다. latest.log 보내주세요. 맵 미설치 상태에서도 기존 RPG와 길드 메뉴는 동작합니다.
+- 마을의 NPC는 현재 기본 주민 모델입니다. 외부 커스텀 NPC 모델은 이후 작업.
 
 ## v0.5 WORLD & COMMUNITY ART
 - 실제 공개 모델 12종 (FrenchKrab 검/단검 7, Magic-RP 지팡이/활 5), Game-icons.net UI 13개. 기존 CustomModelData 및 장비 유지. 일부 등급은 동일 모델 공유.
 - 4개 지역: 은빛 쉼터(1), 안개 숲(1), 황혼 폐허(5), 잿빛 전장(12). 통합 메뉴 > 지역 지도에서 이동. 자동 사냥 몹, 레벨 해금, 전투 중 이동 제한, 안전지대.
-- 기존 월드 지형을 그대로 이용. 기본 위치는 월드 스폰에서 상대 좌표. 안전한 지점이 없으면 OP /rpg region set haven|woods|ruins|abyss 로 위치 지정. 지역 건축물/외부 맵은 아직 포함되지 않음.
+- 기존 월드 지형을 그대로 이용. 기본 위치는 월드 스폰에서 상대 좌표. 안전한 지점이 없으면 OP /rpg region set haven|woods|ruins|abyss 로 위치 지정. v0.6은 별도 마을 맵 가져오기 지원.
 - 새 공개 에셋은 빌드 시 고정 커밋에서 가져오며 출처는 docs/ASSET-LICENSES.md 및 리소스팩 CREDITS.md.
 - 기존 MythicMobs 재설치 금지. 자체 사냥터 몹은 기존 보상 엔진과 연결되고 기존 MythicMobs 몬스터도 유지.
 - Shift+Q (아이템을 들고) 또는 나침반 우클릭으로 메뉴.
@@ -54,4 +65,4 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 5.6.2 초기화 오류에 대한 대체 버전 시도이며 실제 서버 구동 검증은 아직 하지 않았습니다.
 
 ## 개발 상태
-v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4 빌드 성공. v0.5는 실제 플레이 및 리소스팩 렌더링 검증 전. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
+v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4 빌드 성공. v0.5 빌드 성공. v0.6 실제 서버 및 마을 가져오기 검증 전. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
