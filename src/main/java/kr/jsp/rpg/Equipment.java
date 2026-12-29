@@ -139,7 +139,7 @@ final class Equipment implements Listener {
         int u=n(item,upgrade),rank=n(item,rarity);
         if(clicked==14){
             if(!e.isShiftClick()){p.sendMessage("§c분해는 Shift+클릭으로 확인하세요.");return;}
-            p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");open(p);return;
+            p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");reopen(p);return;
         }
         if(clicked==10&&u>=10){p.sendMessage("§c최대 강화입니다.");return;}
         int cost=clicked==10?30+u*20:60, crystals=clicked==10?2+u:3;
@@ -149,7 +149,8 @@ final class Equipment implements Listener {
         if(clicked==12){roll(m,!str(item,weapon).isEmpty(),rank);p.sendMessage("§b옵션 재련 완료");}
         else if(ThreadLocalRandom.current().nextInt(100)<Math.max(40,100-u*7)){m.getPersistentDataContainer().set(upgrade,PersistentDataType.INTEGER,u+1);p.sendMessage("§a강화 성공! +"+(u+1));p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.6f,1.4f);}
         else p.sendMessage("§c강화 실패. 장비와 강화 단계는 유지됩니다.");
-        item.setItemMeta(m);refresh(item);open(p);
+        item.setItemMeta(m);refresh(item);reopen(p);
     }
+    private void reopen(Player p){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline()&&p.getOpenInventory().getTopInventory().getHolder() instanceof Menu)open(p);});}
     @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);}
 }
