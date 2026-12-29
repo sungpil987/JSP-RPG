@@ -26,7 +26,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.9 Combat diagnostics | CI passed | `/rpg diagnose` explains whether the current town protection blocks damage and reports HUD, target, and damage display settings. Compile, resource checks, Paper startup, and town import passed; real player combat remains unverified. |
 | 0.9.10 Adventure boss support | CI passed | Boss target selection and delayed area damage now treat Survival and Adventure players consistently, matching custom-mob retaliation. Compile, resource checks, Paper startup, and town import passed; live boss telegraphs and damage remain unverified. |
 | 0.9.11 Shared creature hitbox | CI passed | Custom-mob melee, retaliation, and target selection now use one model-sized bounds method, reducing divergence between what can be targeted and hit. Compile, resource checks, Paper startup, and town import passed; real client alignment remains unverified. |
-| 0.9.12 Hitbox consistency follow-up | Implemented; CI pending | Confirms the shared bounding calculation is used by melee, retaliation, and custom-target selection, with the same per-model dimensions. Actual visual alignment remains an in-game check. |
+| 0.9.12 Hitbox consistency follow-up | CI passed | Confirms the shared bounding calculation is used by melee, retaliation, and custom-target selection, with the same per-model dimensions. Compile, resource checks, Paper startup, and town import passed; actual visual alignment remains an in-game check. |
 
 ## Estimated completion by area
 
