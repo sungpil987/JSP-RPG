@@ -20,7 +20,7 @@ import org.bukkit.persistence.PersistentDataType;
 final class Visuals implements Listener {
     private final RpgPlugin p;
     private final NamespacedKey weapon,rarity,menuKey;
-    private final NamespacedKey creatureModel;
+    private final NamespacedKey creatureModel,creatureBoss;
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Map<UUID,BossBar> targetBars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
@@ -34,7 +34,7 @@ final class Visuals implements Listener {
     private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD,Material.IRON_SWORD,Material.BLAZE_ROD,Material.IRON_SWORD,Material.IRON_SWORD};
     private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기","신성 참격","영혼 수확","나선 찌르기","연환권"};
     private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
-    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureModel=new NamespacedKey(p,"creature_model");}
+    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureModel=new NamespacedKey(p,"creature_model");creatureBoss=new NamespacedKey(p,"creature_boss");}
     void start(){
         try(InputStream in=p.getResource("jsp-pack.zip")){
             if(in==null)throw new IOException("Missing bundled resource pack");
@@ -118,7 +118,7 @@ final class Visuals implements Listener {
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
         Monster target=flag(player,"target")?target(player):null;
-        if(target==null)clearTarget(player);else{
+        if(target==null||target.getPersistentDataContainer().has(creatureBoss,PersistentDataType.BYTE))clearTarget(player);else{
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
             double targetMax=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
             BossBar targetBar=targetBars.computeIfAbsent(player.getUniqueId(),id->{BossBar created=Bukkit.createBossBar("",BarColor.PURPLE,BarStyle.SEGMENTED_12);created.addPlayer(player);return created;});
