@@ -41,7 +41,7 @@ def main():
         "private void cleanupSlot(int slot)",
         'path+".slot",slot',
         "record Run(int slot, int wave, Location origin, boolean hard, long startedAt)",
-        "startWave(killer,run.slot(),run.wave()+1,run.hard(),run.startedAt())",
+        "startWave(killer,run.slot(),next,run.hard(),run.startedAt())",
         'silent-crypt-hard-clears',
         "dungeon_boss",
         "startBossPattern(player,slot,hard)",
