@@ -1,27 +1,31 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$expected = 'e29aa3457ee06d5c03ce86c35f1996f8'
-$page = 'https://www.curseforge.com/minecraft/bukkit-plugins/mythicmobs/files/5271321'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$headers = @{'User-Agent'='JSP-RPG/0.2 (https://github.com/sungpil987/JSP-RPG)'}
 $plugins = Join-Path $PSScriptRoot 'server/plugins'
-$jar = Join-Path $plugins 'MythicMobs-5.6.2.jar'
 New-Item -ItemType Directory -Force $plugins | Out-Null
+$v = Invoke-RestMethod -Headers $headers -Uri 'https://api.modrinth.com/v2/version/FTWvGuE5'
+if ($v.project_id -ne 'NLuc7Jjh' -or $v.game_versions -notcontains '1.20.1') { throw 'Unexpected MythicMobs release metadata.' }
+$f = $v.files | Where-Object { $_.primary } | Select-Object -First 1
+if (!$f -or !$f.hashes.sha512) { throw 'Missing official file metadata.' }
+$jar = Join-Path $plugins 'MythicMobs-5.7.2.jar'
 $existing = @(Get-ChildItem $plugins -Filter '*MythicMobs*.jar' -File)
-if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and (Get-FileHash $existing[0].FullName -Algorithm MD5).Hash.ToLower() -ne $expected)) {
-    throw 'Move existing incompatible or duplicate MythicMobs jars outside server/plugins. Keep the configuration directory.'
+if ($existing.Count -eq 1 -and (Get-FileHash $existing[0].FullName -Algorithm SHA512).Hash.ToLower() -eq $f.hashes.sha512.ToLower()) {
+    Write-Host 'Correct MythicMobs 5.7.2 jar installed. Start server to check initialization.'
+    exit 0
 }
-if ($existing.Count -eq 0) {
-    $candidate = Join-Path $env:USERPROFILE 'Downloads/MythicMobs-5.6.2.jar'
-    if (!(Test-Path -LiteralPath $candidate) -or (Get-FileHash -LiteralPath $candidate -Algorithm MD5).Hash.ToLower() -ne $expected) {
-        Write-Host 'CurseForge requires a browser download. Opening official free 5.6.2 page.'
-        Start-Process $page
-        Write-Host 'Click Download in the browser, then return here.'
-        $candidate = (Read-Host 'Enter full path to downloaded jar, or press Enter to check Downloads').Trim().Trim('"')
-        if (!$candidate) { $candidate = Join-Path $env:USERPROFILE 'Downloads/MythicMobs-5.6.2.jar' }
-    }
-    if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) { throw 'Jar not found. Download the file and rerun installer.' }
-    if ((Get-FileHash -LiteralPath $candidate -Algorithm MD5).Hash.ToLower() -ne $expected) { throw 'Checksum mismatch. Download official 5.6.2 from the linked page.' }
-    Copy-Item -LiteralPath $candidate -Destination $jar
-} else { $jar = $existing[0].FullName }
-Write-Host "Installed: $jar"
-Write-Host 'Start server once without copying any custom YAML. Confirm MythicMobs is enabled using plugins.'
-Write-Host 'Stop the server, then run apply-mythic-content.bat to install JSP content.'
+Write-Host 'Stop server before continuing. Existing MythicMobs files will be backed up.'
+if ((Read-Host 'Type YES if server is stopped') -cne 'YES') { exit 1 }
+$temp = Join-Path $PSScriptRoot 'mythic-download.jar.part'
+try {
+    Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri $f.url -OutFile $temp
+    if ((Get-FileHash $temp -Algorithm SHA512).Hash.ToLower() -ne $f.hashes.sha512.ToLower()) { throw 'SHA512 mismatch' }
+    $backup = Join-Path $PSScriptRoot ('mythic-backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+    New-Item -ItemType Directory -Path $backup | Out-Null
+    foreach ($old in $existing) { Move-Item -LiteralPath $old.FullName -Destination $backup }
+    $config = Join-Path $plugins 'MythicMobs'
+    if (Test-Path $config) { Move-Item -LiteralPath $config -Destination $backup }
+    Move-Item -LiteralPath $temp -Destination $jar
+    Write-Host "Installed $jar. Backup: $backup"
+} finally { if (Test-Path $temp) { Remove-Item $temp } }
+Write-Host 'Start server, check plugins and mm version. Stop before running apply-mythic-content.bat.'
