@@ -77,7 +77,7 @@ final class Visuals implements Listener {
             job=meta.getPersistentDataContainer().getOrDefault(weapon,PersistentDataType.STRING,"none");
         }
         return "리소스팩="+packStatus.getOrDefault(player.getUniqueId(),"UNKNOWN")+" / 팩서버="+(packUrl==null?"OFFLINE":packUrl)
-            +" / 손아이템="+item+" / 직업키="+job+" / 모델CMD="+model+" / 피해표시="+flag(player,"damage");
+            +" / 손아이템="+item+" / 직업키="+job+" / 모델CMD="+model+" / HUD="+flag(player,"hud")+" / 타겟표시="+flag(player,"target")+" / 피해표시="+flag(player,"damage");
     }
     @EventHandler public void packStatus(PlayerResourcePackStatusEvent e){packStatus.put(e.getPlayer().getUniqueId(),e.getStatus().name());e.getPlayer().sendMessage("§7[JSP] 리소스팩: "+e.getStatus().name());}
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}

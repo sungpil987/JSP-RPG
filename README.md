@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.8 — TARGET HEALTH BAR
+# JSP-RPG v0.9.9 — COMBAT DIAGNOSTICS
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -8,7 +8,10 @@
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
 
-## v0.9.8 TARGET HEALTH BAR
+## v0.9.9 COMBAT DIAGNOSTICS
+- `/rpg diagnose`가 현재 위치의 전투 판정(마을 안전지대 피해 차단 여부), HUD/타겟/피해 표시 설정을 한 화면에서 확인.
+- 기존 타겟 이름·HP 보스바와 Paper 서버 검증 유지.
+
 - 조준 중인 일반 몬스터와 커스텀 몬스터의 이름 및 현재/최대 HP를 별도 타겟 보스바와 액션바에 표시. 커스텀 몬스터는 외형 모델 크기로 조준 판정.
 - 통합 메뉴 > 환경 설정에서 타겟 표시를 끌 수 있음. 타겟 해제, HUD 끄기, 접속 종료 시 보스바를 정리. 기본 RPG HUD와 피해 숫자 설정 유지.
 - Paper 빌드와 팩·마을 스모크 검증은 CI에서 확인. 조준 거리와 표시 겹침은 실제 클라이언트에서 확인 필요.
