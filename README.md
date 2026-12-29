@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.4 — FIRST ARRIVAL
+# JSP-RPG v0.9.5 — COMBAT STABILITY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.5 COMBAT STABILITY
+- 커스텀 몬스터가 렌더링용 Display 엔티티 상태와 무관하게 서버에서 플레이어를 추적하고, 커스텀 체형 판정에 닿으면 공격하도록 보강.
+- 보스는 기존 예고 패턴 공격을 유지하고 일반 커스텀 몬스터만 보조 근접 공격 경로를 사용. 안전지대와 평화 난이도에서는 공격하지 않음.
+- Paper 자동 구동 및 컴파일은 CI에서 재검증. 실제 플레이 피해량·경직·애니메이션은 접속 테스트가 필요.
 
 ## v0.9.4 FIRST ARRIVAL
 - 새로 접속하는 플레이어는 준비된 별도 마을 월드가 있으면 은빛 쉼터 광장으로 자동 안내되고 기본 직업 무기를 받습니다.

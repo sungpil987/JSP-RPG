@@ -25,6 +25,7 @@ final class Creatures implements Listener {
     private final Map<String,Model> models=new HashMap<>();
     private final Map<UUID,Render> rendered=new HashMap<>();
     private final Map<UUID,Long> attacks=new HashMap<>();
+    private final Map<UUID,Long> nextAttack=new HashMap<>();
     private final Map<UUID,BossFight> fights=new HashMap<>();
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>();
@@ -65,7 +66,7 @@ final class Creatures implements Listener {
         }catch(Exception ex){models.clear();p.getLogger().warning("Creature models unavailable; vanilla combat remains active: "+ex);}
         Bukkit.getScheduler().runTaskTimer(p,this::update,2L,2L);
     }
-    void stop(){for(Render r:new ArrayList<>(rendered.values()))remove(r);bars.values().forEach(BossBar::removeAll);bars.clear();fights.clear();attacks.clear();}
+    void stop(){for(Render r:new ArrayList<>(rendered.values()))remove(r);bars.values().forEach(BossBar::removeAll);bars.clear();fights.clear();attacks.clear();nextAttack.clear();}
     @EventHandler public void pack(PlayerResourcePackStatusEvent e){
         if(e.getStatus()==PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)ready.add(e.getPlayer().getUniqueId());
         else if(e.getStatus()==PlayerResourcePackStatusEvent.Status.DECLINED||e.getStatus()==PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD)ready.remove(e.getPlayer().getUniqueId());
@@ -135,7 +136,7 @@ final class Creatures implements Listener {
     }
     @EventHandler public void death(EntityDeathEvent e){
         UUID id=e.getEntity().getUniqueId();Render r=rendered.get(id);if(r!=null)remove(r);
-        attacks.remove(id);fights.remove(id);
+        attacks.remove(id);nextAttack.remove(id);fights.remove(id);
     }
     private boolean near(Monster m,Player player,double distance){return player.isOnline()&&player.getWorld().equals(m.getWorld())&&player.getLocation().distanceSquared(m.getLocation())<=distance*distance;}
     private boolean canRender(Monster m){
@@ -193,6 +194,7 @@ final class Creatures implements Listener {
                     Model model=models.get(id);
                     if(model!=null&&canRender(m)&&!rendered.containsKey(m.getUniqueId()))add(m,model);
                     if(isBoss(m)){seenBoss.add(m.getUniqueId());fight(m);}
+                    else retaliate(m);
                 }
                 if(isBoss(m)&&near(m,player,30)){
                     Monster old=nearestBoss.get(player.getUniqueId());
@@ -207,6 +209,29 @@ final class Creatures implements Listener {
             bar.setTitle("§5◆ 고대 숲의 군주 §f"+(hp<=.5?"PHASE 2":"PHASE 1")+" §c"+(int)Math.ceil(boss.getHealth())+" HP");bar.setColor(hp<=.5?BarColor.RED:BarColor.PURPLE);bar.setProgress(Math.max(0,Math.min(1,hp)));bar.setVisible(true);
         }
         fights.keySet().removeIf(id->!seenBoss.contains(id));attacks.entrySet().removeIf(x->x.getValue()<tick);
+    }
+    private void retaliate(Monster mob){
+        if(mob.getWorld().getDifficulty()==Difficulty.PEACEFUL||p.town()!=null&&p.town().isReadyTown(mob.getWorld()))return;
+        Player target=null;double nearest=18*18;
+        for(Player player:mob.getWorld().getPlayers()){
+            if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)continue;
+            double distance=player.getLocation().distanceSquared(mob.getLocation());
+            if(distance<nearest){nearest=distance;target=player;}
+        }
+        mob.setTarget(target);
+        if(target==null||!mob.hasLineOfSight(target)||tick<nextAttack.getOrDefault(mob.getUniqueId(),0L))return;
+        String kind=mob.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
+        double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
+        double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
+        Location at=mob.getLocation();
+        org.bukkit.util.BoundingBox body=new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half).expand(.7,.45,.7);
+        if(!body.overlaps(target.getBoundingBox()))return;
+        var attack=mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
+        if(attack==null)return;
+        nextAttack.put(mob.getUniqueId(),tick+20);
+        attacks.put(mob.getUniqueId(),tick+8);
+        mob.getWorld().playSound(mob.getLocation(),Sound.ENTITY_PLAYER_ATTACK_STRONG,0.7f,0.9f);
+        target.damage(attack.getValue(),mob);
     }
     private void fight(Monster m){
         BossFight b=fights.computeIfAbsent(m.getUniqueId(),id->new BossFight(tick));
