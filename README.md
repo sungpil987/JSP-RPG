@@ -1,4 +1,4 @@
-# JSP-RPG v0.13.0 — DAMAGE NUMBER READABILITY
+# JSP-RPG v0.14.0 — DUNGEON DIFFICULTY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.14.0 DUNGEON DIFFICULTY
+- 침묵의 지하성에 일반/고난도 선택 추가. 고난도는 적 체력 1.6배, 공격력 1.35배로 조정하고 클리어 시 경험치 750, 일반 보상, 골드 300, 강화 결정 5개 지급.
+- 고난도 클리어 횟수를 따로 저장하고, 진행 중 난이도 변경을 막음. 기존 클리어 기록과 플레이어 데이터 구조는 유지.
+- CI 검증은 빌드 후 확인 예정. 난이도 밸런스와 실플레이 클리어는 별도 확인 필요.
 
 ## v0.13.0 DAMAGE NUMBER READABILITY
 - 피해 숫자를 켠 플레이어에게만 TextDisplay를 전송해 개인 표시 설정이 다른 플레이어의 화면에 섞이지 않도록 변경.
