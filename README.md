@@ -22,10 +22,11 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 - 서버 콘솔에서 op <닉네임>으로 관리 권한 지정 가능.
 - 현재 활은 스킬용 무기이며 기본 활 당기기는 우클릭 스킬에 의해 대체됩니다.
 
-## 선택: MythicMobs 무료판
-서버를 종료한 상태에서 install-mythic.bat 실행 (Modrinth 5.7.2 버전 고정, SHA512 검증). 그 뒤 start.bat, /mm mobs spawn JSPBandit 1 또는 /mm mobs spawn JSPGuardian 1 (OP).
-선택 플러그인 설치와 YAML은 별도 실기 검증 필요. 자체 코어는 외부 플러그인 없이 동작.
-공식 배포: https://modrinth.com/plugin/mythicmobs/version/5.7.2
+## 선택: MythicMobs 무료판 (설치 핫픽스)
+서버 종료 후 install-mythic.bat 실행. 공식 CurseForge 무료 5.6.2 (1.20.1 지원) 고정 및 공개 MD5 일치 확인.
+다운로드 오류 시 https://dev.curseforge.com/projects/mythicmobs/files/5271321 에서 JAR를 받아 server/plugins 에 넣고 install-mythic.bat 재실행. 기존 다른 MythicMobs JAR는 서버를 종료한 후 폴더 밖으로 이동. 설정 폴더는 보존.
+서버 재시작 후 콘솔에서 plugins, mm version, mm mobs list. 게임에서 OP 권한으로 /mm mobs spawn JSPBandit 1 또는 /mm mobs spawn JSPGuardian 1.
+설치와 YAML은 실제 환경 검증 필요. 자체 코어는 외부 플러그인 없이 동작.
 
 ## 개발 상태
 v0.1 접속 성공. v0.2는 실제 플레이 검증 전. 외형은 기본 마크 모델이며 커스텀 리소스팩/3D 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
