@@ -43,6 +43,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Progression progression;
     private Story story;
     private DataBackups dataBackups;
+    private Dungeon dungeon;
     Story story(){return story;}
     Progression progression(){return progression;}
     String baseJobLabel(Player p){return job(p).name;}
@@ -51,6 +52,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     Regions regions(){return regions;}
     Equipment equipment(){return gear;}
     Visuals visuals(){return visuals;}
+    Dungeon dungeon(){return dungeon;}
     int mana(Player p){return state(p).mana;}
     int maxMana(Player p){return job(p).max;}
     int experience(Player p){return xp(p);}
@@ -76,6 +78,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @Override public void onEnable(){
         dataBackups=new DataBackups(this);
         dataBackups.snapshotIfDue();
+        dungeon=new Dungeon(this);
+        dungeon.start();
+        getServer().getPluginManager().registerEvents(dungeon,this);
         mobKey=new NamespacedKey(this,"test_mob");weaponKey=new NamespacedKey(this,"combat_weapon");
         getServer().getPluginManager().registerEvents(this,this);
         progression=new Progression(this);
@@ -169,6 +174,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         gear.reward(p,tier);
         if(town!=null)town.onKill(p,tier);
         if(story!=null)story.kill(p,tier,region,model);
+        if(dungeon!=null)dungeon.killed(p,id);
     }
     void awardExperience(Player p,int reward){
         if(reward<=0)return;int old=level(p);
@@ -226,6 +232,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             p.sendMessage("§e/rpg class warrior|mage|archer|assassin|paladin|necromancer|lancer|monk §7직업 선택 및 무기 지급");
             p.sendMessage("§e/rpg skill [1|2] §7스킬 | /rpg dodge §7회피");
             p.sendMessage("§7전용 무기: 우클릭 / Shift+우클릭 / F. 테스트 몹: /rpg mob [soldier|elite|boss]");
+            p.sendMessage("§7솔로 던전은 Shift+Q 통합 메뉴의 ‘봉인 던전’에서 입장할 수 있습니다.");
             p.sendMessage("§e/rpg gear §7장비 공방 | /rpg stats §7장비 능력치");
             return true;
         }
@@ -240,6 +247,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             }
             case "menu" -> visuals.open(p,"main");
             case "quests","journal" -> story.open(p,"main");
+            case "dungeon","crypt" -> dungeon.open(p);
             case "diagnose" -> {
                 boolean protectedTown=town.isReadyTown(p.getWorld());
                 p.sendMessage("§6[JSP] §f"+town.diagnostic());

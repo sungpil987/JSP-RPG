@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.10.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.11.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.10.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.11.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -75,7 +75,7 @@ def main():
                     break
                 if process.poll() is not None:
                     break
-            required = ["Enabling JSP-RPG", "Loaded community creature models:"]
+            required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated."]
             missing = [marker for marker in required[:2] if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")

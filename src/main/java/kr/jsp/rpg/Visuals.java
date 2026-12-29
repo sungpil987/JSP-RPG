@@ -180,6 +180,7 @@ final class Visuals implements Listener {
             i.setItem(22,button(11,"§e지역 지도","§7사냥터 이동, 레벨 및 지역 정보"));
             i.setItem(20,button(0,"§6모험가 길드","§7의뢰 확인 및 마을 안내"));
             i.setItem(24,button(13,"§e퀘스트 일지","§7메인 스토리, 서브 퀘스트, 일일 의뢰"));
+            i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 4개 웨이브 · 보스"));
             i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
             i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
@@ -211,7 +212,7 @@ final class Visuals implements Listener {
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==40){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
-                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
+                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}

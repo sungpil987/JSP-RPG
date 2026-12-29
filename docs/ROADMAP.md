@@ -30,6 +30,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.13 Adventure combat fix | CI passed | Player swing detection now shares Survival/Adventure eligibility with mob retaliation and boss attacks. Compile, resource checks, Paper startup, and town import passed; real client combat remains unverified. |
 | 0.9.14 Boss HUD cleanup | CI passed | Hides the generic target health bar for tagged bosses so their dedicated phase boss bar is not duplicated; keeps target name/HP action-bar text. Compile, resource checks, Paper startup, and town import passed; client layout remains unverified. |
 | 0.10.0 Player-data safety | CI passed | Creates a daily rolling snapshot of the plugin config (player progression), retains seven, and reports backup status in `/rpg diagnose`. Paper smoke confirmed snapshot creation; restore procedure and world backups remain unverified. |
+| 0.11.0 Solo dungeon slice | In CI | Adds a separate `jsp_dungeon` world with five generated chambers, isolated player coordinate strips, a four-wave encounter with a boss, GUI entry/exit, failure cleanup, and XP/equipment rewards. Startup smoke checks world/chamber generation. Player combat, boss clear, rewards and return behavior still require a real client. The researched Utogi map is not bundled because its page's download control did not deliver the schematic file in this run. |
 
 ## Estimated completion by area
 
@@ -43,7 +44,7 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 10% |
 | World, town, and travel | 10% |
 | Story and quests | 10% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 0% |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 1% |
 | **Overall** | **About 12%** |
 
 ## Next work
@@ -51,7 +52,7 @@ These conservative estimates are against the full requested game, not percentage
 1. In a live client, verify shared custom-mob hitboxes, target HUD and target health bar aim/visibility, custom mob and Adventure-mode boss retaliation/damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
-4. Only after those checks pass, apply a licensed dungeon schematic and build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.
+4. Test the first solo dungeon end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
 5. Continue with differentiated advancement branches, equipment 2.0, authored connected region maps, and then client-side UI work.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
