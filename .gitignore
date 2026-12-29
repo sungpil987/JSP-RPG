@@ -6,3 +6,5 @@ dist/
 .idea/
 
 src/main/resources/jsp-pack.zip
+
+vendor/

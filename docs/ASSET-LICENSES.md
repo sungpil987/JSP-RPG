@@ -1,2 +1,6 @@
-# Asset provenance
-All JSP textures, icons and 3D models in v0.4 are generated from original project code in tools/generate_pack.py. No third-party paid or downloaded artwork is bundled. Vanilla Minecraft model/texture references are resolved by the user's installed game. No Minecraft client assets are redistributed.
+# Third-party art credits
+- FrenchKrab, mc-blockbench-models, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): https://github.com/FrenchKrab/mc-blockbench-models/tree/3a568ceda77434a17e2722459e8becf48a1f6920 . Converted seven Java Blockbench sword and dagger models to Java resource-pack JSON; original textures retained. 
+- elBukkit Magic-RP, resource pack Creative Commons 3.0 as specified by its README (not the MIT code license; exact CC variant not specified upstream): https://github.com/elBukkit/Magic-RP/tree/6679352138ae6e6f29811fc8aae53c9a621268da . Staff survival/magicka/wolf and longbow/Egypt models and required textures from src/1.20; reused for this noncommercial project. See upstream credits and license. No claim of ownership.
+- Game-icons.net, icons by Lorc and Delapouite, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/): https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4 . Rasterized/recolored icons; see tools/generate_pack.py for exact icon names.
+- Minecraft base textures are references to user-installed assets, not distributed.
+All art is free of charge. Attribution included inside generated resource pack. Do not remove credits; review upstream permissions again before commercial distribution.

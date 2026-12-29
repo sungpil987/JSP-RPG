@@ -1,0 +1,116 @@
+package kr.jsp.rpg;
+
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+final class Regions implements Listener {
+    private record Zone(String id,String name,int level,int x,int z,int radius,int cap,String description){}
+    private static final List<Zone> Z=List.of(
+        new Zone("haven","은빛 쉼터",1,0,0,35,0,"안전 지역 · 모험의 시작"),
+        new Zone("woods","안개 숲",1,120,0,45,5,"타락한 병사 · 야생 늑대 대신 적대 몹"),
+        new Zone("ruins","황혼 폐허",5,300,80,55,6,"저주받은 기사 · 해골 궁수"),
+        new Zone("abyss","잿빛 전장",12,480,-100,65,7,"폐허의 수호자 · 정예 몬스터"));
+    private final RpgPlugin p;
+    private final NamespacedKey type,region;
+    private final Map<UUID,String> current=new HashMap<>();
+    private final Map<UUID,Long> lastCombat=new HashMap<>();
+    private int tick;
+    Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
+    void start(){Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
+    private Location anchor(Zone z){
+        var cfg=p.getConfig();String key="regions."+z.id;
+        World world=Bukkit.getWorld(cfg.getString(key+".world","world"));
+        if(world==null&&!Bukkit.getWorlds().isEmpty()&&!cfg.contains(key+".world"))world=Bukkit.getWorlds().get(0);
+        if(world==null)return null;
+        Location base=world.getSpawnLocation();
+        return new Location(world,cfg.getDouble(key+".x",base.getX()+z.x),cfg.getDouble(key+".y",base.getY()),cfg.getDouble(key+".z",base.getZ()+z.z));
+    }
+    private Zone at(Location l){
+        for(Zone z:Z){Location a=anchor(z);if(a!=null&&a.getWorld().equals(l.getWorld())&&Math.hypot(a.getX()-l.getX(),a.getZ()-l.getZ())<=z.radius)return z;}return null;
+    }
+    private Location safe(World w,int x,int z,boolean load){
+        if(!load&&!w.isChunkLoaded(x>>4,z>>4))return null;
+        int y=w.getHighestBlockYAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        if(y<=w.getMinHeight()||y+2>=w.getMaxHeight())return null;
+        var floor=w.getBlockAt(x,y,z);var feet=w.getBlockAt(x,y+1,z);var head=w.getBlockAt(x,y+2,z);
+        if(!floor.getType().isSolid()||floor.isLiquid()||floor.getType()==Material.MAGMA_BLOCK||floor.getType()==Material.CACTUS||!feet.isPassable()||!head.isPassable()||feet.isLiquid()||head.isLiquid())return null;
+        return new Location(w,x+.5,y+1,z+.5);
+    }
+    void set(Player player,String id){
+        Zone z=find(id);if(z==null){player.sendMessage("§c지역: haven, woods, ruins, abyss");return;}
+        Location l=player.getLocation();String key="regions."+z.id;
+        p.getConfig().set(key+".world",l.getWorld().getName());p.getConfig().set(key+".x",l.getX());p.getConfig().set(key+".y",l.getY());p.getConfig().set(key+".z",l.getZ());p.changed();
+        player.sendMessage("§a"+z.name+" 중심 좌표 저장 완료");
+    }
+    void travel(Player player,String id){
+        Zone z=find(id);if(z==null){player.sendMessage("§c알 수 없는 지역");return;}
+        if(p.playerLevel(player)<z.level){player.sendMessage("§c필요 레벨: "+z.level);return;}
+        if(System.currentTimeMillis()-lastCombat.getOrDefault(player.getUniqueId(),0L)<10000){player.sendMessage("§c전투 후 10초 동안 이동할 수 없습니다.");return;}
+        Location a=anchor(z);if(a==null){player.sendMessage("§c지역 월드가 로드되지 않았습니다.");return;}
+        Location dest=null;
+        // Search only around the configured center; never create or overwrite terrain.
+        for(int radius=0;radius<=24&&dest==null;radius+=4){
+            int[][] offsets={{radius,0},{-radius,0},{0,radius},{0,-radius},{radius,radius},{-radius,-radius}};
+            for(int[] o:offsets){dest=safe(a.getWorld(),a.getBlockX()+o[0],a.getBlockZ()+o[1],true);if(dest!=null)break;}
+        }
+        if(dest==null){player.sendMessage("§c안전한 이동 지점이 없습니다. 관리자 /rpg region set "+id);return;}
+        if(player.teleport(dest)){player.sendTitle("§6"+z.name,"§7"+z.description,10,45,15);player.playSound(player.getLocation(),Sound.BLOCK_PORTAL_TRAVEL,.35f,1.4f);}
+    }
+    String idAt(int slot){return slot>=10&&slot<=16&&slot%2==0?Z.get((slot-10)/2).id:null;}
+    void fill(Inventory inv,Player player){
+        for(int a=0;a<Z.size();a++){
+            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level;
+            m.setDisplayName((unlocked?"§6":"§8")+z.name);m.setCustomModelData(a==0?9111:9112);
+            m.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":"§c미해금","§7전투 후 10초 이동 제한"));i.setItemMeta(m);inv.setItem(10+a*2,i);
+        }
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protect(EntityDamageByEntityEvent e){
+        Player target=e.getEntity() instanceof Player pl?pl:null;
+        Player attacker=e.getDamager() instanceof Player pl?pl:e.getDamager() instanceof Projectile pr&&pr.getShooter() instanceof Player shooter?shooter:null;
+        Zone t=target==null?null:at(target.getLocation()),a=attacker==null?null:at(attacker.getLocation());
+        if((t!=null&&t.id.equals("haven"))||(a!=null&&a.id.equals("haven"))){e.setCancelled(true);return;}
+        long now=System.currentTimeMillis();if(target!=null)lastCombat.put(target.getUniqueId(),now);if(attacker!=null)lastCombat.put(attacker.getUniqueId(),now);
+    }
+    @EventHandler public void quit(PlayerQuitEvent e){current.remove(e.getPlayer().getUniqueId());lastCombat.remove(e.getPlayer().getUniqueId());}
+    private void update(){
+        tick++;
+        Set<String> active=new HashSet<>();
+        for(Player player:Bukkit.getOnlinePlayers()){
+            Zone z=at(player.getLocation());String id=z==null?"wild":z.id;String previous=current.put(player.getUniqueId(),id);
+            if(!id.equals(previous)&&z!=null)player.sendTitle("§6"+z.name,"§7"+z.description,10,40,10);
+            if(z!=null&&z.cap>0&&p.playerLevel(player)>=z.level&&player.getGameMode()==GameMode.SURVIVAL&&tick%3==0&&active.add(z.id))spawnNear(player,z);
+        }
+    }
+    private void spawnNear(Player player,Zone z){
+        Location a=anchor(z);if(a==null)return;
+        long count=a.getWorld().getNearbyEntities(player.getLocation(),48,35,48).stream().filter(e->z.id.equals(e.getPersistentDataContainer().get(region,PersistentDataType.STRING))).count();
+        if(count>=z.cap)return;
+        Random random=new Random();Location l=player.getLocation();
+        for(int tries=0;tries<12;tries++){
+            double theta=random.nextDouble()*Math.PI*2;int dist=12+random.nextInt(12);
+            int x=l.getBlockX()+(int)(Math.cos(theta)*dist),zz=l.getBlockZ()+(int)(Math.sin(theta)*dist);
+            if(Math.hypot(a.getX()-x,a.getZ()-zz)>z.radius)continue;
+            Location dest=safe(l.getWorld(),x,zz,false);if(dest==null||Math.abs(dest.getY()-l.getY())>12)continue;
+            boolean boss=z.id.equals("abyss")&&random.nextInt(8)==0&&a.getWorld().getNearbyEntities(l,48,35,48).stream().noneMatch(e->Byte.valueOf((byte)3).equals(e.getPersistentDataContainer().get(type,PersistentDataType.BYTE)));
+            EntityType kind=z.id.equals("woods")?EntityType.HUSK:z.id.equals("ruins")&&random.nextBoolean()?EntityType.SKELETON:EntityType.HUSK;
+            Monster m=(Monster)l.getWorld().spawnEntity(dest,kind);
+            int tier=boss?3:z.id.equals("woods")?1:2;
+            double health=boss?180:z.id.equals("woods")?35:z.id.equals("ruins")?70:100;
+            var hp=m.getAttribute(Attribute.GENERIC_MAX_HEALTH);if(hp!=null)hp.setBaseValue(health);m.setHealth(health);
+            var damage=m.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);if(damage!=null)damage.setBaseValue(boss?8:tier==2?5:3);
+            m.setCustomName(boss?"§4◆ Lv.15 잿빛 수호자":z.id.equals("woods")?"§cLv.3 타락한 병사":z.id.equals("ruins")?"§6Lv.7 저주받은 기사":"§cLv.12 잿빛 정예병");
+            m.setCustomNameVisible(true);m.setRemoveWhenFarAway(true);
+            m.getPersistentDataContainer().set(type,PersistentDataType.BYTE,(byte)tier);m.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);
+            break;
+        }
+    }
+}

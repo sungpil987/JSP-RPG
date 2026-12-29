@@ -106,7 +106,7 @@ final class Visuals implements Listener {
     }
     private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
     void open(Player player,String page){
-        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,45,"§8JSP §6◆ §0"+switch(page){case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
+        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,45,"§8JSP §6◆ §0"+switch(page){case "world"->"지역 지도";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<45;a++)i.setItem(a,pane);
         for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
         if(page.equals("main")){
@@ -114,12 +114,14 @@ final class Visuals implements Listener {
             i.setItem(11,button(1,"§b캐릭터","§7능력치, 재화, 장비"));
             i.setItem(13,button(2,"§e직업","§7직업 변경 및 무기 지급"));
             i.setItem(15,button(3,"§d스킬","§7현재 스킬 및 조작법"));
+            i.setItem(22,button(11,"§e지역 지도","§7사냥터 이동, 레벨 및 지역 정보"));
             i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
             i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
             i.setItem(40,button(7,"§c닫기"));
         }else{
             i.setItem(40,button(7,"§e뒤로 가기"));
+            if(page.equals("world"))p.regions().fill(i,player);
             if(page.equals("class"))for(int a=0;a<4;a++)i.setItem(10+a*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
             if(page.equals("character")){
                 i.setItem(13,button(0,"§6"+player.getName(),"§fLv."+p.playerLevel(player)+" "+p.jobLabel(player),"§cHP "+(int)Math.ceil(player.getHealth()),"§bMP "+p.mana(player)+"/"+p.maxMana(player)));
@@ -148,7 +150,8 @@ final class Visuals implements Listener {
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==40){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
-                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
+                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 22->open(player,"world");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
+                case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {if(slot>=10&&slot<=16&&slot%2==0){player.performCommand("rpg class "+jobs[(slot-10)/2].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "settings" -> {if(slot==31){player.closeInventory();sendPack(player);}else if(slot==11||slot==13||slot==15){toggle(player,slot==11?"hud":slot==13?"damage":"pack");open(player,"settings");}}
             }

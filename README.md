@@ -1,12 +1,20 @@
-# JSP-RPG v0.4.0 — VISUAL
+# JSP-RPG v0.5.0 — WORLD & COMMUNITY ART
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.4 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.5 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.5 WORLD & COMMUNITY ART
+- 실제 공개 모델 12종 (FrenchKrab 검/단검 7, Magic-RP 지팡이/활 5), Game-icons.net UI 13개. 기존 CustomModelData 및 장비 유지. 일부 등급은 동일 모델 공유.
+- 4개 지역: 은빛 쉼터(1), 안개 숲(1), 황혼 폐허(5), 잿빛 전장(12). 통합 메뉴 > 지역 지도에서 이동. 자동 사냥 몹, 레벨 해금, 전투 중 이동 제한, 안전지대.
+- 기존 월드 지형을 그대로 이용. 기본 위치는 월드 스폰에서 상대 좌표. 안전한 지점이 없으면 OP /rpg region set haven|woods|ruins|abyss 로 위치 지정. 지역 건축물/외부 맵은 아직 포함되지 않음.
+- 새 공개 에셋은 빌드 시 고정 커밋에서 가져오며 출처는 docs/ASSET-LICENSES.md 및 리소스팩 CREDITS.md.
+- 기존 MythicMobs 재설치 금지. 자체 사냥터 몹은 기존 보상 엔진과 연결되고 기존 MythicMobs 몬스터도 유지.
+- Shift+Q (아이템을 들고) 또는 나침반 우클릭으로 메뉴.
 
 ## v0.4 VISUAL
 - 기존 서버와 MythicMobs 유지. 재설치 불필요.
@@ -14,7 +22,7 @@
 - 아이템을 든 상태 Shift+Q 또는 지급된 모험가의 나침반 우클릭으로 통합 메뉴. 빈손 Shift+Q는 서버에서 감지할 수 없음.
 - /rpg 또는 /rpg menu : 메뉴, /rpg help : 개발 명령어, /rpg pack : 리소스팩 재요청.
 - 캐릭터, 직업 선택, 스킬 정보, 공방, 환경 설정, 메뉴 복귀.
-- 4개 직업 무기 x 6개 희귀도 3D 모델, 원본 제작 UI 아이콘, 기존 무기 자동 모델 적용.
+- 4개 직업 무기 x 6개 희귀도 모델 매핑, v0.5부터 공개 에셋 사용, 기존 무기 자동 모델 적용.
 - HP 보스바, MP/EXP 액션바, 머리 위 피해량 표시, 설정에서 HUD/피해량/자동 팩 전환.
 - 기본 방어구/몬스터 외형 및 기본 인벤토리 틀은 유지. 완전한 자유키/GUI는 추후 클라이언트 모드 필요.
 
@@ -46,4 +54,4 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 5.6.2 초기화 오류에 대한 대체 버전 시도이며 실제 서버 구동 검증은 아직 하지 않았습니다.
 
 ## 개발 상태
-v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4는 실제 플레이 및 리소스팩 렌더링 검증 전. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
+v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4 빌드 성공. v0.5는 실제 플레이 및 리소스팩 렌더링 검증 전. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.

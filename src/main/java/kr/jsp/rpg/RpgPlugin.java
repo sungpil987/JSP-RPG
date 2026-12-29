@@ -33,6 +33,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private boolean dirty;
     private Equipment gear;
     private Visuals visuals;
+    private Regions regions;
+    Regions regions(){return regions;}
     Equipment equipment(){return gear;}
     Visuals visuals(){return visuals;}
     int mana(Player p){return state(p).mana;}
@@ -63,6 +65,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         gear=new Equipment(this,weaponKey);
         getServer().getPluginManager().registerEvents(gear,this);
         hookMythic();
+        regions=new Regions(this,mobKey);
+        getServer().getPluginManager().registerEvents(regions,this);
+        regions.start();
         visuals=new Visuals(this,weaponKey);
         getServer().getPluginManager().registerEvents(visuals,this);
         visuals.start();
@@ -178,6 +183,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");
+            case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}
             case "pack" -> visuals.sendPack(p);
             case "gear" -> gear.open(p);
             case "stats" -> gear.stats(p);
