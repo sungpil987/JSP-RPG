@@ -46,7 +46,7 @@ def main():
         "dungeon_boss",
         "startBossPattern(player,slot,hard)",
         "warning-=5",
-        "public void incomingDamage",
+        "void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
         "floatDamage(target.getLocation().add(0,1.8,0)",
         "stopBossPattern(player.getUniqueId())",
     ]
