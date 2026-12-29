@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.2 — COMBAT QUALITY
+# JSP-RPG v0.9.3 — RESOURCE PACK DIAGNOSTICS
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,12 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.3 RESOURCE PACK DIAGNOSTICS
+- 리소스팩 바인드 주소와 플레이어 공지 주소를 설정으로 분리. 로컬 기본 설정은 그대로 두고 LAN/원격용 주소를 직접 지정할 수 있음.
+- 리소스팩 URL에 콘텐츠 해시를 넣어 구버전 캐시 재사용을 줄임.
+- `/rpg diagnose`가 팩 주소/수신 상태와 손에 든 무기의 직업키·CustomModelData를 함께 보여줌.
+- LAN 설정 예시는 아래 설명 참고. 서버 방화벽과 포트 전달은 실제 환경에 맞춰야 함.
 
 ## v0.9.2 COMBAT QUALITY PATCH
 - 커스텀 몬스터 근접 판정을 리소스팩 렌더링 상태에서 분리. 기본 몹 히트박스가 커스텀 모델 판정을 가로막지 않도록 보정.

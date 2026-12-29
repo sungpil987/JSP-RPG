@@ -38,7 +38,12 @@ final class Visuals implements Listener {
             if(in==null)throw new IOException("Missing bundled resource pack");
             byte[] data=in.readAllBytes();packHash=MessageDigest.getInstance("SHA-1").digest(data);
             int port=p.getConfig().getInt("visual.pack-port",8765);
-            http=HttpServer.create(new InetSocketAddress("127.0.0.1",port),0);
+            String bindHost=Objects.requireNonNullElse(p.getConfig().getString("visual.pack-bind-host","127.0.0.1"),"127.0.0.1").trim();
+            String advertisedHost=Objects.requireNonNullElse(p.getConfig().getString("visual.pack-host","127.0.0.1"),"127.0.0.1").trim();
+            if(bindHost.isEmpty())bindHost="127.0.0.1";
+            if(advertisedHost.isEmpty()||advertisedHost.equals("0.0.0.0")||advertisedHost.equals("::"))
+                throw new IllegalArgumentException("visual.pack-host must be an address reachable by Minecraft clients");
+            http=HttpServer.create(new InetSocketAddress(bindHost,port),0);
             http.createContext("/jsp-pack.zip",exchange->{
                 try{
                     if(!exchange.getRequestMethod().equals("GET")){exchange.sendResponseHeaders(405,-1);return;}
@@ -46,7 +51,10 @@ final class Visuals implements Listener {
                     exchange.sendResponseHeaders(200,data.length);exchange.getResponseBody().write(data);
                 }finally{exchange.close();}
             });
-            http.start();packUrl="http://127.0.0.1:"+port+"/jsp-pack.zip";p.getLogger().info("Local resource pack: "+packUrl);
+            http.start();
+            String urlHost=advertisedHost.contains(":")&&!advertisedHost.startsWith("[")?"["+advertisedHost+"]":advertisedHost;
+            packUrl="http://"+urlHost+":"+port+"/jsp-pack.zip";
+            p.getLogger().info("Resource pack endpoint: "+packUrl+" (bind "+bindHost+")");
         }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
         for(Player player:Bukkit.getOnlinePlayers())prepare(player);
     }
@@ -54,9 +62,21 @@ final class Visuals implements Listener {
     void sendPack(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
-        player.setResourcePack(packUrl+"?v=091",packHash);
+        player.setResourcePack(packUrl+"?v="+HexFormat.of().formatHex(packHash,0,6),packHash);
     }
-    String diagnostic(Player player){return "리소스팩="+packStatus.getOrDefault(player.getUniqueId(),"UNKNOWN")+" / 팩 서버="+(packUrl!=null)+" / 데미지 표시="+flag(player,"damage");}
+    String diagnostic(Player player){
+        ItemStack held=player.getInventory().getItemInMainHand();
+        String item=held==null||held.getType().isAir()?"없음":held.getType().name();
+        String model="none";
+        String job="none";
+        if(held!=null&&held.hasItemMeta()){
+            ItemMeta meta=held.getItemMeta();
+            model=meta.hasCustomModelData()?Integer.toString(meta.getCustomModelData()):"none";
+            job=meta.getPersistentDataContainer().getOrDefault(weapon,PersistentDataType.STRING,"none");
+        }
+        return "리소스팩="+packStatus.getOrDefault(player.getUniqueId(),"UNKNOWN")+" / 팩서버="+(packUrl==null?"OFFLINE":packUrl)
+            +" / 손아이템="+item+" / 직업키="+job+" / 모델CMD="+model+" / 피해표시="+flag(player,"damage");
+    }
     @EventHandler public void packStatus(PlayerResourcePackStatusEvent e){packStatus.put(e.getPlayer().getUniqueId(),e.getStatus().name());e.getPlayer().sendMessage("§7[JSP] 리소스팩: "+e.getStatus().name());}
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
     private void toggle(Player player,String key){p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}

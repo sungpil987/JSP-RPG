@@ -1,5 +1,6 @@
 """Boot Paper 1.20.1 with the packaged plugin, town map, and WorldEdit."""
 import json
+import io
 import os
 import pathlib
 import shutil
@@ -8,13 +9,14 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.9.2.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.9.3.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.9.2 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.9.3 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -77,6 +79,22 @@ def main():
             missing = [marker for marker in required[:2] if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")
+            if not missing:
+                try:
+                    with urllib.request.urlopen("http://127.0.0.1:8765/jsp-pack.zip", timeout=10) as response:
+                        pack_bytes = response.read()
+                    with zipfile.ZipFile(io.BytesIO(pack_bytes)) as pack:
+                        if pack.testzip() is not None or "pack.mcmeta" not in pack.namelist():
+                            raise ValueError("resource pack ZIP validation failed")
+                        bound = 0
+                        for base in ("iron_sword", "blaze_rod", "bow"):
+                            model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
+                            bound += sum(1000 <= override.get("predicate", {}).get("custom_model_data", -1) <= 1075
+                                         for override in model.get("overrides", []))
+                        if bound != 48:
+                            raise ValueError(f"expected 48 weapon bindings, found {bound}")
+                except Exception as error:
+                    missing.append(f"HTTP resource pack delivery ({error})")
             if process.poll() is None and process.stdin:
                 process.stdin.write("stop\n")
                 process.stdin.flush()
@@ -90,7 +108,7 @@ def main():
                 print(text[-16000:])
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
-            print("Paper startup, JSP-RPG model data, WorldEdit, and town import verified.")
+            print("Paper startup, plugin, HTTP resource pack delivery, 48 weapon bindings, and town import verified.")
 
 
 if __name__ == "__main__":
