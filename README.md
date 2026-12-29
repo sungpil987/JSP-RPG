@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.12 — SHARED CREATURE HITBOX
+# JSP-RPG v0.9.13 — ADVENTURE COMBAT FIX
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -8,7 +8,10 @@
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
 
-## v0.9.12 SHARED CREATURE HITBOX
+## v0.9.13 ADVENTURE COMBAT FIX
+- 모험 모드에서도 커스텀 몬스터 기본 공격 판정 허용. 보스 패턴, 몬스터 반격, 플레이어 근접 판정이 생존/모험 모드를 공유하는 전투 조건을 사용.
+- 마을 보호와 크리에이티브 모드 제한 유지. 실플레이 타격 검증은 별도 필요.
+
 - 커스텀 몬스터의 플레이어 공격 판정, 몬스터 반격 판정, 조준 타겟 판정이 하나의 공통 모델 크기 계산을 사용.
 - 안전지대와 생존/모험 모드 규칙은 유지하며, 실제 시각적 히트박스 일치는 게임 내 확인 필요.
 

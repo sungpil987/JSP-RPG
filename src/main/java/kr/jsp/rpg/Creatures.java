@@ -104,7 +104,7 @@ final class Creatures implements Listener {
     }
     @EventHandler(ignoreCancelled=true) public void swing(PlayerAnimationEvent event){
         Player a=event.getPlayer();
-        if(event.getAnimationType()!=PlayerAnimationType.ARM_SWING||a.getGameMode()!=GameMode.SURVIVAL||p.town()!=null&&p.town().isReadyTown(a.getWorld()))return;
+        if(event.getAnimationType()!=PlayerAnimationType.ARM_SWING||!combatMode(a)||p.town()!=null&&p.town().isReadyTown(a.getWorld()))return;
         long now=System.nanoTime();UUID id=a.getUniqueId();
         if(now-lastSwing.getOrDefault(id,0L)<350_000_000L)return;lastSwing.put(id,now);
         float cooldown=a.getAttackCooldown();
