@@ -72,7 +72,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void onHit(EntityDamageByEntityEvent e){
-        Player p=e.getDamager() instanceof Player x?x:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player x?x:null;
+        Player p=e.getDamager() instanceof Player melee?melee:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player shooter?shooter:null;
         if(p==null||!(e.getEntity() instanceof Monster))return;
         State s=state(p);long now=System.currentTimeMillis();s.combo=now-s.lastHit>3500?1:s.combo+1;s.lastHit=now;
         Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
@@ -85,8 +85,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         String id=item.getItemMeta().getPersistentDataContainer().get(weaponKey,PersistentDataType.STRING);
         return job(p).name().equals(id);
     }
-    @EventHandler(ignoreCancelled=true)
+    @EventHandler
     public void onClick(PlayerInteractEvent e){
+        if(e.isCancelled() && e.getAction()!=Action.RIGHT_CLICK_AIR)return;
         if(e.getHand()!=EquipmentSlot.HAND||!weapon(e.getItem(),e.getPlayer()))return;
         if(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK)return;
         e.setCancelled(true);cast(e.getPlayer(),e.getPlayer().isSneaking()?1:0);
