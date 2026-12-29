@@ -1,4 +1,4 @@
-# JSP-RPG v0.14.0 — DUNGEON DIFFICULTY
+# JSP-RPG v0.15.0 — BOSS TELEGRAPH
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,12 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.15.0 BOSS TELEGRAPH
+- 침묵의 지하성 최종 보스가 지면 강타를 준비할 때 플레이어 위치에 붉은 원형 예고 표시를 띄우고 1.5초 뒤 판정. 원 밖으로 이동하거나 회피해 피할 수 있음.
+- 보스 체력 절반 이하에서 범위·피해가 커지는 2페이즈 패턴 적용. 고난도는 패턴 피해도 더 높음.
+- 패턴 작업은 도전 종료·사망·접속 종료 때 취소해 플레이어에게 남는 예약 피해가 없도록 처리.
+- GitHub Actions 검증은 빌드 후 확인 예정. 패턴 가독성·난이도는 실플레이 확인 필요.
 
 ## v0.14.0 DUNGEON DIFFICULTY
 - 침묵의 지하성에 일반/고난도 선택 추가. 고난도는 적 체력 1.6배, 공격력 1.35배로 조정하고 클리어 시 경험치 750, 일반 보상, 골드 300, 강화 결정 5개 지급.
