@@ -1,32 +1,27 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$version = '5.6.2'
 $expected = 'e29aa3457ee06d5c03ce86c35f1996f8'
-$download = 'https://dev.curseforge.com/projects/mythicmobs/files/5271321/download'
+$page = 'https://www.curseforge.com/minecraft/bukkit-plugins/mythicmobs/files/5271321'
 $plugins = Join-Path $PSScriptRoot 'server/plugins'
 $jar = Join-Path $plugins 'MythicMobs-5.6.2.jar'
 New-Item -ItemType Directory -Force $plugins | Out-Null
 $existing = @(Get-ChildItem $plugins -Filter '*MythicMobs*.jar' -File)
 if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and (Get-FileHash $existing[0].FullName -Algorithm MD5).Hash.ToLower() -ne $expected)) {
-    Write-Host 'Existing MythicMobs jar detected. Stop the server, move the old MythicMobs jar outside server/plugins, then retry.'
-    $existing | Select-Object Name,Length | Format-Table
-    throw 'Avoid duplicate or incompatible plugin jars. Existing configuration is preserved.'
+    throw 'Move existing incompatible or duplicate MythicMobs jars outside server/plugins. Keep the configuration directory.'
 }
 if ($existing.Count -eq 0) {
-    Write-Host 'Downloading official MythicMobs 5.6.2 (free)...'
-    try {
-        Invoke-WebRequest -UseBasicParsing -Uri $download -OutFile "$jar.part"
-        if ((Get-FileHash "$jar.part" -Algorithm MD5).Hash.ToLower() -ne $expected) { throw 'File checksum mismatch' }
-        Move-Item "$jar.part" $jar
-    } catch {
-        Remove-Item "$jar.part" -ErrorAction SilentlyContinue
-        Write-Host 'Automatic download failed. Download the official jar from https://dev.curseforge.com/projects/mythicmobs/files/5271321'
-        Write-Host "Place it in: $plugins"
-        Write-Host 'Then run install-mythic.bat again.'
-        throw
+    $candidate = Join-Path $env:USERPROFILE 'Downloads/MythicMobs-5.6.2.jar'
+    if (!(Test-Path -LiteralPath $candidate) -or (Get-FileHash -LiteralPath $candidate -Algorithm MD5).Hash.ToLower() -ne $expected) {
+        Write-Host 'CurseForge requires a browser download. Opening official free 5.6.2 page.'
+        Start-Process $page
+        Write-Host 'Click Download in the browser, then return here.'
+        $candidate = (Read-Host 'Enter full path to downloaded jar, or press Enter to check Downloads').Trim().Trim('"')
+        if (!$candidate) { $candidate = Join-Path $env:USERPROFILE 'Downloads/MythicMobs-5.6.2.jar' }
     }
-} else { $jar = $existing[0].FullName; Write-Host 'Correct MythicMobs jar already installed.' }
+    if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) { throw 'Jar not found. Download the file and rerun installer.' }
+    if ((Get-FileHash -LiteralPath $candidate -Algorithm MD5).Hash.ToLower() -ne $expected) { throw 'Checksum mismatch. Download official 5.6.2 from the linked page.' }
+    Copy-Item -LiteralPath $candidate -Destination $jar
+} else { $jar = $existing[0].FullName }
 foreach ($folder in @('Mobs','Skills')) {
     $source = Join-Path $PSScriptRoot "optional-mythic/$folder"
     $dest = Join-Path $plugins "MythicMobs/$folder"
@@ -40,4 +35,3 @@ foreach ($folder in @('Mobs','Skills')) {
 }
 Write-Host "Installed: $jar"
 Write-Host 'Restart with start.bat. In console type: plugins, then mm version, then mm mobs list.'
-Write-Host 'In game as OP: /mm mobs spawn JSPGuardian 1'
