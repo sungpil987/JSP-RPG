@@ -46,6 +46,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.19.0 Combat diagnostics | CI passed | Extends `/rpg diagnose` with nearest custom creature model ID, distance, authoritative model hitbox dimensions, valid display-part count, and server AI target. Run 52605604079 compiled Java 17 and passed Paper 1.20.1 startup, dungeon generation, town import, pack delivery, weapon bindings, and data-backup checks. Client visual alignment and live combat remain unverified. |
 | 0.20.0 Dungeon progress HUD | CI passed | Combines current chamber, remaining enemies, and elapsed run time in the post-kill action bar. Existing wave transitions and clear records remain unchanged. Run 52615506030 compiled Java 17 and passed Paper 1.20.1 startup, dungeon generation, town import, pack delivery, weapon bindings, and player-data backup. Live-client visibility and update timing remain unverified. |
 | 0.21.0 Dungeon boss HUD | CI passed | Adds a dedicated boss bar with HP and phase color/title transition at 50% health, cleaned on dungeon exit/death/shutdown. Run 52626240420 compiled Java 17 and passed Paper 1.20.1 startup, dungeon generation, town import, pack delivery, weapon bindings, and player-data backup. Client visibility and phase timing remain unverified. |
+| 0.22.0 Shared combat aim | CI passed | [Run 52634948080](https://github.com/sungpil987/JSP-RPG/actions/runs/52634948080) passed four Java geometry tests and Paper startup checks. HUD, assisted melee and piercing skills use the same model bounds and wall distance. Skill width remains 0.7 blocks. The smoke server has no player, so live damage and HUD alignment are still unverified. |
 
 ## Estimated completion by area
 
@@ -64,7 +65,7 @@ These conservative estimates are against the full requested game, not percentage
 
 ## Next work
 
-1. In a live client, verify shared custom-mob hitboxes, target HUD and target health bar aim/visibility, custom mob and Adventure-mode boss retaliation/damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
+1. In a live client, aim at a custom mob with a wall directly behind it. Check the target bar and one damage number per successful melee swing. Move behind the wall and confirm both disappear. Line up two mobs before a wall and one behind it, then verify that an archer ray hits only the first two, once each. Repeat with a second player in front to check melee obstruction. Check retaliation in Adventure mode, first arrival, pack acceptance and held item CMD via `/rpg diagnose` for all eight classes.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression and restart cleanup end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
