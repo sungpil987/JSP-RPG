@@ -49,7 +49,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.22.0 Shared combat aim | CI passed | [Run 52634948080](https://github.com/sungpil987/JSP-RPG/actions/runs/52634948080) passed four Java geometry tests and Paper startup checks. HUD, assisted melee and piercing skills use the same model bounds and wall distance. Skill width remains 0.7 blocks. The smoke server has no player, so live damage and HUD alignment are still unverified. |
 | 0.23.0 Combat feedback | CI passed | [Run 52635946842](https://github.com/sungpil987/JSP-RPG/actions/runs/52635946842) passed all eight Java 17 tests and Paper startup. Damage summaries track outgoing and incoming bursts independently, with confirmed equipment crit counts and a separate slam subtitle. Four feed tests cover expiry, burst totals, sustained hits and small/invalid amounts. A separate local Java 21 check passed 10,000 randomized paired bursts. No client or live combat verification yet. |
 | 0.24.0 던전 웨이브 전환 | CI 통과 | 웨이브 정리 후 3초 카운트다운과 이동 안내 추가. 도전 상태가 달라지면 예약 전환을 무시. Actions 52636968356에서 Java 테스트 8개와 Paper 기동, 던전 생성, 마을 가져오기, 리소스팩, 백업 검사 통과. 카운트다운 연출과 중단 상황은 실플레이 검증이 남음. |
-| 0.25.0 던전 보상 안내 | CI 검증 중 | 클리어 화면에 난이도별 확정 경험치·골드와 채팅에 강화 결정, 보장 장비 희귀도 범위를 표시. 보상표는 Equipment.reward tier 3 규칙과 맞춤. 실플레이 지급 확인 남음. |
+| 0.25.0 던전 보상 안내 | CI 통과 | 클리어 화면에 난이도별 확정 경험치·골드와 채팅에 강화 결정, 보장 장비 희귀도 범위를 표시. 보상표는 Equipment.reward tier 3 규칙과 맞춤. Actions 52638110555에서 Java 테스트 8개와 Paper 기동, 던전 생성, 마을, 리소스팩, 백업 검사 통과. 실제 플레이어에게 지급되는지는 실플레이 검증이 남음. |
 
 ## Estimated completion by area
 
