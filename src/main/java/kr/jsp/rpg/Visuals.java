@@ -20,6 +20,7 @@ import org.bukkit.persistence.PersistentDataType;
 final class Visuals implements Listener {
     private final RpgPlugin p;
     private final NamespacedKey weapon,rarity,menuKey;
+    private final NamespacedKey creatureModel;
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
     private final Map<UUID,String> packStatus=new HashMap<>();
@@ -32,7 +33,7 @@ final class Visuals implements Listener {
     private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD,Material.IRON_SWORD,Material.BLAZE_ROD,Material.IRON_SWORD,Material.IRON_SWORD};
     private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기","신성 참격","영혼 수확","나선 찌르기","연환권"};
     private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
-    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");}
+    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureModel=new NamespacedKey(p,"creature_model");}
     void start(){
         try(InputStream in=p.getResource("jsp-pack.zip")){
             if(in==null)throw new IOException("Missing bundled resource pack");
@@ -116,7 +117,28 @@ final class Visuals implements Listener {
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
         if(System.currentTimeMillis()-recentDamage.getOrDefault(player.getUniqueId(),0L)<1300)return;
-        player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
+        Monster target=flag(player,"target")?target(player):null;
+        if(target!=null){
+            String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
+            double max=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
+            player.sendActionBar("§c⚔ "+title+" §f"+(int)Math.ceil(target.getHealth())+"/"+(int)Math.ceil(max)+" HP §8| §bMP "+p.mana(player)+"/"+p.maxMana(player)+" §8| §eR "+p.cooldownLabel(player,0)+" §eSR "+p.cooldownLabel(player,1)+" §eF "+p.cooldownLabel(player,2)+" §eU "+p.cooldownLabel(player,3));
+        }else player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
+    }
+    private Monster target(Player player){
+        Location eye=player.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection().normalize();
+        Monster nearest=null;double distance=18.01;
+        var vanilla=player.getWorld().rayTraceEntities(eye,direction,18,.15,e->e instanceof Monster&&e!=player);
+        if(vanilla!=null&&vanilla.getHitEntity() instanceof Monster mob){nearest=mob;distance=vanilla.getHitPosition().distance(eye.toVector());}
+        for(Entity entity:player.getWorld().getNearbyEntities(eye,18,18,18,e->e instanceof Monster)){
+            if(!(entity instanceof Monster mob)||!mob.isValid()||mob.isDead()||!player.hasLineOfSight(mob))continue;
+            String kind=mob.getPersistentDataContainer().get(creatureModel,PersistentDataType.STRING);if(kind==null)continue;
+            double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
+            double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
+            Location at=mob.getLocation();org.bukkit.util.BoundingBox body=new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half);
+            var hit=body.rayTrace(eye.toVector(),direction,18);
+            if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());if(d<distance){nearest=mob;distance=d;}}
+        }
+        return nearest;
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     void damage(Player player,Entity mob,double amount){
@@ -170,6 +192,7 @@ final class Visuals implements Listener {
                 i.setItem(11,button(5,"§fHUD "+(flag(player,"hud")?"§aON":"§cOFF")));
                 i.setItem(13,button(8,"§f피해량 표시 "+(flag(player,"damage")?"§aON":"§cOFF")));
                 i.setItem(15,button(6,"§f접속 시 리소스팩 "+(flag(player,"pack")?"§aON":"§cOFF")));
+                i.setItem(17,button(9,"§f타겟 몬스터 정보 "+(flag(player,"target")?"§aON":"§cOFF"),"§7바라보는 몬스터의 HP 표시"));
                 i.setItem(31,button(6,"§b리소스팩 다시 받기"));
             }
         }
@@ -186,7 +209,7 @@ final class Visuals implements Listener {
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}
-                case "settings" -> {if(slot==31){player.closeInventory();sendPack(player);}else if(slot==11||slot==13||slot==15){toggle(player,slot==11?"hud":slot==13?"damage":"pack");open(player,"settings");}}
+                case "settings" -> {if(slot==31){player.closeInventory();sendPack(player);}else if(slot==11||slot==13||slot==15||slot==17){toggle(player,slot==11?"hud":slot==13?"damage":slot==15?"pack":"target");open(player,"settings");}}
             }
         });
     }

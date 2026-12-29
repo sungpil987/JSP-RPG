@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.6 — WEAPON VARIETY
+# JSP-RPG v0.9.7 — TARGET HUD
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.7 TARGET HUD
+- 조준 중인 일반 몬스터와 커스텀 몬스터의 이름 및 현재 HP를 액션바에 표시. 커스텀 몬스터는 외형 모델 크기로 조준 판정.
+- 통합 메뉴 > 환경 설정에서 타겟 표시를 끌 수 있음. 기본 RPG HUD와 피해 숫자 설정 유지.
+- Paper 빌드와 팩·마을 스모크 검증은 CI에서 확인. 조준 거리와 표시 겹침은 실제 클라이언트에서 확인 필요.
 
 ## v0.9.6 WEAPON VARIETY
 - 전 직업 6개 희귀도에 서로 다른 모델을 연결해 한 직업 안에서 등급별 외형이 반복되지 않도록 정리.

@@ -39,7 +39,7 @@ These conservative estimates are against the full requested game, not percentage
 
 ## Next work
 
-1. In a live client, verify custom mob retaliation and damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
+1. In a live client, verify target HUD aim/visibility, custom mob retaliation and damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Only after those checks pass, apply a licensed dungeon schematic and build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.
