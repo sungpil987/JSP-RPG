@@ -358,11 +358,15 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         }
     }
     private void ray(Player p,double range,double damage,Particle particle){
-        Location origin=p.getEyeLocation();Vector dir=origin.getDirection().normalize();Set<UUID> hit=new HashSet<>();
-        for(double d=.5;d<=range;d+=.5){
-            Location l=origin.clone().add(dir.clone().multiply(d));if(l.getBlock().getType().isSolid())break;
-            p.getWorld().spawnParticle(particle,l,3,.15,.15,.15,.02);
-            for(Entity e:p.getWorld().getNearbyEntities(l,.7,.7,.7))if(e instanceof Monster m&&p.hasLineOfSight(m)&&hit.add(e.getUniqueId()))m.damage(damage,p);
+        Location origin=p.getEyeLocation();
+        Vector dir=origin.getDirection().normalize();
+        var line=creatures.trace(p,range,.7,true);
+        for(double d=.5;d<=line.length();d+=.5){
+            Location point=origin.clone().add(dir.clone().multiply(d));
+            p.getWorld().spawnParticle(particle,point,3,.15,.15,.15,.02);
+        }
+        for(Monster mob:line.hits()){
+            if(mob.isValid()&&!mob.isDead()&&mob.getWorld().equals(p.getWorld()))mob.damage(damage,p);
         }
     }
     private void arc(Player p,double range,double damage,Particle particle){

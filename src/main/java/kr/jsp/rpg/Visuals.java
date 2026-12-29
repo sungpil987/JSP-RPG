@@ -20,7 +20,7 @@ import org.bukkit.persistence.PersistentDataType;
 final class Visuals implements Listener {
     private final RpgPlugin p;
     private final NamespacedKey weapon,rarity,menuKey;
-    private final NamespacedKey creatureModel,creatureBoss;
+    private final NamespacedKey creatureBoss;
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Map<UUID,BossBar> targetBars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
@@ -34,7 +34,7 @@ final class Visuals implements Listener {
     private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD,Material.IRON_SWORD,Material.BLAZE_ROD,Material.IRON_SWORD,Material.IRON_SWORD};
     private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기","신성 참격","영혼 수확","나선 찌르기","연환권"};
     private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
-    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureModel=new NamespacedKey(p,"creature_model");creatureBoss=new NamespacedKey(p,"creature_boss");}
+    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureBoss=new NamespacedKey(p,"creature_boss");}
     void start(){
         try(InputStream in=p.getResource("jsp-pack.zip")){
             if(in==null)throw new IOException("Missing bundled resource pack");
@@ -133,18 +133,7 @@ final class Visuals implements Listener {
     }
     private void clearTarget(Player player){BossBar targetBar=targetBars.remove(player.getUniqueId());if(targetBar!=null){targetBar.removeAll();targetBar.setVisible(false);}}
     private Monster target(Player player){
-        Location eye=player.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection().normalize();
-        Monster nearest=null;double distance=18.01;
-        var vanilla=player.getWorld().rayTraceEntities(eye,direction,18,.15,e->e instanceof Monster&&e!=player);
-        if(vanilla!=null&&vanilla.getHitEntity() instanceof Monster mob){nearest=mob;distance=vanilla.getHitPosition().distance(eye.toVector());}
-        for(Entity entity:player.getWorld().getNearbyEntities(eye,18,18,18,e->e instanceof Monster)){
-            if(!(entity instanceof Monster mob)||!mob.isValid()||mob.isDead()||!player.hasLineOfSight(mob))continue;
-            if(!mob.getPersistentDataContainer().has(creatureModel,PersistentDataType.STRING))continue;
-            org.bukkit.util.BoundingBox body=p.creatures().modelBounds(mob);
-            var hit=body.rayTrace(eye.toVector(),direction,18);
-            if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());if(d<distance){nearest=mob;distance=d;}}
-        }
-        return nearest;
+        return p.creatures().trace(player,18,0,false).first();
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     void damage(Player player,Entity mob,double amount){

@@ -95,6 +95,32 @@ final class Creatures implements Listener {
         Location at=mob.getLocation();
         return new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half);
     }
+    AimLine<Monster> trace(Player player, double range, double padding, boolean piercing) {
+        Location eye = player.getEyeLocation();
+        var start = eye.toVector();
+        var direction = eye.getDirection();
+        World world = player.getWorld();
+        var wall = world.rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, true);
+        double stop = wall == null ? Double.POSITIVE_INFINITY : start.distance(wall.getHitPosition());
+        if (!piercing) {
+            var blocker = world.rayTraceEntities(eye, direction, range, 0,
+                e -> e != player && e instanceof LivingEntity && !(e instanceof Monster)
+                    && !(e instanceof Player other && other.getGameMode() == GameMode.SPECTATOR));
+            if (blocker != null) stop = Math.min(stop, start.distance(blocker.getHitPosition()));
+        }
+        var line = new AimLine<Monster>(start, direction, range, stop);
+        // Include the largest custom model even when its vanilla body misses the ray.
+        var end = start.clone().add(direction.clone().multiply(line.length()));
+        var search = org.bukkit.util.BoundingBox.of(start,end).expand(1.3+padding,4+padding,1.3+padding);
+        for (Entity entity : world.getNearbyEntities(search, e -> e instanceof Monster)) {
+            Monster mob = (Monster) entity;
+            if (!mob.isValid() || mob.isDead() || !player.hasLineOfSight(mob)) continue;
+            boolean custom = mob.getPersistentDataContainer().has(key,PersistentDataType.STRING);
+            line.consider(mob, custom ? modelBounds(mob) : mob.getBoundingBox(), padding);
+        }
+        return line;
+    }
+
     String diagnostic(Player player){
         Monster nearest=null;double best=12*12;
         for(Entity entity:player.getNearbyEntities(12,8,12)){
@@ -126,26 +152,11 @@ final class Creatures implements Listener {
         long now=System.nanoTime();UUID id=a.getUniqueId();
         if(now-lastSwing.getOrDefault(id,0L)<350_000_000L)return;lastSwing.put(id,now);
         float cooldown=a.getAttackCooldown();
-        Location eye=a.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection();
-        var obstruction=a.getWorld().rayTraceEntities(eye,direction,3.2,0.0,entity->entity instanceof LivingEntity&&entity!=a);
-        if(obstruction!=null){
-            Entity hit=obstruction.getHitEntity();
-            if(!(hit instanceof Monster mob)||!mob.getPersistentDataContainer().has(key,PersistentDataType.STRING))return;
-        }
-        if(a.getWorld().rayTraceBlocks(eye,direction,3.2,FluidCollisionMode.NEVER,true)!=null)return;
-        Monster nearest=null;double best=3.3;
-        // Hit detection must not depend on the client having loaded the resource pack.
-        // Rendering is optional; the authoritative combat target is the tagged server mob.
-        for(Entity entity:a.getWorld().getNearbyEntities(eye,3.3,3.3,3.3,e->e instanceof Monster)){
-            if(!(entity instanceof Monster m)||!m.getPersistentDataContainer().has(key,PersistentDataType.STRING))continue;
-            if(!m.isValid()||m.isDead()||!a.hasLineOfSight(m))continue;
-            org.bukkit.util.BoundingBox box=modelBounds(m);
-            var hit=box.rayTrace(eye.toVector(),direction,3.2);
-            if(hit!=null){double distance=hit.getHitPosition().distance(eye.toVector());if(distance<best){best=distance;nearest=m;}}
-        }
-        if(nearest==null)return;Monster target=nearest;
+        Monster target = trace(a,3.2,0,false).first();
+        if(target==null || !target.getPersistentDataContainer().has(key,PersistentDataType.STRING))return;
         Bukkit.getScheduler().runTask(p,()->{
             if(!a.isOnline()||!target.isValid()||target.isDead()||!a.getWorld().equals(target.getWorld())||now-lastHit.getOrDefault(id,0L)<80_000_000L)return;
+            if(!combatMode(a) || !target.equals(trace(a,3.2,0,false).first()))return;
             var attack=a.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
             double damage=(attack==null?1:attack.getValue())*(.2+.8*cooldown*cooldown);
             target.damage(damage,a);
