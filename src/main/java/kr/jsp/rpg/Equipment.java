@@ -89,7 +89,7 @@ final class Equipment implements Listener {
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F");
-        lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);
+        lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){
         List<ItemStack> result=new ArrayList<>();ItemStack hand=p.getInventory().getItemInMainHand();
@@ -110,6 +110,7 @@ final class Equipment implements Listener {
         }
         if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018)));
     }
+    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p));}
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p));}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {
@@ -127,13 +128,14 @@ final class Equipment implements Listener {
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
         inv.setItem(22,button(Material.BOOK,"§f능력치 확인","§7클릭: 현재 장비 능력치"));
+        inv.setItem(26,button(Material.ARROW,"§e뒤로 가기"));
         p.openInventory(inv);
     }
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu))return;
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
-        int clicked=e.getRawSlot();if(clicked==22){stats(p);return;}
+        int clicked=e.getRawSlot();if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
         if(clicked!=10&&clicked!=12&&clicked!=14)return;
         ItemStack item=p.getInventory().getItemInMainHand();if(!isGear(item)){p.sendMessage("§cRPG 장비를 손에 들어주세요.");return;}
         int u=n(item,upgrade),rank=n(item,rarity);

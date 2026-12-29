@@ -4,3 +4,5 @@ dist/
 *.jar
 *.log
 .idea/
+
+src/main/resources/jsp-pack.zip

@@ -1,0 +1,158 @@
+package kr.jsp.rpg;
+
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.*;
+import com.sun.net.httpserver.HttpServer;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.boss.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+final class Visuals implements Listener {
+    private final RpgPlugin p;
+    private final NamespacedKey weapon,rarity,menuKey;
+    private final Map<UUID,BossBar> bars=new HashMap<>();
+    private final Set<TextDisplay> damageTexts=new HashSet<>();
+    private HttpServer http;
+    private byte[] packHash;
+    private String packUrl;
+    private final String[] jobs={"WARRIOR","MAGE","ARCHER","ASSASSIN"};
+    private final String[] labels={"전사","마법사","궁수","암살자"};
+    private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD};
+    private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기"};
+    private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무"};
+    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");}
+    void start(){
+        try(InputStream in=p.getResource("jsp-pack.zip")){
+            if(in==null)throw new IOException("Missing bundled resource pack");
+            byte[] data=in.readAllBytes();packHash=MessageDigest.getInstance("SHA-1").digest(data);
+            int port=p.getConfig().getInt("visual.pack-port",8765);
+            http=HttpServer.create(new InetSocketAddress("127.0.0.1",port),0);
+            http.createContext("/jsp-pack.zip",exchange->{
+                try{
+                    if(!exchange.getRequestMethod().equals("GET")){exchange.sendResponseHeaders(405,-1);return;}
+                    exchange.getResponseHeaders().set("Content-Type","application/zip");
+                    exchange.sendResponseHeaders(200,data.length);exchange.getResponseBody().write(data);
+                }finally{exchange.close();}
+            });
+            http.start();packUrl="http://127.0.0.1:"+port+"/jsp-pack.zip";p.getLogger().info("Local resource pack: "+packUrl);
+        }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
+        for(Player player:Bukkit.getOnlinePlayers())prepare(player);
+    }
+    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();}
+    void sendPack(Player player){
+        if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
+        player.setResourcePack(packUrl,packHash);
+    }
+    private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
+    private void toggle(Player player,String key){p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
+    @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
+    @EventHandler public void quit(PlayerQuitEvent e){BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();}
+    private void prepare(Player player){
+        for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
+        for(ItemStack i:player.getInventory().getContents())if(isCompass(i))return;
+        if(player.getInventory().firstEmpty()<0){player.sendMessage("§e메뉴 나침반을 받으려면 인벤토리를 비우고 /rpg menu 사용.");return;}
+        ItemStack i=icon(Material.COMPASS,9000,"§6모험가의 나침반","§7우클릭: 통합 메뉴","§7Shift+Q: 통합 메뉴");ItemMeta m=i.getItemMeta();m.getPersistentDataContainer().set(menuKey,PersistentDataType.BYTE,(byte)1);i.setItemMeta(m);player.getInventory().addItem(i);
+        player.sendMessage("§6[JSP] §fShift+Q 또는 나침반 우클릭으로 메뉴를 열 수 있습니다.");
+    }
+    boolean skin(ItemStack i){
+        if(i==null||!i.hasItemMeta())return false;ItemMeta m=i.getItemMeta();
+        String id=m.getPersistentDataContainer().get(weapon,PersistentDataType.STRING);int index=Arrays.asList(jobs).indexOf(id);
+        if(index<0||i.getType()!=materials[index])return false;
+        int rank=Math.max(0,Math.min(5,m.getPersistentDataContainer().getOrDefault(rarity,PersistentDataType.INTEGER,0)));
+        int cmd=1000+index*10+rank;
+        if(m.hasCustomModelData()&&m.getCustomModelData()==cmd)return false;
+        m.setCustomModelData(cmd);i.setItemMeta(m);return true;
+    }
+    private boolean isCompass(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().has(menuKey,PersistentDataType.BYTE);}
+    @EventHandler public void drop(PlayerDropItemEvent e){
+        if(e.getPlayer().isSneaking()||isCompass(e.getItemDrop().getItemStack())){
+            e.setCancelled(true);if(e.getPlayer().isSneaking())Bukkit.getScheduler().runTask(p,()->{if(e.getPlayer().isOnline())open(e.getPlayer(),"main");});
+        }
+    }
+    @EventHandler public void compass(PlayerInteractEvent e){
+        if(e.getHand()!=EquipmentSlot.HAND||!isCompass(e.getItem()))return;
+        if(e.getAction()==Action.RIGHT_CLICK_AIR||e.getAction()==Action.RIGHT_CLICK_BLOCK){e.setCancelled(true);open(e.getPlayer(),"main");}
+    }
+    void hud(Player player){
+        boolean show=flag(player,"hud");
+        BossBar b=bars.get(player.getUniqueId());
+        if(!show){if(b!=null)b.setVisible(false);return;}
+        double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
+        if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
+        b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
+        player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §8| §7Shift+Q");
+    }
+    private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
+    void damage(Player player,Entity mob,double amount){
+        if(!flag(player,"damage")||damageTexts.size()>=50||amount<=0)return;
+        Location l=mob.getLocation().add((Math.random()-.5)*.6,mob.getHeight()+.35,(Math.random()-.5)*.6);
+        TextDisplay t=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e"+String.format(Locale.ROOT,"%.1f",amount));d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setPersistent(false);});
+        damageTexts.add(t);
+        Bukkit.getScheduler().runTaskLater(p,()->{t.remove();damageTexts.remove(t);},18);
+    }
+    private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
+    private ItemStack icon(Material material,int cmd,String title,String... lore){
+        ItemStack i=new ItemStack(material);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));if(cmd>0)m.setCustomModelData(cmd);m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);i.setItemMeta(m);return i;
+    }
+    private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
+    void open(Player player,String page){
+        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,45,"§8JSP §6◆ §0"+switch(page){case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
+        ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<45;a++)i.setItem(a,pane);
+        for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
+        if(page.equals("main")){
+            i.setItem(4,button(0,"§6"+player.getName()+" §fLv."+p.playerLevel(player),"§7"+p.jobLabel(player),"§eEXP "+p.experience(player)%100+"%"));
+            i.setItem(11,button(1,"§b캐릭터","§7능력치, 재화, 장비"));
+            i.setItem(13,button(2,"§e직업","§7직업 변경 및 무기 지급"));
+            i.setItem(15,button(3,"§d스킬","§7현재 스킬 및 조작법"));
+            i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
+            i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
+            i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
+            i.setItem(40,button(7,"§c닫기"));
+        }else{
+            i.setItem(40,button(7,"§e뒤로 가기"));
+            if(page.equals("class"))for(int a=0;a<4;a++)i.setItem(10+a*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
+            if(page.equals("character")){
+                i.setItem(13,button(0,"§6"+player.getName(),"§fLv."+p.playerLevel(player)+" "+p.jobLabel(player),"§cHP "+(int)Math.ceil(player.getHealth()),"§bMP "+p.mana(player)+"/"+p.maxMana(player)));
+                i.setItem(22,button(1,"§e장비 능력치",p.equipment().statsLines(player).toArray(String[]::new)));
+                ItemStack hand=player.getInventory().getItemInMainHand();if(!hand.getType().isAir())i.setItem(29,hand.clone());
+            }
+            if(page.equals("skills")){
+                i.setItem(11,button(3,"§e"+p.primary(player),"§f우클릭","§b마나 15 · 3초"));
+                i.setItem(13,button(8,"§d"+p.secondary(player),"§fShift+우클릭","§b마나 30 · 8초"));
+                i.setItem(15,button(9,"§b회피","§fF","§b마나 12 · 4초"));
+                i.setItem(31,button(2,"§7조작 안내","§fShift+Q: 메뉴 (아이템을 들었을 때)","§f나침반 우클릭: 메뉴","§f좌클릭: 기본 공격"));
+            }
+            if(page.equals("settings")){
+                i.setItem(11,button(5,"§fHUD "+(flag(player,"hud")?"§aON":"§cOFF")));
+                i.setItem(13,button(8,"§f피해량 표시 "+(flag(player,"damage")?"§aON":"§cOFF")));
+                i.setItem(15,button(6,"§f접속 시 리소스팩 "+(flag(player,"pack")?"§aON":"§cOFF")));
+                i.setItem(31,button(6,"§b리소스팩 다시 받기"));
+            }
+        }
+        player.openInventory(i);
+    }
+    @EventHandler public void click(InventoryClickEvent e){
+        if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;
+        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=45)return;
+        int slot=e.getRawSlot();Bukkit.getScheduler().runTask(p,()->{
+            if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
+            if(slot==40){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
+            switch(h.page){
+                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
+                case "class" -> {if(slot>=10&&slot<=16&&slot%2==0){player.performCommand("rpg class "+jobs[(slot-10)/2].toLowerCase(Locale.ROOT));open(player,"class");}}
+                case "settings" -> {if(slot==31){player.closeInventory();sendPack(player);}else if(slot==11||slot==13||slot==15){toggle(player,slot==11?"hud":slot==13?"damage":"pack");open(player,"settings");}}
+            }
+        });
+    }
+    @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);}
+}

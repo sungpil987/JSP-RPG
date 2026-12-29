@@ -32,6 +32,13 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private NamespacedKey mobKey, weaponKey;
     private boolean dirty;
     private Equipment gear;
+    private Visuals visuals;
+    Equipment equipment(){return gear;}
+    Visuals visuals(){return visuals;}
+    int mana(Player p){return state(p).mana;}
+    int maxMana(Player p){return job(p).max;}
+    int experience(Player p){return xp(p);}
+    String cooldownLabel(Player p,int i){return ready(state(p),i,System.currentTimeMillis());}
     private final Set<UUID> rewarded=new HashSet<>();
     int playerLevel(Player p){return level(p);}
     String playerJob(Player p){return job(p).name();}
@@ -56,17 +63,20 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         gear=new Equipment(this,weaponKey);
         getServer().getPluginManager().registerEvents(gear,this);
         hookMythic();
+        visuals=new Visuals(this,weaponKey);
+        getServer().getPluginManager().registerEvents(visuals,this);
+        visuals.start();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+3);
                 long now=System.currentTimeMillis(); if(now-s.lastHit>3500)s.combo=0;
-                p.sendActionBar("§6Lv."+level(p)+" §f"+j.name+" §cHP "+(int)Math.ceil(p.getHealth())+" §bMP "+s.mana+"/"+j.max+" §eEXP "+xp(p)%100+"% §7[우클릭 "+ready(s,0,now)+" §7| Shift "+ready(s,1,now)+" §7| F "+ready(s,2,now)+"§7]");
+                visuals.hud(p);
             }
         },20L,20L);
         getServer().getScheduler().runTaskTimer(this,this::flush,200L,200L);
     }
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
-    @Override public void onDisable(){flush();}
+    @Override public void onDisable(){if(visuals!=null)visuals.stop();flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
     @SuppressWarnings("unchecked")
@@ -119,6 +129,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
         World w=loc.getWorld();
         if(w!=null)w.spawnParticle(Particle.CRIT,loc,4,.25,.15,.25,.05);
+        if(visuals!=null)visuals.damage(p,e.getEntity(),e.getFinalDamage());
         if(s.combo%5==0)p.sendMessage("§6"+s.combo+" COMBO! §f"+String.format(Locale.ROOT,"%.1f",e.getFinalDamage())+" 피해");
     }
     private boolean weapon(ItemStack item,Player p){
@@ -147,6 +158,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender sender,Command cmd,String label,String[] args){
         if(!(sender instanceof Player p)){sender.sendMessage("Use in game.");return true;}
         if(args.length==0){
+            visuals.open(p,"main");return true;
+        }
+        if(args[0].equalsIgnoreCase("help")){
             p.sendMessage("§6◆ JSP-RPG §fLv."+level(p)+" | "+job(p).name+" | EXP "+xp(p));
             p.sendMessage("§e/rpg class warrior|mage|archer|assassin §7직업 선택 및 무기 지급");
             p.sendMessage("§e/rpg skill [1|2] §7스킬 | /rpg dodge §7회피");
@@ -163,6 +177,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 State s=state(p);s.mana=Math.min(s.mana,j.max);giveWeapon(p);
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
+            case "menu" -> visuals.open(p,"main");
+            case "pack" -> visuals.sendPack(p);
             case "gear" -> gear.open(p);
             case "stats" -> gear.stats(p);
             case "loot" -> {if(admin(p))gear.testLoot(p);}
@@ -180,7 +196,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         ItemStack item=new ItemStack(j.weapon);ItemMeta m=item.getItemMeta();
         m.setDisplayName("§b모험가의 "+switch(j){case WARRIOR->"검";case MAGE->"지팡이";case ARCHER->"활";case ASSASSIN->"단검";});
         m.setLore(List.of("§7JSP-RPG 전용 무기","§f우클릭: "+j.primary,"§fShift+우클릭: "+j.secondary,"§fF: 회피"));m.setUnbreakable(true);
-        m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,j.name());item.setItemMeta(m);
+        m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,j.name());item.setItemMeta(m);visuals.skin(item);
         p.getInventory().addItem(item).values().forEach(i->p.getWorld().dropItemNaturally(p.getLocation(),i));
     }
     private void spawn(Player p,String id){
