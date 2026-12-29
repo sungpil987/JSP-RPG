@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.0 — STORY
+# JSP-RPG v0.9.1 — STORY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,15 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.9 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.1 QUALITY PATCH
+- 기존 월드 시작 지점의 잘못된 안전지대 보호 제거. 실제 준비된 마을 월드만 보호.
+- /rpg diagnose : 월드/지역/모드/난이도, 마을 상태, 리소스팩 상태, 보호 상태 확인.
+- 신규 공개 무기 모델과 48개 모델 매핑 검증. 기존 아이템 데이터 유지.
+- 피격 숫자 TextDisplay 개선 및 액션바 수치 표시. 커스텀 몬스터 근접 히트박스 보조 처리.
+- 패키지에 검증된 마을 파일/WorldEdit가 있으면 start.bat이 자동 설치. 이전 실패 마을은 별도 월드에서 1회 재시도하며 원본 월드는 보존.
+- /rpg town retry : 준비되지 않은 마을을 새 월드에서 재시도(OP). /rpg region haven : 실제 마을 이동.
+- 빌드 성공 및 실게임 확인은 별개. 문제 시 latest.log와 /rpg diagnose 결과 제출.
 
 ## v0.9 STORY — 제1막 침묵하는 숲
 - 통합 메뉴 > 퀘스트 일지 또는 NPC 안내인/길드 메뉴에서 접근. /rpg journal은 테스트용.

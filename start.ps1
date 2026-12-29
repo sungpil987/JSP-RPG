@@ -4,6 +4,15 @@ if (!(Get-Command java -ErrorAction SilentlyContinue)) { throw 'Install Java 17:
 New-Item -ItemType Directory -Force server,server/plugins | Out-Null
 if (!(Test-Path 'plugins/JSP-RPG.jar')) { throw 'Download and extract the Actions server artifact first.' }
 Copy-Item 'plugins/JSP-RPG.jar' 'server/plugins/JSP-RPG.jar' -Force
+if (Test-Path 'community-maps/haven.schem') {
+    New-Item -ItemType Directory -Force 'server/plugins/JSP-RPG/maps' | Out-Null
+    Copy-Item 'community-maps/haven.schem' 'server/plugins/JSP-RPG/maps/haven-compat.schem' -Force
+}
+$we = @(Get-ChildItem 'server/plugins' -Filter '*worldedit*.jar' -File)
+if ($we.Count -eq 0 -and (Test-Path 'community-maps/worldedit-bukkit-7.2.15.jar')) {
+    Copy-Item 'community-maps/worldedit-bukkit-7.2.15.jar' 'server/plugins/worldedit-bukkit-7.2.15.jar'
+}
+if ($we.Count -gt 1) { Write-Warning 'Multiple WorldEdit jars: town import may fail.' }
 if (!(Test-Path 'server/paper.jar')) {
     $headers = @{'User-Agent'='JSP-RPG/0.1 (https://github.com/sungpil987/JSP-RPG)'}
     $builds = Invoke-RestMethod -Headers $headers -Uri 'https://fill.papermc.io/v3/projects/paper/versions/1.20.1/builds'

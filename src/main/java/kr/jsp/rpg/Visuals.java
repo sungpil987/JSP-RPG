@@ -22,6 +22,8 @@ final class Visuals implements Listener {
     private final NamespacedKey weapon,rarity,menuKey;
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
+    private final Map<UUID,String> packStatus=new HashMap<>();
+    private final Map<UUID,Long> recentDamage=new HashMap<>();
     private HttpServer http;
     private byte[] packHash;
     private String packUrl;
@@ -50,13 +52,16 @@ final class Visuals implements Listener {
     }
     void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();}
     void sendPack(Player player){
+        for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
-        player.setResourcePack(packUrl,packHash);
+        player.setResourcePack(packUrl+"?v=091",packHash);
     }
+    String diagnostic(Player player){return "리소스팩="+packStatus.getOrDefault(player.getUniqueId(),"UNKNOWN")+" / 팩 서버="+(packUrl!=null)+" / 데미지 표시="+flag(player,"damage");}
+    @EventHandler public void packStatus(PlayerResourcePackStatusEvent e){packStatus.put(e.getPlayer().getUniqueId(),e.getStatus().name());e.getPlayer().sendMessage("§7[JSP] 리소스팩: "+e.getStatus().name());}
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
     private void toggle(Player player,String key){p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
-    @EventHandler public void quit(PlayerQuitEvent e){BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();}
+    @EventHandler public void quit(PlayerQuitEvent e){packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();}
     private void prepare(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         for(ItemStack i:player.getInventory().getContents())if(isCompass(i))return;
@@ -90,15 +95,25 @@ final class Visuals implements Listener {
         double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
+        if(System.currentTimeMillis()-recentDamage.getOrDefault(player.getUniqueId(),0L)<1300)return;
         player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     void damage(Player player,Entity mob,double amount){
-        if(!flag(player,"damage")||damageTexts.size()>=50||amount<=0)return;
-        Location l=mob.getLocation().add((Math.random()-.5)*.6,mob.getHeight()+.35,(Math.random()-.5)*.6);
-        TextDisplay t=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e"+String.format(Locale.ROOT,"%.1f",amount));d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setPersistent(false);});
-        damageTexts.add(t);
-        Bukkit.getScheduler().runTaskLater(p,()->{t.remove();damageTexts.remove(t);},18);
+        if(!flag(player,"damage")||amount<=0)return;
+        String number=String.format(Locale.ROOT,"%.1f",amount);
+        recentDamage.put(player.getUniqueId(),System.currentTimeMillis());
+        player.sendActionBar("§6✦ §e"+number+" §f피해");
+        if(damageTexts.size()>=50)return;
+        double height=mob.getHeight()+.65;
+        String model=mob.getPersistentDataContainer().get(new NamespacedKey(p,"creature_model"),PersistentDataType.STRING);
+        if(model!=null)height=Math.max(height,model.equals("treant")?4.3:model.equals("hornbeast")?2.9:2.8);
+        Location l=mob.getLocation().add((Math.random()-.5)*.6,height,(Math.random()-.5)*.6);
+        try{
+            TextDisplay text=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e§l"+number);d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setTextOpacity((byte)-1);d.setPersistent(false);d.setViewRange(2);d.setBrightness(new Display.Brightness(15,15));});
+            damageTexts.add(text);
+            Bukkit.getScheduler().runTaskLater(p,()->{text.remove();damageTexts.remove(text);},30L);
+        }catch(RuntimeException ex){p.getLogger().warning("Floating damage display unavailable: "+ex.getMessage());}
     }
     private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
     private ItemStack icon(Material material,int cmd,String title,String... lore){

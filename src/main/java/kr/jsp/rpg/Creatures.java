@@ -28,6 +28,9 @@ final class Creatures implements Listener {
     private final Map<UUID,BossFight> fights=new HashMap<>();
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>();
+    private final Map<UUID,Long> lastHit=new HashMap<>();
+    private final Map<UUID,Long> lastSwing=new HashMap<>();
+    void recordHit(Player p){lastHit.put(p.getUniqueId(),System.nanoTime());}
     private long tick;private int parts;
     private static final class Render {
         final Monster mob;final Model model;final List<ItemDisplay> displays=new ArrayList<>();
@@ -71,7 +74,7 @@ final class Creatures implements Listener {
         if(ready.remove(player.getUniqueId()))player.sendMessage("§7커스텀 몬스터 표시 OFF");
         else {ready.add(player.getUniqueId());player.sendMessage("§a커스텀 몬스터 표시 ON (JSP 리소스팩 수동 적용 시 사용)");}
     }
-    @EventHandler public void quit(PlayerQuitEvent e){UUID id=e.getPlayer().getUniqueId();ready.remove(id);BossBar b=bars.remove(id);if(b!=null)b.removeAll();}
+    @EventHandler public void quit(PlayerQuitEvent e){UUID id=e.getPlayer().getUniqueId();ready.remove(id);lastHit.remove(id);lastSwing.remove(id);BossBar b=bars.remove(id);if(b!=null)b.removeAll();}
     Monster spawn(Location at,String id,boolean boss,int tier){
         if(!Set.of("sprout","crab","hornbeast","treant").contains(id)||at.getWorld()==null||at.getWorld().getDifficulty()==Difficulty.PEACEFUL)return null;
         Husk m=at.getWorld().spawn(at,Husk.class,h->{h.setAdult();h.setCanPickupItems(false);h.setRemoveWhenFarAway(true);h.setPersistent(false);h.getEquipment().clear();});
@@ -85,10 +88,39 @@ final class Creatures implements Listener {
         return m;
     }
     void spawnTest(Player player,String id){
+        if(p.town()!=null&&p.town().isReadyTown(player.getWorld())){player.sendMessage("§c마을은 안전지대입니다. /rpg region woods 에서 테스트하세요.");return;}
         Location at=player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(4));
         if(!at.getBlock().isPassable()||!at.clone().add(0,1,0).getBlock().isPassable()){player.sendMessage("§c앞에 공간을 확보하세요.");return;}
         Monster m=spawn(at,id,id.equals("treant"),id.equals("sprout")||id.equals("crab")?1:2);
         if(m==null)player.sendMessage("§c잘못된 종류 또는 평화로운 월드입니다. 사냥터에서 테스트하세요.");
+    }
+    @EventHandler(ignoreCancelled=true) public void swing(PlayerAnimationEvent event){
+        Player a=event.getPlayer();
+        if(event.getAnimationType()!=PlayerAnimationType.ARM_SWING||a.getGameMode()!=GameMode.SURVIVAL||p.town()!=null&&p.town().isReadyTown(a.getWorld()))return;
+        long now=System.nanoTime();UUID id=a.getUniqueId();
+        if(now-lastSwing.getOrDefault(id,0L)<350_000_000L)return;lastSwing.put(id,now);
+        float cooldown=a.getAttackCooldown();
+        Location eye=a.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection();
+        if(a.getWorld().rayTraceEntities(eye,direction,3.2,0.0,entity->entity instanceof LivingEntity&&entity!=a)!=null)return;
+        if(a.getWorld().rayTraceBlocks(eye,direction,3.2,FluidCollisionMode.NEVER,true)!=null)return;
+        Monster nearest=null;double best=3.3;
+        for(Render render:rendered.values()){
+            Monster m=render.mob;if(!m.isValid()||m.isDead()||!m.getWorld().equals(a.getWorld())||!a.hasLineOfSight(m))continue;
+            String kind=m.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
+            double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
+            double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
+            Location l=m.getLocation();
+            org.bukkit.util.BoundingBox box=new org.bukkit.util.BoundingBox(l.getX()-half,l.getY(),l.getZ()-half,l.getX()+half,l.getY()+height,l.getZ()+half);
+            var hit=box.rayTrace(eye.toVector(),direction,3.2);
+            if(hit!=null){double distance=hit.getHitPosition().distance(eye.toVector());if(distance<best){best=distance;nearest=m;}}
+        }
+        if(nearest==null)return;Monster target=nearest;
+        Bukkit.getScheduler().runTask(p,()->{
+            if(!a.isOnline()||!target.isValid()||target.isDead()||!a.getWorld().equals(target.getWorld())||now-lastHit.getOrDefault(id,0L)<80_000_000L)return;
+            var attack=a.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
+            double damage=(attack==null?1:attack.getValue())*(.2+.8*cooldown*cooldown);
+            target.damage(damage,a);
+        });
     }
     private boolean isBoss(Monster m){return m.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE);}
     @EventHandler(ignoreCancelled=true) public void attack(EntityDamageByEntityEvent e){

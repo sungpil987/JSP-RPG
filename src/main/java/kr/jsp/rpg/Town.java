@@ -18,34 +18,44 @@ import org.bukkit.plugin.Plugin;
 
 final class Town implements Listener {
     private static final String WORLD="jsp_haven";
+    private String worldName(){return p.getConfig().getString("town.world",WORLD);}
     private static final String[] ROLES={"guide","smith","merchant","guild"};
     private static final String[] NAMES={"엘린 · 마을 안내인","브람 · 대장장이","미라 · 상인","로웬 · 모험가 길드"};
     private static final Villager.Profession[] JOBS={Villager.Profession.LIBRARIAN,Villager.Profession.TOOLSMITH,Villager.Profession.FARMER,Villager.Profession.CARTOGRAPHER};
     private final RpgPlugin p;private final NamespacedKey npc;
     Town(RpgPlugin plugin){p=plugin;npc=new NamespacedKey(p,"town_npc");}
-    boolean isTown(World w){return w!=null&&w.getName().equals(WORLD);}
+    boolean isTown(World w){return w!=null&&w.getName().equals(worldName());}
+    boolean isReadyTown(World w){return isTown(w)&&status().equals("ready");}
+    String diagnostic(){Plugin we=Bukkit.getPluginManager().getPlugin("WorldEdit");return "마을 상태="+status()+" / 월드="+worldName()+" / schem="+schematic().isFile()+" / WorldEdit="+(we!=null&&we.isEnabled());}
     private String status(){return p.getConfig().getString("town.status","new");}
     private void status(String s){p.getConfig().set("town.status",s);p.saveConfig();}
-    private File schematic(){return new File(p.getDataFolder(),"maps/haven.schem");}
+    private File schematic(){File verified=new File(p.getDataFolder(),"maps/haven-compat.schem");return verified.isFile()?verified:new File(p.getDataFolder(),"maps/haven.schem");}
     Location arrival(){
-        World w=Bukkit.getWorld(WORLD);if(w==null||!status().equals("ready"))return null;
+        World w=Bukkit.getWorld(worldName());if(w==null||!status().equals("ready"))return null;
         return new Location(w,p.getConfig().getDouble("town.x"),p.getConfig().getDouble("town.y"),p.getConfig().getDouble("town.z"),p.getConfig().getInt("town.yaw",0),0);
     }
     void start(){
         Bukkit.getScheduler().runTask(p,()->{
             if(status().equals("ready")){
-                World w=Bukkit.getWorld(WORLD);
-                if(w==null&&new File(Bukkit.getWorldContainer(),WORLD+"/level.dat").isFile())w=Bukkit.createWorld(new WorldCreator(WORLD));
+                World w=Bukkit.getWorld(worldName());
+                if(w==null&&new File(Bukkit.getWorldContainer(),worldName()+"/level.dat").isFile())w=Bukkit.createWorld(new WorldCreator(worldName()));
                 if(w!=null){configure(w);ensureNpcs(w);}
                 else p.getLogger().warning("Town world missing. Restore jsp_haven from backup.");
-            }else if(status().equals("new")&&schematic().isFile()){
-                importMap(null);
-            }
+            }else if(schematic().isFile()){
+                if(status().equals("new")){if(new File(Bukkit.getWorldContainer(),worldName()).exists())retry(null);else importMap(null);}
+                else if(status().equals("failed")||status().equals("importing")){if(!p.getConfig().getBoolean("town.quality-retry-091",false)){p.getConfig().set("town.quality-retry-091",true);p.saveConfig();retry(null);}else p.getLogger().warning("Town previous import incomplete. OP /rpg town retry starts a new isolated world. "+diagnostic());}
+            }else p.getLogger().warning("Town schematic missing. "+diagnostic());
         });
     }
     private void report(Player player,String message){p.getLogger().info(message);if(player!=null)player.sendMessage("§6[JSP] §f"+message);}
+    void retry(Player player){
+        if(status().equals("ready")){report(player,"마을이 이미 준비되어 있습니다. 재가져오지 않습니다.");return;}
+        if(!schematic().isFile()){report(player,"마을 파일 없음. setup-town.bat을 실행하세요.");return;}
+        String name="jsp_haven_retry_"+System.currentTimeMillis();
+        p.getConfig().set("town.world",name);p.getConfig().set("town.npcs",null);status("new");importMap(player);
+    }
     void importMap(Player player){
-        if(!status().equals("new")||new File(Bukkit.getWorldContainer(),WORLD).exists()||Bukkit.getWorld(WORLD)!=null){report(player,"기존 마을 또는 가져오기 기록이 있습니다. 덮어쓰지 않습니다.");return;}
+        if(!status().equals("new")||new File(Bukkit.getWorldContainer(),worldName()).exists()||Bukkit.getWorld(worldName())!=null){report(player,"기존 마을 또는 가져오기 기록이 있습니다. 덮어쓰지 않습니다.");return;}
         Plugin we=Bukkit.getPluginManager().getPlugin("WorldEdit");
         if(we==null||!we.isEnabled()||!schematic().isFile()){report(player,"WorldEdit와 maps/haven.schem이 필요합니다. setup-town.bat을 실행하세요.");return;}
         if(schematic().length()>16_000_000){report(player,"스키매틱 파일이 너무 큽니다.");return;}
@@ -80,7 +90,7 @@ final class Town implements Listener {
             clipboard.getMethod("setOrigin",vec).invoke(cb,min);
             status("importing");
             report(player,"별도 마을 월드에 건축물 가져오는 중. 기존 월드는 변경하지 않습니다.");
-            w=Bukkit.createWorld(new WorldCreator(WORLD).type(WorldType.FLAT).generateStructures(false));
+            w=Bukkit.createWorld(new WorldCreator(worldName()).type(WorldType.FLAT).generateStructures(false));
             if(w==null)throw new IOException("World creation failed");
             configure(w);
             w.setKeepSpawnInMemory(false);
@@ -98,6 +108,7 @@ final class Town implements Listener {
                 operations.getMethod("complete",operation).invoke(null,op);
             }finally{((AutoCloseable)edit).close();}
             Location spawn=chooseSpawn(w,width,height,depth);
+            if(spawn==null)spawn=fallbackSpawn(w,width,height,depth);
             if(spawn==null)throw new IOException("No safe plaza found; use administrator setup with an inspected map");
             w.setSpawnLocation(spawn);
             var border=w.getWorldBorder();border.setCenter(width/2.0,depth/2.0);border.setSize(Math.max(width,depth)+20);
@@ -129,6 +140,10 @@ final class Town implements Listener {
             break;
         }
         return best;
+    }
+    private Location fallbackSpawn(World w,int width,int height,int depth){
+        for(int x=2;x<width-2;x+=2)for(int z=2;z<depth-2;z+=2)for(int y=65;y<64+height;y++)if(clear(w,x,y,z)&&clear(w,x+1,y,z)&&clear(w,x,y,z+1))return new Location(w,x+.5,y,z+.5);
+        return null;
     }
     private Location near(Location at,int dx,int dz){
         World w=at.getWorld();int y=at.getBlockY();
@@ -172,12 +187,12 @@ final class Town implements Listener {
         String role=e.getRightClicked().getPersistentDataContainer().get(npc,PersistentDataType.STRING);
         if(role==null||index(role)<0)return;e.setCancelled(true);open(e.getPlayer(),role);
     }
-    @EventHandler(ignoreCancelled=true) public void protect(BlockBreakEvent e){if(isTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}
-    @EventHandler(ignoreCancelled=true) public void protect(BlockPlaceEvent e){if(isTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}
-    @EventHandler(ignoreCancelled=true) public void protect(EntityDamageEvent e){if(isTown(e.getEntity().getWorld()))e.setCancelled(true);}
-    @EventHandler(ignoreCancelled=true) public void protect(FoodLevelChangeEvent e){if(isTown(e.getEntity().getWorld()))e.setCancelled(true);}
+    @EventHandler(ignoreCancelled=true) public void protect(BlockBreakEvent e){if(isReadyTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}
+    @EventHandler(ignoreCancelled=true) public void protect(BlockPlaceEvent e){if(isReadyTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}
+    @EventHandler(ignoreCancelled=true) public void protect(EntityDamageEvent e){if(isReadyTown(e.getEntity().getWorld()))e.setCancelled(true);}
+    @EventHandler(ignoreCancelled=true) public void protect(FoodLevelChangeEvent e){if(isReadyTown(e.getEntity().getWorld()))e.setCancelled(true);}
     @EventHandler(ignoreCancelled=true) public void protect(PlayerInteractEvent e){
-        if(!isTown(e.getPlayer().getWorld())||e.getPlayer().getGameMode()==GameMode.CREATIVE||e.getClickedBlock()==null)return;
+        if(!isReadyTown(e.getPlayer().getWorld())||e.getPlayer().getGameMode()==GameMode.CREATIVE||e.getClickedBlock()==null)return;
         if(e.getClickedBlock().getState() instanceof org.bukkit.inventory.InventoryHolder)e.setCancelled(true);
     }
     @EventHandler public void respawn(PlayerRespawnEvent e){Location a=arrival();if(a!=null&&isTown(e.getPlayer().getWorld()))e.setRespawnLocation(a);}

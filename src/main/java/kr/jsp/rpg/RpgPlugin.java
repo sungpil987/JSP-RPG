@@ -160,7 +160,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void onHit(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player melee?melee:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player shooter?shooter:null;
-        if(p==null||!(e.getEntity() instanceof Monster))return;
+        if(p==null||!(e.getEntity() instanceof Monster)||e.getFinalDamage()<=0)return;
+        if(creatures!=null)creatures.recordHit(p);
         State s=state(p);long now=System.currentTimeMillis();s.combo=now-s.lastHit>3500?1:s.combo+1;s.lastHit=now;
         Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
         World w=loc.getWorld();
@@ -216,7 +217,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             }
             case "menu" -> visuals.open(p,"main");
             case "quests","journal" -> story.open(p,"main");
-            case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
+            case "diagnose" -> {p.sendMessage("§6[JSP] §f"+town.diagnostic());p.sendMessage("§f현재 월드: "+p.getWorld().getName()+" / 지역: "+regions.idAt(p.getLocation())+" / 모드: "+p.getGameMode()+" / 난이도: "+p.getWorld().getDifficulty());p.sendMessage("§f"+visuals.diagnostic(p));p.sendMessage("§f안전지대: "+town.isReadyTown(p.getWorld()));}
+            case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("retry")){if(admin(p))town.retry(p);}else if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
             case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}
             case "pack" -> visuals.sendPack(p);
             case "beast" -> {if(admin(p)){if(args.length==2)creatures.spawnTest(p,args[1]);else p.sendMessage("§e/rpg beast sprout|crab|hornbeast|treant");}}

@@ -31,9 +31,11 @@ jobs:
           fetch krab FrenchKrab/mc-blockbench-models 3a568ceda77434a17e2722459e8becf48a1f6920
           fetch magic elBukkit/Magic-RP 6679352138ae6e6f29811fc8aae53c9a621268da
           fetch icons game-icons/icons 82d948812bfe3f269ef8f731dcdb07b08160edc4
+          fetch lins Linnzin/LinsArmory 08c1922b64b27b6b13044fa76110581df8a40a32
+          fetch hardware mult1v4c/Hardware-Reforged f2eae11d55dea8ab7787ee16aec56cb25eeb5def
       - name: Generate community resource pack
         run: |
-          python -m pip install --only-binary=:all: CairoSVG==2.7.1 numpy==1.26.4 scipy==1.13.1
+          python -m pip install --only-binary=:all: CairoSVG==2.7.1 numpy==1.26.4 scipy==1.13.1 nbtlib==2.0.4
           python tools/generate_pack.py
           python tools/generate_creatures.py
       - name: Compile plugin
@@ -41,7 +43,7 @@ jobs:
       - name: Package server launcher
         run: |
           mkdir -p dist/plugins
-          cp target/jsp-rpg-0.9.0.jar dist/plugins/JSP-RPG.jar
+          cp target/jsp-rpg-0.9.1.jar dist/plugins/JSP-RPG.jar
           cp start.bat start.ps1 README.md install-mythic.bat install-mythic.ps1 apply-mythic-content.bat apply-mythic-content.ps1 setup-town.bat setup-town.ps1 dist/
           cp -r optional-mythic dist/
           cp src/main/resources/jsp-pack.zip dist/JSP-ResourcePack.zip

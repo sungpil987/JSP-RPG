@@ -61,19 +61,58 @@ def magic_model(name):
             copy(target,magic/target)
             if (magic/(target+'.mcmeta')).exists():copy(target+'.mcmeta',magic/(target+'.mcmeta'))
     return 'magic:'+name
-swords=[bb(n) for n in ['old_world_damaged_sword','odachi','greatsword_mineral','dod_foul_blade','zeke_sword']]
-daggers=[bb(n) for n in ['ninja_sai','young_kitsune_dagger']]
-staves=[magic_model(n) for n in ['wands/staff_survival','wands/staff_magicka','wands/staff_wolf']]
-bows=[magic_model(n) for n in ['bows/longbow/longbow_standby','bows/egypt/egypt']]
-sets=[([swords[i] for i in [0,1,2,2,3,4]],'iron_sword'),([staves[i] for i in [0,0,1,1,2,2]],'blaze_rod'),([bows[i] for i in [0,0,0,1,1,1]],'bow'),([daggers[i] for i in [0,0,1,1,1,1]],'iron_sword')]
-lance=bb('horse_lance')
-claw=bb('ninja_claw')
-sets.extend([
-    ([swords[i] for i in [0,2,2,3,4,4]],'iron_sword'),
-    ([staves[i] for i in [1,1,2,2,2,2]],'blaze_rod'),
-    ([lance]*6,'iron_sword'),
-    ([claw]*6,'iron_sword'),
-])
+def external(vendor_name, name):
+    source=vendor/vendor_name/'assets/minecraft'
+    data=json.loads((source/'models/item'/f'{name}.json').read_text(encoding='utf-8'))
+    data.pop('parent',None)
+    data.pop('overrides',None)
+    data.get('display',{}).pop('on_shelf',None)
+    for key,value in list(data.get('textures',{}).items()):
+        if value.startswith('#'):continue
+        texture=value.split(':',1)[-1]
+        copy(f'assets/jsp/textures/item/{vendor_name}/{texture}.png',source/'textures'/(texture+'.png'))
+        data['textures'][key]=f'jsp:item/{vendor_name}/{texture}'
+    for el in data.get('elements',[]):
+        rot=el.get('rotation')
+        if rot and 'angle' not in rot:
+            assert rot.get('x',0)==0 and abs(rot.get('y',0))==180 and rot.get('z',0)==0
+            origin=rot['origin'];lo,hi=el['from'],el['to']
+            el['from']=[2*origin[0]-hi[0],lo[1],2*origin[2]-hi[2]]
+            el['to']=[2*origin[0]-lo[0],hi[1],2*origin[2]-lo[2]]
+            faces={}
+            for face,f in el['faces'].items():
+                mapped={'north':'south','south':'north','east':'west','west':'east'}.get(face,face)
+                if face in ('up','down'):f['rotation']=(f.get('rotation',0)+180)%360
+                faces[mapped]=f
+            el['faces']=faces;el.pop('rotation')
+        elif rot and rot.get('angle',0)==0:el.pop('rotation')
+    dest=f'item/{vendor_name}/{name}'
+    put('assets/jsp/models/'+dest+'.json',data)
+    return 'jsp:'+dest
+blade=external('lins','netherite_sword')
+goldblade=external('hardware','golden_sword')
+diamondblade=external('hardware','diamond_sword')
+bow=external('hardware','bow')
+spear=external('hardware','trident')
+mace=external('hardware','mace')
+staff=magic_model('wands/staff_gandalf')
+moon=magic_model('wands/moon_wand')
+magma=magic_model('wands/magmawand')
+green=magic_model('wands/green_wand')
+dagger=bb('ww1_bayonet')
+katana=bb('katana')
+lance=bb('pso2_lance1')
+nunchaku=bb('ninja_nunchaku')
+sets=[
+    ([diamondblade,diamondblade,blade,blade,blade,blade],'iron_sword'),
+    ([staff,staff,magma,magma,moon,moon],'blaze_rod'),
+    ([bow]*6,'bow'),
+    ([dagger,dagger,katana,katana,katana,katana],'iron_sword'),
+    ([goldblade,goldblade,mace,mace,blade,blade],'iron_sword'),
+    ([moon,moon,green,green,staff,staff],'blaze_rod'),
+    ([spear,spear,lance,lance,lance,lance],'iron_sword'),
+    ([nunchaku]*6,'iron_sword'),
+]
 overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass')}
 for job,(models,base) in enumerate(sets):
     for rank,model in enumerate(models):
@@ -99,7 +138,32 @@ for base,ov in overrides.items():
     if base=='compass':
         model['overrides']=[{'predicate':{'angle':i/32},'model':f'minecraft:item/compass_{i:02d}'} for i in range(1,32)]+ov
     put('assets/minecraft/models/item/'+base+'.json',model)
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | community fantasy assets'}})
+def validate_model(ref, seen=None):
+    seen=set() if seen is None else seen
+    if ref in seen:return
+    seen.add(ref)
+    ns,name=ref.split(':',1)
+    path=f'assets/{ns}/models/{name}.json'
+    if path not in files:
+        assert ns=='minecraft',f'Missing model {ref}'
+        return
+    d=json.loads(files[path])
+    for el in d.get('elements',[]):
+        assert all(-16<=x<=32 for x in el['from']+el['to']),(ref,'coordinates')
+        rot=el.get('rotation')
+        assert not rot or (rot.get('angle') in [-45,-22.5,0,22.5,45] and rot.get('axis') in 'xyz'),(ref,'rotation')
+    for tex in d.get('textures',{}).values():
+        if tex.startswith('#'):continue
+        ns2,name2=tex.split(':',1) if ':' in tex else ('minecraft',tex)
+        assert ns2=='minecraft' or f'assets/{ns2}/textures/{name2}.png' in files,(ref,tex)
+    if d.get('parent'):validate_model(d['parent'] if ':' in d['parent'] else 'minecraft:'+d['parent'],seen)
+for job,(models,base) in enumerate(sets):
+    for rank,ref in enumerate(models):
+        cmd=1000+job*10+rank
+        assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
+        validate_model(ref)
+print('Verified all 48 class/rank model bindings and non-vanilla texture references')
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Quality Patch 0.9.1'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):

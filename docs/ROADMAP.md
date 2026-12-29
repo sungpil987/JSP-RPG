@@ -10,7 +10,8 @@ Progress is an estimate of scope, not verified completion or playtesting.
 | 0.6 World Expansion | CI passed | verify map import and NPCs, more structures |
 | 0.7 Monsters | Original CI failed; fixed in 0.8 CI | render, animation, hitboxes and further bosses |
 | 0.8 Class Expansion | CI passed | gameplay, class-specific advancement and balance |
-| 0.9 Story | Code committed | verify 10 quests, branch choice, claim and reset; expand dialogue and story |
+| 0.9 Story | CI passed; player reported integration problems | verify 10 quests, branch choice, claim and reset; expand dialogue and story |
+| 0.9.1 Quality Patch | Code committed | Combat protection, model rendering, map import, hit display; verify in game before expansion |
 | 0.10 Dungeon | Planned | solo/party instances, mechanics, loot |
 | 0.11 Equipment 2.0 | Planned | accessories, sets, gems, inheritance |
 | 0.12 Client | Planned | configurable shortcuts, native GUI, minimap |

@@ -35,7 +35,7 @@ final class Regions implements Listener {
         return new Location(world,cfg.getDouble(key+".x",base.getX()+z.x),cfg.getDouble(key+".y",base.getY()),cfg.getDouble(key+".z",base.getZ()+z.z));
     }
     private Zone at(Location l){
-        if(p.town()!=null&&p.town().isTown(l.getWorld()))return Z.get(0);
+        if(p.town()!=null&&p.town().isReadyTown(l.getWorld()))return Z.get(0);
         for(Zone z:Z){Location a=anchor(z);if(a!=null&&a.getWorld().equals(l.getWorld())&&Math.hypot(a.getX()-l.getX(),a.getZ()-l.getZ())<=z.radius)return z;}return null;
     }
     String idAt(Location l){Zone z=at(l);return z==null?"wild":z.id;}
@@ -58,7 +58,7 @@ final class Regions implements Listener {
         if(p.playerLevel(player)<z.level){player.sendMessage("§c필요 레벨: "+z.level);return;}
         if(p.story()!=null&&!p.story().regionUnlocked(player,z.id)){player.sendMessage("§c메인 스토리를 진행하면 이동할 수 있습니다.");return;}
         if(System.currentTimeMillis()-lastCombat.getOrDefault(player.getUniqueId(),0L)<10000){player.sendMessage("§c전투 후 10초 동안 이동할 수 없습니다.");return;}
-        if(z.id.equals("haven")&&p.town()!=null&&p.town().arrival()!=null){player.teleport(p.town().arrival());player.sendTitle("§6은빛 쉼터","§7모험가의 마을",10,45,15);return;}
+        if(z.id.equals("haven")){if(p.town()!=null&&p.town().arrival()!=null){if(player.teleport(p.town().arrival()))player.sendTitle("§6은빛 쉼터","§7모험가의 마을",10,45,15);}else player.sendMessage("§c마을 맵 미설치 또는 가져오기 실패. /rpg diagnose 확인. 사냥터는 이용 가능합니다.");return;}
         Location a=anchor(z);if(a==null){player.sendMessage("§c지역 월드가 로드되지 않았습니다.");return;}
         Location dest=null;
         // Search only around the configured center; never create or overwrite terrain.
@@ -72,16 +72,16 @@ final class Regions implements Listener {
     String idAt(int slot){return slot>=10&&slot<=16&&slot%2==0?Z.get((slot-10)/2).id:null;}
     void fill(Inventory inv,Player player){
         for(int a=0;a<Z.size();a++){
-            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id));
+            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id))&&(!z.id.equals("haven")||p.town()!=null&&p.town().arrival()!=null);
             m.setDisplayName((unlocked?"§6":"§8")+z.name);m.setCustomModelData(a==0?9111:9112);
-            m.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":"§c미해금","§7전투 후 10초 이동 제한"));i.setItemMeta(m);inv.setItem(10+a*2,i);
+            m.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":z.id.equals("haven")?"§c마을 미설치 · /rpg diagnose":"§c미해금","§7전투 후 10초 이동 제한"));i.setItemMeta(m);inv.setItem(10+a*2,i);
         }
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protect(EntityDamageByEntityEvent e){
         Player target=e.getEntity() instanceof Player pl?pl:null;
         Player attacker=e.getDamager() instanceof Player pl?pl:e.getDamager() instanceof Projectile pr&&pr.getShooter() instanceof Player shooter?shooter:null;
         Zone t=target==null?null:at(target.getLocation()),a=attacker==null?null:at(attacker.getLocation());
-        if((t!=null&&t.id.equals("haven"))||(a!=null&&a.id.equals("haven"))){e.setCancelled(true);return;}
+        if(p.town()!=null&&((target!=null&&p.town().isReadyTown(target.getWorld()))||(attacker!=null&&p.town().isReadyTown(attacker.getWorld())))){e.setCancelled(true);return;}
         long now=System.currentTimeMillis();if(target!=null)lastCombat.put(target.getUniqueId(),now);if(attacker!=null)lastCombat.put(attacker.getUniqueId(),now);
     }
     @EventHandler public void quit(PlayerQuitEvent e){current.remove(e.getPlayer().getUniqueId());lastCombat.remove(e.getPlayer().getUniqueId());}

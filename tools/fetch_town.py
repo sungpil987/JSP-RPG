@@ -1,5 +1,6 @@
 """Optional public map / WorldEdit downloads. Failure leaves the normal RPG artifact usable."""
-import hashlib, io, json, pathlib, urllib.request, zipfile
+import hashlib, io, json, pathlib, urllib.request, zipfile, gzip
+import nbtlib
 out=pathlib.Path('dist/community-maps')
 out.mkdir(parents=True,exist_ok=True)
 def get(url, limit):
@@ -19,8 +20,34 @@ try:
             if len(entries)!=1:raise ValueError('Expected one schematic')
             schem=z.read(entries[0])
     if not schem.startswith(b'\x1f\x8b'):raise ValueError('Not gzip NBT')
-    (out/'haven.schem').write_bytes(schem)
-    print('Official map obtained:',len(schem),'bytes')
+    original=nbtlib.File.parse(io.BytesIO(gzip.decompress(schem)))
+    source=original.get('Schematic',original)
+    version=int(source['Version'])
+    dimensions=[int(source[k]) for k in ('Width','Height','Length')]
+    assert all(0<x<=256 for x in dimensions) and dimensions[0]*dimensions[1]*dimensions[2]<=3_000_000
+    dv=int(source.get('DataVersion',0))
+    assert 0<dv<=3465, f'Unsupported Minecraft data version {dv}'
+    print('Map verified: Sponge schematic',version,'dimensions',dimensions,'Minecraft DataVersion',dv)
+    if version==3:
+        blocks=source['Blocks']
+        tile_entities=nbtlib.List[nbtlib.Compound]()
+        for item in blocks.get('BlockEntities',[]):
+            tile=nbtlib.Compound(item.get('Data',{}))
+            tile['Id']=item['Id'];tile['Pos']=item['Pos'];tile_entities.append(tile)
+        converted=nbtlib.File({
+            'Version':nbtlib.Int(2),'DataVersion':source['DataVersion'],
+            'Width':source['Width'],'Height':source['Height'],'Length':source['Length'],
+            'Offset':source.get('Offset',nbtlib.IntArray([0,0,0])),
+            'Palette':blocks['Palette'],'PaletteMax':nbtlib.Int(len(blocks['Palette'])),
+            'BlockData':blocks['Data'],'BlockEntities':tile_entities,
+            'Metadata':nbtlib.Compound()
+        },root_name='Schematic',gzipped=True)
+        converted.save(out/'haven.schem')
+        print('Converted Sponge v3 to v2 for WorldEdit 7.2.15')
+    elif version==2:
+        (out/'haven.schem').write_bytes(schem)
+    else:raise ValueError('Unsupported Sponge format')
+    print('Official map obtained:',(out/'haven.schem').stat().st_size,'bytes')
 except Exception as e:print('Optional map download unavailable:',e)
 try:
     v=json.loads(get('https://api.modrinth.com/v2/version/XL2dgNKo',1_000_000))

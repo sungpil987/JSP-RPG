@@ -12,3 +12,7 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - v0.8 FrenchKrab horse_lance and ninja_claw: same pinned CC BY 4.0 source, original textures and converted models. Existing public sword and staff reused for additional classes.
 
 - v0.9: Game-icons.net / Lorc, CC BY 3.0, open-book, conversation, scroll-unfurled and hourglass, same pinned source; rasterized and recolored.
+
+- v0.9.1 Linnzin / LinsArmory, CC BY-NC-SA 4.0: https://github.com/Linnzin/LinsArmory/tree/08c1922b64b27b6b13044fa76110581df8a40a32 . Netherite blade model adapted to 1.20.1; adapted model remains CC BY-NC-SA 4.0. https://creativecommons.org/licenses/by-nc-sa/4.0/
+- mult1v4c / Hardware-Reforged, CC BY-NC 4.0: https://github.com/mult1v4c/Hardware-Reforged/tree/f2eae11d55dea8ab7787ee16aec56cb25eeb5def . Models/textures adapted and namespaced, noncommercial only. https://creativecommons.org/licenses/by-nc/4.0/
+- Additional FrenchKrab and Magic-RP models from existing pinned sources. All credits retained.
