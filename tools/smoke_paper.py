@@ -76,7 +76,7 @@ def main():
                 if process.poll() is not None:
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated."]
-            missing = [marker for marker in required[:2] if marker not in text]
+            missing = [marker for marker in required if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")
             backups=plugins/"JSP-RPG"/"backups"
@@ -111,7 +111,7 @@ def main():
                 print(text[-16000:])
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
-            print("Paper startup, plugin, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
+            print("Paper startup, plugin, dungeon world/chamber generation, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
 
 
 if __name__ == "__main__":

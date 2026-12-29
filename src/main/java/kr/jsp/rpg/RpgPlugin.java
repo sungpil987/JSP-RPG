@@ -65,6 +65,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     String primary(Player p){return job(p).primary;}
     String secondary(Player p){return job(p).secondary;}
     void changed(){dirty=true;}
+    void saveNow(){dirty=true;flush();}
     String playerPath(Player p){return path(p);}
     private String path(Player p) {return "players."+p.getUniqueId();}
     private Job job(Player p) {
