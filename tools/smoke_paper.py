@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.23.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.26.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.23.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.26.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -45,6 +45,8 @@ def main():
         'silent-crypt-hard-clears',
         "dungeon_boss",
         "startBossPattern(player,slot,hard)",
+        "followupPending=true",
+        "연속 강타",
         "warning-=5",
         "stopBossPattern(player.getUniqueId())",
         "private void updateBossBar(Player player,Monster boss)",
