@@ -35,7 +35,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.13.0 Damage number readability | CI passed | Player-scoped floating damage text, extended view range and rise/fade animation compile and load on Paper 1.20.1. Run 52557847376 also verified dungeon-world startup, town import, and pack delivery. Damage-number visibility/readability in a real client remains unverified. |
 
-| 0.14.0 Dungeon difficulty | CI pending | Adds persisted normal/hard selection, stronger hard-mode enemies, separate hard-clear count, and additional XP, gold, and upgrade shards. Real balance and clear behavior need a live client. |
+| 0.14.0 Dungeon difficulty | CI passed | Adds persisted normal/hard selection, 1.6× enemy health, 1.35× attack damage, separate hard-clear count, and additional XP, gold, and upgrade shards. Run 52559092979 compiled and started Paper 1.20.1 with dungeon generation, town import, and pack checks passing. Real balance and clear/reward behavior need a live client. |
 
 ## Estimated completion by area
 
