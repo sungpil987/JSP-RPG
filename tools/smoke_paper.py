@@ -46,13 +46,20 @@ def main():
         "dungeon_boss",
         "startBossPattern(player,slot,hard)",
         "warning-=5",
-        "void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
-        "floatDamage(target.getLocation().add(0,1.8,0)",
         "stopBossPattern(player.getUniqueId())",
     ]
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
+    visual_contract = [
+        "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
+        'floatDamage(target.getLocation().add(0,1.8,0),"§c§l-"+number)',
+        'target.sendActionBar("§c♥ -"+number+" HP")',
+    ]
+    missing_visual = [marker for marker in visual_contract if marker not in visual_source]
+    if missing_visual:
+        raise SystemExit("Damage feedback regression guard failed: " + ", ".join(missing_visual))
     if not PLUGIN.is_file():
         raise SystemExit(f"Missing built plugin: {PLUGIN}")
     if not MAP.is_file() or not WORLDEDIT.is_file():
