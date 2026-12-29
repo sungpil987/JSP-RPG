@@ -41,7 +41,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.16.0 Dungeon records | CI passed | Adds per-player clear counts by difficulty and saved fastest clear times, displayed in the dungeon menu and completion message. Run 52562556670 compiled Java 17 and started Paper 1.20.1; dungeon generation, town import, and pack checks passed. Real clear/save persistence still needs client verification. |
 
-| 0.17.0 Incoming damage feedback | CI pending | Adds red floating numbers and an action-bar amount for damage received from monsters/projectiles, sharing the outgoing-damage animation and visibility preference. Client readability and combat timing remain unverified. |
+| 0.17.0 Incoming damage feedback | CI passed | Adds red floating numbers and an action-bar amount for damage received from monsters/projectiles, sharing the outgoing-damage animation and visibility preference. Run 52573668207 compiled Java 17 and booted Paper 1.20.1; dungeon generation, town import, resource-pack delivery, weapon bindings, and player-data backup passed. Real-client visibility/readability, damage timing, and actual combat still need user-side verification. |
 
 ## Estimated completion by area
 
