@@ -26,7 +26,7 @@ final class Dungeon implements Listener {
     private final Map<UUID, GameMode> returnModes = new HashMap<>();
     private final Set<UUID> dungeonMobs = new HashSet<>();
     private World world;
-    private record Run(int slot, int wave, Location origin, boolean hard) {}
+    private record Run(int slot, int wave, Location origin, boolean hard, long startedAt) {}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
@@ -44,7 +44,7 @@ final class Dungeon implements Listener {
         Run run=runs.get(player.getUniqueId());
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
             run==null?"§5던전 입장":"§c진행 중인 도전",
-            List.of("§7솔로 · 일반 웨이브 3회 · 보스 1종","§7권장 레벨 5 이상","§7누적 클리어: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-clears"),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
+            List.of("§7솔로 · 일반 웨이브 3회 · 보스 1종","§7일반 클리어: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(plugin.playerPath(player)+".dungeon.silent-crypt-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
         inv.setItem(13,icon(hard?Material.WITHER_SKELETON_SKULL:Material.IRON_INGOT,
             hard?"§c난이도: 고난도":"§a난이도: 일반",
@@ -53,6 +53,7 @@ final class Dungeon implements Listener {
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
         player.openInventory(inv);
     }
+    private String formatRecord(long millis){if(millis<=0)return "기록 없음";return String.format(Locale.ROOT,"%d:%02d",millis/60000,(millis/1000)%60);}
     private ItemStack icon(Material type,String title,List<String> lore){ItemStack item=new ItemStack(type);ItemMeta meta=item.getItemMeta();meta.setDisplayName(title);meta.setLore(lore);item.setItemMeta(meta);return item;}
 
     private int slot(Player player){
@@ -100,10 +101,10 @@ final class Dungeon implements Listener {
         player.sendTitle("§5침묵의 지하성","§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
-        startWave(player,slot,0,hard);
+        startWave(player,slot,0,hard,System.currentTimeMillis());
     }
-    private void startWave(Player player,int slot,int wave,boolean hard){
-        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard));
+    private void startWave(Player player,int slot,int wave,boolean hard,long startedAt){
+        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,startedAt));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
         player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f적 "+count+"마리",5,35,10);
@@ -160,17 +161,18 @@ final class Dungeon implements Listener {
         if(!dungeonMobs.remove(mobId))return;
         boolean more=false;for(Entity nearby:world.getNearbyEntities(room(run.slot(),run.wave()),12,8,12))if(nearby instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)&&!m.getUniqueId().equals(mobId))more=true;
         if(more)return;
-        if(run.wave()<3){Bukkit.getScheduler().runTaskLater(plugin,()->{if(killer.isOnline()&&runs.containsKey(killer.getUniqueId()))startWave(killer,run.slot(),run.wave()+1,run.hard());},25L);return;}
+        if(run.wave()<3){Bukkit.getScheduler().runTaskLater(plugin,()->{if(killer.isOnline()&&runs.containsKey(killer.getUniqueId()))startWave(killer,run.slot(),run.wave()+1,run.hard(),run.startedAt());},25L);return;}
         complete(killer);
     }
     private void complete(Player player){
         stopBossPattern(player.getUniqueId());Run run=runs.remove(player.getUniqueId());if(run==null)return;
         for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
+        long elapsed=Math.max(0,System.currentTimeMillis()-run.startedAt());String recordPath=plugin.playerPath(player)+".dungeon.silent-crypt-best-"+(run.hard()?"hard":"normal");long previous=plugin.getConfig().getLong(recordPath,0);boolean record=previous<=0||elapsed<previous;if(record)plugin.getConfig().set(recordPath,elapsed);
         int xp=run.hard()?750:500;plugin.awardExperience(player,xp);plugin.equipment().reward(player,3);
         if(run.hard()){plugin.equipment().awardGold(player,300);plugin.equipment().awardShards(player,5);}
         String path=plugin.playerPath(player)+".dungeon.silent-crypt-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);
         if(run.hard()){String hardPath=plugin.playerPath(player)+".dungeon.silent-crypt-hard-clears";plugin.getConfig().set(hardPath,plugin.getConfig().getInt(hardPath)+1);}plugin.changed();
-        player.sendTitle("§6던전 공략 완료",run.hard()?"§f경험치 +750 · 고난도 추가 보상":"§f경험치 +500 · 보스 보상",10,60,15);player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
+        player.sendTitle("§6던전 공략 완료",run.hard()?"§f경험치 +750 · 고난도 추가 보상":"§f경험치 +500 · 보스 보상",10,60,15);player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
         leave(player,false);
     }
     void leave(Player player,boolean failed){

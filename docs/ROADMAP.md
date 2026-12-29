@@ -39,6 +39,8 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.15.0 Boss telegraph | CI passed | Adds a 1.5-second ground-slam warning, a larger/stronger second phase, hard-mode scaling, and cancellation on clear/death/quit. Run 52560156725 compiled and started Paper 1.20.1; dungeon world, town import, and pack checks passed. Telegraph clarity, dodge timing, and damage balance remain live-client checks. |
 
+| 0.16.0 Dungeon records | CI pending | Adds per-player clear counts by difficulty and saved fastest clear times, displayed in the dungeon menu and completion message. Real clear/save persistence still needs client verification. |
+
 ## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.
