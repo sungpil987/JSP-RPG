@@ -13,7 +13,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-/** A restart-safe first solo dungeon. It builds only in its own world and never edits survival worlds. */
+/** A persistent solo dungeon world with crash-safe return points and isolated encounter cleanup. */
 final class Dungeon implements Listener {
     private static final String WORLD = "jsp_dungeon";
     private static final int ROOM_WIDTH = 13, ROOM_GAP = 18;
@@ -42,7 +42,7 @@ final class Dungeon implements Listener {
         Run run=runs.get(player.getUniqueId());
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
             run==null?"§5던전 입장":"§c진행 중인 도전",
-            List.of("§7솔로 · 3개 전투 구역 · 보스 1종","§7권장 레벨 5 이상","§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
+            List.of("§7솔로 · 일반 웨이브 3회 · 보스 1종","§7권장 레벨 5 이상","§7누적 클리어: §f"+plugin.getConfig().getInt(plugin.playerPath(player)+".dungeon.silent-crypt-clears"),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
         player.openInventory(inv);
     }
@@ -55,10 +55,10 @@ final class Dungeon implements Listener {
         return candidate;
     }
     private String returnPath(Player player){return plugin.playerPath(player)+".dungeon.return";}
-    private void persistReturn(Player player,Location location,GameMode mode){
+    private void persistReturn(Player player,Location location,GameMode mode,int slot){
         String path=returnPath(player);plugin.getConfig().set(path+".pending",true);plugin.getConfig().set(path+".world",location.getWorld().getName());
         plugin.getConfig().set(path+".x",location.getX());plugin.getConfig().set(path+".y",location.getY());plugin.getConfig().set(path+".z",location.getZ());
-        plugin.getConfig().set(path+".yaw",location.getYaw());plugin.getConfig().set(path+".pitch",location.getPitch());plugin.getConfig().set(path+".mode",mode.name());plugin.saveNow();
+        plugin.getConfig().set(path+".yaw",location.getYaw());plugin.getConfig().set(path+".pitch",location.getPitch());plugin.getConfig().set(path+".mode",mode.name());plugin.getConfig().set(path+".slot",slot);plugin.saveNow();
     }
     private void clearPersistedReturn(Player player){plugin.getConfig().set(returnPath(player),null);plugin.saveNow();}
     private Location room(int slot,int room){return new Location(world,slot*128+room*ROOM_GAP,80,0);}
@@ -88,44 +88,43 @@ final class Dungeon implements Listener {
     void enter(Player player){
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}
         Run active=runs.get(player.getUniqueId());if(active!=null){player.teleport(room(active.slot(),active.wave()));return;}
-        int slot=slot(player);build(slot);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode());
-        player.setGameMode(GameMode.ADVENTURE);player.teleport(room(slot,0).add(0,1,0));
+        int slot=slot(player);build(slot);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode(),slot);
+        player.setGameMode(GameMode.ADVENTURE);player.teleport(room(slot,0));
         player.sendTitle("§5침묵의 지하성","§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         startWave(player,slot,0);
     }
     private void startWave(Player player,int slot,int wave){
-        Location center=room(slot,wave).add(0,1,0);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId())));
+        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId())));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
-        player.sendTitle(wave==2?"§4수호자 출현":"§c구역 "+(wave+1),wave==2?"§7봉인의 수호자":"§f적 "+count+"마리",5,35,10);
+        player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f적 "+count+"마리",5,35,10);
+        // Spawn the entire wave before enabling kill progression. Delayed spawns let an early kill
+        // observe an empty room and incorrectly advance while the remaining enemies are queued.
         for(int i=0;i<count;i++){
-            int n=i;Bukkit.getScheduler().runTaskLater(plugin,()->{
-                if(!player.isOnline()||!runs.containsKey(player.getUniqueId()))return;
-                Location spawn=center.clone().add((n%2==0?1:-1)*(2+n%3),0,n%2==0?2:-1);
-                Zombie mob=world.spawn(spawn,Zombie.class);mob.setAdult();mob.setPersistent(true);
-                boolean boss=wave==3;double hp=boss?180:wave>=1?55:35;
-                String name=boss?"§4◆ Lv.12 봉인 수호자":wave>=1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사";
-                mob.setCustomName(name);mob.setCustomNameVisible(true);
-                Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);mob.setHealth(hp);
-                Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)).setBaseValue(boss?8:wave>=1?5:3);
-                mob.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)1);
-                dungeonMobs.add(mob.getUniqueId());
-                mob.getPersistentDataContainer().set(new NamespacedKey(plugin,"test_mob"),PersistentDataType.BYTE,(byte)(boss?3:wave>=1?2:1));
-            },i*8L);
+            Location spawn=center.clone().add((i%2==0?1:-1)*(2+i%3),0,i%2==0?2:-1);
+            Zombie mob=world.spawn(spawn,Zombie.class);mob.setAdult();mob.setPersistent(true);
+            boolean boss=wave==3;double hp=boss?180:wave>=1?55:35;
+            String name=boss?"§4◆ Lv.12 봉인 수호자":wave>=1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사";
+            mob.setCustomName(name);mob.setCustomNameVisible(true);
+            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);mob.setHealth(hp);
+            Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)).setBaseValue(boss?8:wave>=1?5:3);
+            mob.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)1);
+            dungeonMobs.add(mob.getUniqueId());
+            mob.getPersistentDataContainer().set(new NamespacedKey(plugin,"test_mob"),PersistentDataType.BYTE,(byte)(boss?3:wave>=1?2:1));
         }
     }
     void killed(Player killer,UUID mobId){
         Run run=runs.get(killer.getUniqueId());if(run==null)return;
         if(!dungeonMobs.remove(mobId))return;
-        boolean more=false;for(Entity nearby:world.getNearbyEntities(room(run.slot(),run.wave()+1),12,8,12))if(nearby instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)&&!m.getUniqueId().equals(mobId))more=true;
+        boolean more=false;for(Entity nearby:world.getNearbyEntities(room(run.slot(),run.wave()),12,8,12))if(nearby instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)&&!m.getUniqueId().equals(mobId))more=true;
         if(more)return;
         if(run.wave()<3){Bukkit.getScheduler().runTaskLater(plugin,()->{if(killer.isOnline()&&runs.containsKey(killer.getUniqueId()))startWave(killer,run.slot(),run.wave()+1);},25L);return;}
         complete(killer);
     }
     private void complete(Player player){
         Run run=runs.remove(player.getUniqueId());if(run==null)return;
-        for(Entity e:world.getNearbyEntities(room(run.slot(),4),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
+        for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
         plugin.awardExperience(player,500);plugin.equipment().reward(player,3);
         String path=plugin.playerPath(player)+".dungeon.silent-crypt-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);plugin.changed();
         player.sendTitle("§6던전 공략 완료","§f경험치 +500 · 보스 보상",10,60,15);player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
@@ -133,13 +132,23 @@ final class Dungeon implements Listener {
     }
     void leave(Player player,boolean failed){
         Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());
-        if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()+1),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
+        if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
         if(player.isOnline()&&back!=null){player.teleport(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);if(failed)player.sendMessage("§c[던전] 도전이 종료되었습니다.");}
     }
     @EventHandler public void click(InventoryClickEvent e){if(!(e.getView().getTopInventory().getHolder() instanceof Menu))return;e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,()->{if(slot==11){player.closeInventory();enter(player);}else if(slot==15){player.closeInventory();leave(player,true);}});}
     @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);}
-    @EventHandler public void death(PlayerDeathEvent e){Player p=e.getEntity();Run run=runs.remove(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()+1),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}}}
+    @EventHandler public void death(PlayerDeathEvent e){Player p=e.getEntity();Run run=runs.remove(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}}}
     @EventHandler public void respawn(org.bukkit.event.player.PlayerRespawnEvent e){Player player=e.getPlayer();Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());if(back!=null){e.setRespawnLocation(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);player.sendMessage("§c[던전] 쓰러져 도전이 종료되었습니다.");}}
-    @EventHandler public void join(PlayerJoinEvent e){Player player=e.getPlayer();String path=returnPath(player);if(!plugin.getConfig().getBoolean(path+".pending",false))return;Bukkit.getScheduler().runTaskLater(plugin,()->{if(!player.isOnline())return;World destination=Bukkit.getWorld(plugin.getConfig().getString(path+".world","world"));if(destination==null)destination=Bukkit.getWorlds().get(0);Location back=new Location(destination,plugin.getConfig().getDouble(path+".x"),plugin.getConfig().getDouble(path+".y"),plugin.getConfig().getDouble(path+".z"),(float)plugin.getConfig().getDouble(path+".yaw"),(float)plugin.getConfig().getDouble(path+".pitch"));GameMode mode;try{mode=GameMode.valueOf(plugin.getConfig().getString(path+".mode","SURVIVAL"));}catch(IllegalArgumentException ex){mode=GameMode.SURVIVAL;}player.teleport(back);player.setGameMode(mode);clearPersistedReturn(player);player.sendMessage("§e[던전] 접속 종료로 중단된 도전에서 복귀했습니다.");},80L);}
-    @EventHandler public void quit(PlayerQuitEvent e){Player p=e.getPlayer();Run run=runs.get(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()+1),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}runs.remove(p.getUniqueId());returnPoints.remove(p.getUniqueId());returnModes.remove(p.getUniqueId());}}
+    private void cleanupSlot(int slot){
+        if(world==null)return;
+        for(int roomIndex=0;roomIndex<5;roomIndex++){
+            Location center=room(slot,roomIndex);
+            for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)world.getChunkAt((center.getBlockX()>>4)+dx,(center.getBlockZ()>>4)+dz);
+            for(Entity entity:world.getNearbyEntities(center,15,10,15))if(entity instanceof Monster monster&&monster.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){
+                dungeonMobs.remove(monster.getUniqueId());monster.remove();
+            }
+        }
+    }
+    @EventHandler public void join(PlayerJoinEvent e){Player player=e.getPlayer();String path=returnPath(player);if(!plugin.getConfig().getBoolean(path+".pending",false))return;Bukkit.getScheduler().runTaskLater(plugin,()->{if(!player.isOnline())return;World destination=Bukkit.getWorld(plugin.getConfig().getString(path+".world","world"));if(destination==null)destination=Bukkit.getWorlds().get(0);cleanupSlot(plugin.getConfig().getInt(path+".slot",-1));Location back=new Location(destination,plugin.getConfig().getDouble(path+".x"),plugin.getConfig().getDouble(path+".y"),plugin.getConfig().getDouble(path+".z"),(float)plugin.getConfig().getDouble(path+".yaw"),(float)plugin.getConfig().getDouble(path+".pitch"));GameMode mode;try{mode=GameMode.valueOf(plugin.getConfig().getString(path+".mode","SURVIVAL"));}catch(IllegalArgumentException ex){mode=GameMode.SURVIVAL;}player.teleport(back);player.setGameMode(mode);clearPersistedReturn(player);player.sendMessage("§e[던전] 접속 종료로 중단된 도전에서 복귀했습니다.");},80L);}
+    @EventHandler public void quit(PlayerQuitEvent e){Player p=e.getPlayer();Run run=runs.get(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}runs.remove(p.getUniqueId());returnPoints.remove(p.getUniqueId());returnModes.remove(p.getUniqueId());}}
 }

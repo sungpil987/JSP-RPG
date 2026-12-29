@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.11.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.12.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.11.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.12.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -34,6 +34,16 @@ def paper_jar(destination):
 
 
 def main():
+    dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")
+    dungeon_contract = [
+        "room(run.slot(),run.wave())",
+        "boolean boss=wave==3",
+        "private void cleanupSlot(int slot)",
+        'path+".slot",slot',
+    ]
+    missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
+    if missing_contract:
+        raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
     if not PLUGIN.is_file():
         raise SystemExit(f"Missing built plugin: {PLUGIN}")
     if not MAP.is_file() or not WORLDEDIT.is_file():
