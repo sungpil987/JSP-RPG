@@ -214,7 +214,10 @@ final class Dungeon implements Listener {
         if(run.hard()){plugin.equipment().awardGold(player,300);plugin.equipment().awardShards(player,5);}
         String path=plugin.playerPath(player)+".dungeon.silent-crypt-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);
         if(run.hard()){String hardPath=plugin.playerPath(player)+".dungeon.silent-crypt-hard-clears";plugin.getConfig().set(hardPath,plugin.getConfig().getInt(hardPath)+1);}plugin.changed();
-        player.sendTitle("§6던전 공략 완료",run.hard()?"§f경험치 +750 · 고난도 추가 보상":"§f경험치 +500 · 보스 보상",10,60,15);player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
+        int gold=run.hard()?400:100,shards=run.hard()?10:5;
+        player.sendTitle("§6던전 공략 완료",run.hard()?"§f경험치 +750 · 골드 +400":"§f경험치 +500 · 골드 +100",10,60,15);
+        player.sendMessage("§a[보상] §f강화 결정 +"+shards+" · 장비 1개(희귀도 2~5)");
+        player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
         leave(player,false);
     }
     void leave(Player player,boolean failed){
