@@ -11,7 +11,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.9.1.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.9.2.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
 UA = {"User-Agent": "JSP-RPG-CI/0.9.2 (https://github.com/sungpil987/JSP-RPG)"}
