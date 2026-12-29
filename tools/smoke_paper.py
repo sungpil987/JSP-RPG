@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.9.14.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.10.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.9.14 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.10.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -79,6 +79,9 @@ def main():
             missing = [marker for marker in required[:2] if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")
+            backups=plugins/"JSP-RPG"/"backups"
+            if not backups.is_dir() or not list(backups.glob("config-*.yml")):
+                missing.append("player-data config snapshot")
             if not missing:
                 try:
                     with urllib.request.urlopen("http://127.0.0.1:8765/jsp-pack.zip", timeout=10) as response:
@@ -108,7 +111,7 @@ def main():
                 print(text[-16000:])
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
-            print("Paper startup, plugin, HTTP resource pack delivery, 48 weapon bindings, and town import verified.")
+            print("Paper startup, plugin, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
 
 
 if __name__ == "__main__":

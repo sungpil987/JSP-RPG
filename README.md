@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.14 — BOSS HUD CLEANUP
+# JSP-RPG v0.10.0 — PLAYER DATA SAFETY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -8,7 +8,10 @@
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
 
-## v0.9.14 BOSS HUD CLEANUP
+## v0.10.0 PLAYER DATA SAFETY
+- 서버 시작 시 JSP-RPG `config.yml`에 저장된 플레이어 진행 데이터를 24시간 간격으로 자동 백업하고 최근 7개를 보관. `/rpg diagnose`에서 최신 백업과 개수 확인.
+- 백업 위치: `server/plugins/JSP-RPG/backups/`. 복구 전 서버를 종료하고 `config-날짜.yml`을 `config.yml`로 복사. 월드 파일은 별도 백업 대상이며, 복구 테스트는 아직 필요.
+
 - 보스 조준 시 일반 타겟 보스바를 숨겨 기존 보스 전용 체력바와 중복되지 않도록 정리. 타겟 이름·HP 액션바는 유지.
 - v0.9.13 모험 모드 전투 판정과 v0.9.12 공통 몬스터 히트박스 유지.
 

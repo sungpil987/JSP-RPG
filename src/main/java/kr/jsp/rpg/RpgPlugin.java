@@ -42,6 +42,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Creatures creatures;
     private Progression progression;
     private Story story;
+    private DataBackups dataBackups;
     Story story(){return story;}
     Progression progression(){return progression;}
     String baseJobLabel(Player p){return job(p).name;}
@@ -73,6 +74,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private State state(Player p){return states.computeIfAbsent(p.getUniqueId(),id->new State(job(p).max));}
     private void flush(){if(dirty){saveConfig();dirty=false;}}
     @Override public void onEnable(){
+        dataBackups=new DataBackups(this);
+        dataBackups.snapshotIfDue();
         mobKey=new NamespacedKey(this,"test_mob");weaponKey=new NamespacedKey(this,"combat_weapon");
         getServer().getPluginManager().registerEvents(this,this);
         progression=new Progression(this);
@@ -243,6 +246,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 p.sendMessage("§f현재 월드: "+p.getWorld().getName()+" / 지역: "+regions.idAt(p.getLocation())+" / 모드: "+p.getGameMode()+" / 난이도: "+p.getWorld().getDifficulty());
                 p.sendMessage(protectedTown?"§e전투 판정: 마을 안전지대 — 몬스터와 플레이어 피해가 차단됩니다.":"§a전투 판정: 마을 보호 차단 없음 — 실제 공격 가능 여부는 타겟과 게임모드도 확인하세요.");
                 p.sendMessage("§f"+visuals.diagnostic(p));
+                p.sendMessage("§7저장 보호: "+dataBackups.diagnostic());
             }
             case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("retry")){if(admin(p))town.retry(p);}else if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
             case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}

@@ -29,6 +29,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.12 Hitbox consistency follow-up | CI passed | Confirms the shared bounding calculation is used by melee, retaliation, and custom-target selection, with the same per-model dimensions. Compile, resource checks, Paper startup, and town import passed; actual visual alignment remains an in-game check. |
 | 0.9.13 Adventure combat fix | CI passed | Player swing detection now shares Survival/Adventure eligibility with mob retaliation and boss attacks. Compile, resource checks, Paper startup, and town import passed; real client combat remains unverified. |
 | 0.9.14 Boss HUD cleanup | CI passed | Hides the generic target health bar for tagged bosses so their dedicated phase boss bar is not duplicated; keeps target name/HP action-bar text. Compile, resource checks, Paper startup, and town import passed; client layout remains unverified. |
+| 0.10.0 Player-data safety | Implemented; CI pending | Creates a daily rolling snapshot of the plugin config (player progression), retains seven, and reports backup status in `/rpg diagnose`. Paper smoke will verify snapshot creation; restoration and world backups remain unverified. |
 
 ## Estimated completion by area
 
