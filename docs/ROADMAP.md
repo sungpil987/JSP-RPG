@@ -24,6 +24,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.7 Target HUD | CI passed | Optional aim-target display reports a vanilla or tagged custom monster's name and current/max HP in the action bar. Paper startup/town-import smoke checks passed; aim selection remains unverified in a live client. |
 | 0.9.8 Target health bar | CI passed | Adds a dedicated segmented target boss bar with live current/max HP and cleanup when targeting ends, HUD is disabled, or the player quits. Compile, resource checks, Paper startup, and town import passed; client visibility and readability remain unverified. |
 | 0.9.9 Combat diagnostics | CI passed | `/rpg diagnose` explains whether the current town protection blocks damage and reports HUD, target, and damage display settings. Compile, resource checks, Paper startup, and town import passed; real player combat remains unverified. |
+| 0.9.10 Adventure boss support | Implemented; CI pending | Boss target selection and delayed area damage now treat Survival and Adventure players consistently, matching custom-mob retaliation. Live boss telegraphs and damage remain unverified. |
 
 ## Estimated completion by area
 
@@ -42,7 +43,7 @@ These conservative estimates are against the full requested game, not percentage
 
 ## Next work
 
-1. In a live client, verify target HUD and target health bar aim/visibility, custom mob retaliation and damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
+1. In a live client, verify target HUD and target health bar aim/visibility, custom mob and Adventure-mode boss retaliation/damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Only after those checks pass, apply a licensed dungeon schematic and build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.

@@ -242,7 +242,7 @@ final class Creatures implements Listener {
                 Location center=b.center;double radius=b.radius;
                 center.getWorld().spawnParticle(Particle.EXPLOSION_LARGE,center.clone().add(0,.4,0),6,radius/2,.25,radius/2,0);
                 center.getWorld().playSound(center,Sound.ENTITY_GENERIC_EXPLODE,1,0.8f);
-                for(Player player:center.getWorld().getPlayers())if(player.getLocation().distanceSquared(center)<=radius*radius&&player.getGameMode()==GameMode.SURVIVAL){player.damage(b.phase==2?10:7,m);}
+                for(Player player:center.getWorld().getPlayers())if(player.getLocation().distanceSquared(center)<=radius*radius&&combatMode(player)){player.damage(b.phase==2?10:7,m);}
                 b.center=null;b.next=tick+(b.phase==2?45:80);
             }else{
                 for(int deg=0;deg<360;deg+=12){double angle=Math.toRadians(deg);b.center.getWorld().spawnParticle(Particle.REDSTONE,b.center.clone().add(Math.cos(angle)*b.radius,.15,Math.sin(angle)*b.radius),1,new Particle.DustOptions(Color.RED,1.5f));}
@@ -250,11 +250,12 @@ final class Creatures implements Listener {
         }
         if(tick<b.next)return;
         Player target=null;
-        for(Player player:m.getWorld().getPlayers())if(near(m,player,13)&&player.getGameMode()==GameMode.SURVIVAL&&(target==null||player.getLocation().distanceSquared(m.getLocation())<target.getLocation().distanceSquared(m.getLocation())))target=player;
+        for(Player player:m.getWorld().getPlayers())if(near(m,player,13)&&combatMode(player)&&(target==null||player.getLocation().distanceSquared(m.getLocation())<target.getLocation().distanceSquared(m.getLocation())))target=player;
         if(target==null)return;
         b.circle=!b.circle;b.center=(b.circle?m.getLocation():target.getLocation()).clone();b.radius=b.circle?(b.phase==2?5.5:4.5):3.2;b.hit=tick+30;
         attacks.put(m.getUniqueId(),tick+40);
         target.sendMessage(b.circle?"§c[위험] 지면 강타! 빨간 원 밖으로 피하세요.":"§c[위험] 뿌리 폭발! 표시된 범위에서 벗어나세요.");
         m.getWorld().playSound(m.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,1,.6f);
     }
+    private boolean combatMode(Player player){return player.getGameMode()==GameMode.SURVIVAL||player.getGameMode()==GameMode.ADVENTURE;}
 }
