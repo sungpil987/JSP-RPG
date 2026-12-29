@@ -50,7 +50,7 @@ final class DataBackups {
         if(!Files.isDirectory(directory))return List.of();
         try(Stream<Path> files=Files.list(directory)){
             return files.filter(path->path.getFileName().toString().startsWith("config-")&&path.getFileName().toString().endsWith(".yml"))
-                    .sorted(Comparator.comparing(path->{try{return Files.getLastModifiedTime(path);}catch(IOException ex){return java.nio.file.attribute.FileTime.fromMillis(0);}}).reversed())
+                    .sorted(Comparator.comparing((Path path)->{try{return Files.getLastModifiedTime(path);}catch(IOException ex){return java.nio.file.attribute.FileTime.fromMillis(0);}}).reversed())
                     .toList();
         }
     }
