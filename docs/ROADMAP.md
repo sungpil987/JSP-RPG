@@ -19,7 +19,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.2 Combat quality | CI passed | Paper 1.20.1 booted with JSP-RPG and WorldEdit; automatic town schematic import succeeded. Custom mob swing checks no longer depend on display rendering and allow the tagged custom mob through the vanilla hitbox obstruction check. Actual player combat and resource-pack visuals remain unverified. |
 | 0.9.3 Pack diagnostics | CI passed | Paper served the generated pack over HTTP; CI validated the ZIP and all 48 weapon model bindings. Bind/advertised hosts are configurable, URL cache key follows pack SHA-1, and `/rpg diagnose` reports held item model data. Client-side rendering and LAN connectivity remain unverified. |
 | 0.9.4 First arrival | CI passed | New accounts are queued to enter the imported town and receive the default class weapon. Returning accounts are not moved. The pending flag survives a missing/not-yet-imported town and resumes on a later login. Paper boot and town import passed; real account login/teleport remains unverified. |
-| 0.9.5 Combat stability | Implemented; CI pending | Tagged custom monsters now select a nearby survival/adventure player and apply server-side melee damage when the player overlaps the model-sized attack volume. Bosses keep their telegraphed attacks. Live client damage and animation remain unverified. |
+| 0.9.5 Combat stability | CI passed | Tagged custom monsters now select a nearby survival/adventure player and apply server-side melee damage when the player overlaps the model-sized attack volume. Bosses keep their telegraphed attacks. Paper boot, town import, and pack checks passed; live client damage and animation remain unverified. |
 
 ## Estimated completion by area
 
