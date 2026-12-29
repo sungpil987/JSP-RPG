@@ -196,7 +196,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
         World w=loc.getWorld();
         if(w!=null)w.spawnParticle(Particle.CRIT,loc,4,.25,.15,.25,.05);
-        if(visuals!=null)visuals.damage(p,e.getEntity(),e.getFinalDamage());
+        if(visuals!=null)visuals.damage(p,e.getEntity(),e.getFinalDamage(),gear.consumeCritical(e));
         if(e.getFinalDamage()>0)progression.onHit(p,e.getFinalDamage(),s.combo);
         if(s.combo%5==0)p.sendMessage("§6"+s.combo+" COMBO! §f"+String.format(Locale.ROOT,"%.1f",e.getFinalDamage())+" 피해");
     }

@@ -151,7 +151,7 @@ final class Dungeon implements Listener {
                 Run active=runs.get(id);
                 if(!player.isOnline()||active==null||active.slot()!=slot||active.wave()!=3||!player.getWorld().equals(world)){stopBossPattern(id);return;}
                 if(cooldown>0){cooldown-=5;return;}
-                if(warning==0){marked=player.getLocation().clone();warning=30;player.sendActionBar("§c⚠ 봉인의 수호자가 지면 강타를 준비합니다! 회피하세요");player.playSound(player.getLocation(),Sound.ENTITY_WITHER_SHOOT,.8f,1.2f);}
+                if(warning==0){marked=player.getLocation().clone();warning=30;player.sendTitle("","§c⚠ 지면 강타 · 표시된 범위 밖으로 회피하세요",0,26,4);player.playSound(player.getLocation(),Sound.ENTITY_WITHER_SHOOT,.8f,1.2f);}
                 Monster boss=null;
                 for(Entity entity:world.getNearbyEntities(room(slot,3),12,8,12))if(entity instanceof Monster monster&&monster.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE)){boss=monster;break;}
                 if(boss==null){clearBossBar(id);stopBossPattern(id);return;}

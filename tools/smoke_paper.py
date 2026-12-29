@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.22.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.23.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.22.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.23.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -67,7 +67,9 @@ def main():
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
         'floatDamage(target.getLocation().add(0,1.8,0),"§c§l-"+number)',
-        'target.sendActionBar("§c♥ -"+number+" HP")',
+        'feedback(target,event.getFinalDamage(),false,false)',
+        'feedback(player,amount,true,critical)',
+        'player.sendActionBar(feed.hit(nowMillis(),amount,outgoing,critical))',
     ]
     missing_visual = [marker for marker in visual_contract if marker not in visual_source]
     if missing_visual:

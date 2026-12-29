@@ -14,6 +14,14 @@ import org.bukkit.attribute.Attribute;
 
 final class Equipment implements Listener {
     private final RpgPlugin plugin;
+    // A cancelled event may never reach onHit. A weak key cannot retain its entities.
+    private final Set<EntityDamageByEntityEvent> criticalHits =
+        Collections.newSetFromMap(new WeakHashMap<>());
+
+    boolean consumeCritical(EntityDamageByEntityEvent event) {
+        return criticalHits.remove(event);
+    }
+
     private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
@@ -110,7 +118,7 @@ final class Equipment implements Listener {
         Player p=e.getDamager() instanceof Player a?a:e.getDamager() instanceof Projectile b&&b.getShooter() instanceof Player c?c:null;
         if(p!=null&&e.getEntity() instanceof Monster){
             if(!usable(p,p.getInventory().getItemInMainHand())){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
-            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;p.sendMessage("§e✦ 치명타!");}e.setDamage(dmg);
+            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
         }
         if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target))));
     }

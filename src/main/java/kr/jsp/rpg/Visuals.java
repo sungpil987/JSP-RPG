@@ -25,7 +25,7 @@ final class Visuals implements Listener {
     private final Map<UUID,BossBar> targetBars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
     private final Map<UUID,String> packStatus=new HashMap<>();
-    private final Map<UUID,Long> recentDamage=new HashMap<>();
+    private final Map<UUID,CombatFeed> recentDamage=new HashMap<>();
     private HttpServer http;
     private byte[] packHash;
     private String packUrl;
@@ -60,7 +60,7 @@ final class Visuals implements Listener {
         }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
         for(Player player:Bukkit.getOnlinePlayers())prepare(player);
     }
-    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();}
+    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
     void sendPack(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
@@ -81,7 +81,7 @@ final class Visuals implements Listener {
     }
     @EventHandler public void packStatus(PlayerResourcePackStatusEvent e){packStatus.put(e.getPlayer().getUniqueId(),e.getStatus().name());e.getPlayer().sendMessage("§7[JSP] 리소스팩: "+e.getStatus().name());}
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
-    private void toggle(Player player,String key){p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
+    private void toggle(Player player,String key){if(key.equals("damage"))recentDamage.remove(player.getUniqueId());p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
     @EventHandler public void quit(PlayerQuitEvent e){packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
     private void prepare(Player player){
@@ -124,7 +124,12 @@ final class Visuals implements Listener {
             BossBar targetBar=targetBars.computeIfAbsent(player.getUniqueId(),id->{BossBar created=Bukkit.createBossBar("",BarColor.PURPLE,BarStyle.SEGMENTED_12);created.addPlayer(player);return created;});
             targetBar.setVisible(true);targetBar.setTitle("§5◆ "+title+" §f"+(int)Math.ceil(target.getHealth())+" / "+(int)Math.ceil(targetMax)+" HP");targetBar.setProgress(Math.max(0,Math.min(1,target.getHealth()/targetMax)));
         }
-        if(System.currentTimeMillis()-recentDamage.getOrDefault(player.getUniqueId(),0L)<1300)return;
+        CombatFeed feed=recentDamage.get(player.getUniqueId());
+        if(feed!=null){
+            String summary=feed.render(nowMillis());
+            if(!summary.isEmpty()){player.sendActionBar(summary);return;}
+            recentDamage.remove(player.getUniqueId());
+        }
         if(target!=null){
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
             double targetMaxHealth=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
@@ -136,17 +141,22 @@ final class Visuals implements Listener {
         return p.creatures().trace(player,18,0,false).first();
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
-    void damage(Player player,Entity mob,double amount){
-        if(!flag(player,"damage")||amount<=0)return;
-        String number=String.format(Locale.ROOT,"%.1f",amount);
-        recentDamage.put(player.getUniqueId(),System.currentTimeMillis());
-        player.sendActionBar("§6✦ §e"+number+" §f피해");
-        if(damageTexts.size()>=50)return;
+    private static long nowMillis(){return System.nanoTime()/1_000_000L;}
+
+    private void feedback(Player player,double amount,boolean outgoing,boolean critical){
+        CombatFeed feed=recentDamage.computeIfAbsent(player.getUniqueId(),id->new CombatFeed());
+        player.sendActionBar(feed.hit(nowMillis(),amount,outgoing,critical));
+    }
+
+    void damage(Player player,Entity mob,double amount,boolean critical){
+        if(!flag(player,"damage")||!Double.isFinite(amount)||amount<=0)return;
+        feedback(player,amount,true,critical);
+        String number=CombatFeed.number(amount);
         double height=mob.getHeight()+.65;
         String model=mob.getPersistentDataContainer().get(new NamespacedKey(p,"creature_model"),PersistentDataType.STRING);
         if(model!=null)height=Math.max(height,model.equals("treant")?4.3:model.equals("hornbeast")?2.9:2.8);
         Location l=mob.getLocation().add((Math.random()-.5)*.6,height,(Math.random()-.5)*.6);
-        floatDamage(l,"§e§l"+number);
+        floatDamage(l,(critical?"§6§l✦ ":"§e§l")+number);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event){
@@ -154,9 +164,8 @@ final class Visuals implements Listener {
         Entity attacker=event.getDamager();
         if(attacker instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)attacker=shooter;
         if(!(attacker instanceof Monster))return;
-        String number=String.format(Locale.ROOT,"%.1f",event.getFinalDamage());
-        recentDamage.put(target.getUniqueId(),System.currentTimeMillis());
-        target.sendActionBar("§c♥ -"+number+" HP");
+        String number=CombatFeed.number(event.getFinalDamage());
+        feedback(target,event.getFinalDamage(),false,false);
         floatDamage(target.getLocation().add(0,1.8,0),"§c§l-"+number);
     }
     private void floatDamage(Location location,String textValue){
