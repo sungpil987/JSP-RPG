@@ -27,7 +27,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.10 Adventure boss support | CI passed | Boss target selection and delayed area damage now treat Survival and Adventure players consistently, matching custom-mob retaliation. Compile, resource checks, Paper startup, and town import passed; live boss telegraphs and damage remain unverified. |
 | 0.9.11 Shared creature hitbox | CI passed | Custom-mob melee, retaliation, and target selection now use one model-sized bounds method, reducing divergence between what can be targeted and hit. Compile, resource checks, Paper startup, and town import passed; real client alignment remains unverified. |
 | 0.9.12 Hitbox consistency follow-up | CI passed | Confirms the shared bounding calculation is used by melee, retaliation, and custom-target selection, with the same per-model dimensions. Compile, resource checks, Paper startup, and town import passed; actual visual alignment remains an in-game check. |
-| 0.9.13 Adventure combat fix | Implemented; CI pending | Player swing detection now shares Survival/Adventure eligibility with mob retaliation and boss attacks. Real client combat remains unverified. |
+| 0.9.13 Adventure combat fix | CI passed | Player swing detection now shares Survival/Adventure eligibility with mob retaliation and boss attacks. Compile, resource checks, Paper startup, and town import passed; real client combat remains unverified. |
 
 ## Estimated completion by area
 
