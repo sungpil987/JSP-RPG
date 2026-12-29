@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.1 — STORY
+# JSP-RPG v0.9.2 — COMBAT QUALITY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.9 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.2 COMBAT QUALITY PATCH
+- 커스텀 몬스터 근접 판정을 리소스팩 렌더링 상태에서 분리. 기본 몹 히트박스가 커스텀 모델 판정을 가로막지 않도록 보정.
+- CI에서 Paper 1.20.1을 실제 실행해 JSP-RPG 로드, 커뮤니티 모델 데이터, WorldEdit 마을 스키매틱 가져오기를 확인.
+- CI 검증은 서버 시작과 월드 가져오기까지 포함하며, 실제 플레이어 전투와 클라이언트 렌더링 확인은 별도.
 
 ## v0.9.1 QUALITY PATCH
 - 기존 월드 시작 지점의 잘못된 안전지대 보호 제거. 실제 준비된 마을 월드만 보호.
