@@ -25,11 +25,11 @@ final class Visuals implements Listener {
     private HttpServer http;
     private byte[] packHash;
     private String packUrl;
-    private final String[] jobs={"WARRIOR","MAGE","ARCHER","ASSASSIN"};
-    private final String[] labels={"전사","마법사","궁수","암살자"};
-    private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD};
-    private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기"};
-    private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무"};
+    private final String[] jobs={"WARRIOR","MAGE","ARCHER","ASSASSIN","PALADIN","NECROMANCER","LANCER","MONK"};
+    private final String[] labels={"전사","마법사","궁수","암살자","성기사","강령술사","창술사","무투가"};
+    private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD,Material.IRON_SWORD,Material.BLAZE_ROD,Material.IRON_SWORD,Material.IRON_SWORD};
+    private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기","신성 참격","영혼 수확","나선 찌르기","연환권"};
+    private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
     Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");}
     void start(){
         try(InputStream in=p.getResource("jsp-pack.zip")){
@@ -90,7 +90,7 @@ final class Visuals implements Listener {
         double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
-        player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §8| §7Shift+Q");
+        player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     void damage(Player player,Entity mob,double amount){
@@ -123,18 +123,13 @@ final class Visuals implements Listener {
         }else{
             i.setItem(40,button(7,"§e뒤로 가기"));
             if(page.equals("world"))p.regions().fill(i,player);
-            if(page.equals("class"))for(int a=0;a<4;a++)i.setItem(10+a*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
+            if(page.equals("class"))for(int a=0;a<8;a++)i.setItem((a<4?10:19)+(a%4)*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
             if(page.equals("character")){
                 i.setItem(13,button(0,"§6"+player.getName(),"§fLv."+p.playerLevel(player)+" "+p.jobLabel(player),"§cHP "+(int)Math.ceil(player.getHealth()),"§bMP "+p.mana(player)+"/"+p.maxMana(player)));
                 i.setItem(22,button(1,"§e장비 능력치",p.equipment().statsLines(player).toArray(String[]::new)));
                 ItemStack hand=player.getInventory().getItemInMainHand();if(!hand.getType().isAir())i.setItem(29,hand.clone());
             }
-            if(page.equals("skills")){
-                i.setItem(11,button(3,"§e"+p.primary(player),"§f우클릭","§b마나 15 · 3초"));
-                i.setItem(13,button(8,"§d"+p.secondary(player),"§fShift+우클릭","§b마나 30 · 8초"));
-                i.setItem(15,button(9,"§b회피","§fF","§b마나 12 · 4초"));
-                i.setItem(31,button(2,"§7조작 안내","§fShift+Q: 메뉴 (아이템을 들었을 때)","§f나침반 우클릭: 메뉴","§f좌클릭: 기본 공격"));
-            }
+            if(page.equals("skills"))p.progression().fill(i,player);
             if(page.equals("settings")){
                 i.setItem(11,button(5,"§fHUD "+(flag(player,"hud")?"§aON":"§cOFF")));
                 i.setItem(13,button(8,"§f피해량 표시 "+(flag(player,"damage")?"§aON":"§cOFF")));
@@ -147,13 +142,14 @@ final class Visuals implements Listener {
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=45)return;
-        int slot=e.getRawSlot();Bukkit.getScheduler().runTask(p,()->{
+        int slot=e.getRawSlot();boolean shift=e.isShiftClick();Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==40){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
                 case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
-                case "class" -> {if(slot>=10&&slot<=16&&slot%2==0){player.performCommand("rpg class "+jobs[(slot-10)/2].toLowerCase(Locale.ROOT));open(player,"class");}}
+                case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
+                case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}
                 case "settings" -> {if(slot==31){player.closeInventory();sendPack(player);}else if(slot==11||slot==13||slot==15){toggle(player,slot==11?"hud":slot==13?"damage":"pack");open(player,"settings");}}
             }
         });

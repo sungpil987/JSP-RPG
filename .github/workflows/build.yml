@@ -15,6 +15,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Fetch pinned public art
         run: |
           set -e
@@ -30,20 +33,20 @@ jobs:
           fetch icons game-icons/icons 82d948812bfe3f269ef8f731dcdb07b08160edc4
       - name: Generate community resource pack
         run: |
-          python3 -m pip install --user CairoSVG==2.7.1 numpy==1.26.4 scipy==1.13.1
-          python3 tools/generate_pack.py
-          python3 tools/generate_creatures.py
+          python -m pip install --only-binary=:all: CairoSVG==2.7.1 numpy==1.26.4 scipy==1.13.1
+          python tools/generate_pack.py
+          python tools/generate_creatures.py
       - name: Compile plugin
         run: mvn -B clean package
       - name: Package server launcher
         run: |
           mkdir -p dist/plugins
-          cp target/jsp-rpg-0.7.0.jar dist/plugins/JSP-RPG.jar
+          cp target/jsp-rpg-0.8.0.jar dist/plugins/JSP-RPG.jar
           cp start.bat start.ps1 README.md install-mythic.bat install-mythic.ps1 apply-mythic-content.bat apply-mythic-content.ps1 setup-town.bat setup-town.ps1 dist/
           cp -r optional-mythic dist/
           cp src/main/resources/jsp-pack.zip dist/JSP-ResourcePack.zip
       - name: Obtain optional community map and WorldEdit
-        run: python3 tools/fetch_town.py
+        run: python tools/fetch_town.py
       - uses: actions/upload-artifact@v4
         with:
           name: jsp-rpg-server

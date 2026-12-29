@@ -88,11 +88,11 @@ final class Equipment implements Listener {
         ItemMeta m=i.getItemMeta();int rank=n(i,rarity),up=n(i,upgrade);
         String part=str(i,slot),job=str(i,weapon);
         m.setDisplayName(C[rank]+R[rank]+" · "+part+(up>0?" §e+"+up:""));
-        List<String> lore=new ArrayList<>(List.of("§7━━━━━━━━━━━━━━","§7필요 레벨 §f"+n(i,req),"§7직업 §f"+(job.isEmpty()?"공용":switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";default->"암살자";})));
+        List<String> lore=new ArrayList<>(List.of("§7━━━━━━━━━━━━━━","§7필요 레벨 §f"+n(i,req),"§7직업 §f"+(job.isEmpty()?"공용":switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";case "ASSASSIN"->"암살자";case "PALADIN"->"성기사";case "NECROMANCER"->"강령술사";case "LANCER"->"창술사";case "MONK"->"무투가";default->job;})));
         if(n(i,atk)>0)lore.add("§c공격력 +"+(n(i,atk)+up*2));
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
-        if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F");
+        if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){
@@ -110,12 +110,12 @@ final class Equipment implements Listener {
         Player p=e.getDamager() instanceof Player a?a:e.getDamager() instanceof Projectile b&&b.getShooter() instanceof Player c?c:null;
         if(p!=null&&e.getEntity() instanceof Monster){
             if(!usable(p,p.getInventory().getItemInMainHand())){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
-            double dmg=e.getDamage()+stat(p,atk);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit))){dmg*=1.5;p.sendMessage("§e✦ 치명타!");}e.setDamage(dmg);
+            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;p.sendMessage("§e✦ 치명타!");}e.setDamage(dmg);
         }
-        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018)));
+        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target))));
     }
-    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p));}
-    void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p));}
+    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p));}
+    void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p));}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;public Inventory getInventory(){return inventory;}

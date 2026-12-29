@@ -19,4 +19,4 @@ Progress is a scope estimate, not verified test coverage.
 | 0.15 Cosmetics | Planned | skins, wings, decorations |
 | 0.16 Endgame | Planned | repeatable encounters and final bosses |
 | 1.0 Release | Planned | QA, balancing, optimization |
-Overall rough estimate: 34% of the planned scope. Not a measure of fully completed features.
+Overall rough estimate: 38% of the planned scope. Not a measure of fully completed features.

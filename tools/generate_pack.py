@@ -66,6 +66,14 @@ daggers=[bb(n) for n in ['ninja_sai','young_kitsune_dagger']]
 staves=[magic_model(n) for n in ['wands/staff_survival','wands/staff_magicka','wands/staff_wolf']]
 bows=[magic_model(n) for n in ['bows/longbow/longbow_standby','bows/egypt/egypt']]
 sets=[([swords[i] for i in [0,1,2,2,3,4]],'iron_sword'),([staves[i] for i in [0,0,1,1,2,2]],'blaze_rod'),([bows[i] for i in [0,0,0,1,1,1]],'bow'),([daggers[i] for i in [0,0,1,1,1,1]],'iron_sword')]
+lance=bb('horse_lance')
+claw=bb('ninja_claw')
+sets.extend([
+    ([swords[i] for i in [0,2,2,3,4,4]],'iron_sword'),
+    ([staves[i] for i in [1,1,2,2,2,2]],'blaze_rod'),
+    ([lance]*6,'iron_sword'),
+    ([claw]*6,'iron_sword'),
+])
 overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass')}
 for job,(models,base) in enumerate(sets):
     for rank,model in enumerate(models):

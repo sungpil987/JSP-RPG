@@ -1,12 +1,24 @@
-# JSP-RPG v0.7.0 — MONSTERS
+# JSP-RPG v0.8.0 — CLASS EXPANSION
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.7 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.8 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.8 CLASS EXPANSION
+- 전사/마법사/궁수/암살자/성기사/강령술사/창술사/무투가. 기존 직업/레벨/장비 유지.
+- 통합 메뉴(아이템을 들고 Shift+Q 또는 나침반 우클릭) > 직업: 8종 선택, > 스킬: 포인트 투자/전직.
+- 주력기 우클릭, 보조기 Shift+우클릭, 회피 F, 궁극기 Shift+F (전용 무기, Lv.10, MP 60, 쿨다운 45초).
+- 직업별 레벨-1 포인트, 주력/보조/궁극/숙련 4개 노드, 각 5랭크. Shift+클릭 초기화 무료.
+- Lv.10 전직 2개 분기: 공격형 스킬 피해 +15%, 유지력형 MP 회복 +2/초와 전투 피해 추가 감소 8%p. 분기 이름은 직업별로 다르지만 분기별 전용 스킬은 후속 개발.
+- 신규 무기 모델: FrenchKrab 공개 창 및 클로, 기존 공개 검/지팡이 재사용. 일부 희귀도는 동일 외형.
+- 전투 연출은 기본 파티클과 사운드 조합, 신규 외부 스킬 이펙트팩 미포함. 궁극기 일부는 공통 광역 구조, 추가 차별화 필요.
+- v0.7 빌드 실패 원인(SciPy 소스 빌드/OpenBLAS 누락) 수정: Python 3.11 및 binary wheel 고정.
+- /rpg talents, /rpg ultimate (테스트용). 기존 외부 플러그인 재설치 불필요.
+- v0.8 실제 컴파일/게임 검증 전.
 
 ## v0.7 MONSTERS
 - FrenchKrab CC BY 4.0 원본 4개 몬스터 모델/텍스처 및 idle/walk/attack 키프레임을 기존 JSP 리소스팩에 포함. 원본에 없는 애니메이션은 idle 대체, 키프레임 선형 보간.
@@ -74,4 +86,4 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 5.6.2 초기화 오류에 대한 대체 버전 시도이며 실제 서버 구동 검증은 아직 하지 않았습니다.
 
 ## 개발 상태
-v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4 빌드 성공. v0.5 빌드 성공. v0.6 실제 서버 및 마을 가져오기 검증 전. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
+v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.4 빌드 성공. v0.5 빌드 성공. v0.6 CI 성공, 실제 마을 가져오기 검증 전. v0.7 CI 실패, v0.8에 수정 포함. 몬스터 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.

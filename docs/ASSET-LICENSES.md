@@ -8,3 +8,5 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - BuildSchem, Mossheart Village Survival Hub, CC BY-NC 4.0: https://www.schemcraft.com/schematics/mossheart-village-survival-hub . Optional schematic download/import into separate world. Not yet verified in game.
 
 - FrenchKrab tree_monster, tree_monster_small, krab and goated models, textures and keyframes from the same pinned CC BY 4.0 repository. Adapted to display-part models, linear keyframe interpolation and normalized sizes by JSP-RPG. Original visual assets credited; no paid models.
+
+- v0.8 FrenchKrab horse_lance and ninja_claw: same pinned CC BY 4.0 source, original textures and converted models. Existing public sword and staff reused for additional classes.
