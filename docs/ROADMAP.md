@@ -33,7 +33,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.11.0 Solo dungeon slice | CI passed | Separate `jsp_dungeon` world, five chambers, four waves, boss, GUI entry/exit, failure cleanup, and rewards. Startup smoke checked world/chamber generation. Live combat and reward behavior were not verified. |
 | 0.12.0 Dungeon combat stability | CI passed | Corrects wave scans, spawn sequencing, boss cue, entry height, and saved instance cleanup. Actions run 52556309693 compiled Java 17, booted Paper 1.20.1, generated the dungeon world, imported the town and validated pack delivery. Real combat, clear rewards, and reconnect behavior remain unverified. |
 
-| 0.13.0 Damage number readability | CI pending | Sends floating damage text only to players who enabled it, increases render range, and adds a rise/fade animation while keeping action-bar fallback. Real client visibility and readability remain unverified. |
+| 0.13.0 Damage number readability | CI passed | Player-scoped floating damage text, extended view range and rise/fade animation compile and load on Paper 1.20.1. Run 52557847376 also verified dungeon-world startup, town import, and pack delivery. Damage-number visibility/readability in a real client remains unverified. |
 
 ## Estimated completion by area
 
