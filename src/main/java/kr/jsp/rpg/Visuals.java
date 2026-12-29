@@ -22,6 +22,7 @@ final class Visuals implements Listener {
     private final NamespacedKey weapon,rarity,menuKey;
     private final NamespacedKey creatureModel;
     private final Map<UUID,BossBar> bars=new HashMap<>();
+    private final Map<UUID,BossBar> targetBars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
     private final Map<UUID,String> packStatus=new HashMap<>();
     private final Map<UUID,Long> recentDamage=new HashMap<>();
@@ -59,7 +60,7 @@ final class Visuals implements Listener {
         }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
         for(Player player:Bukkit.getOnlinePlayers())prepare(player);
     }
-    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();}
+    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();}
     void sendPack(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
@@ -82,7 +83,7 @@ final class Visuals implements Listener {
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
     private void toggle(Player player,String key){p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
-    @EventHandler public void quit(PlayerQuitEvent e){packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();}
+    @EventHandler public void quit(PlayerQuitEvent e){packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
     private void prepare(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         for(ItemStack i:player.getInventory().getContents())if(isCompass(i))return;
@@ -112,18 +113,25 @@ final class Visuals implements Listener {
     void hud(Player player){
         boolean show=flag(player,"hud");
         BossBar b=bars.get(player.getUniqueId());
-        if(!show){if(b!=null)b.setVisible(false);return;}
+        if(!show){if(b!=null)b.setVisible(false);clearTarget(player);return;}
         double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
-        if(System.currentTimeMillis()-recentDamage.getOrDefault(player.getUniqueId(),0L)<1300)return;
         Monster target=flag(player,"target")?target(player):null;
+        if(target==null)clearTarget(player);else{
+            String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
+            double targetMax=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
+            BossBar targetBar=targetBars.computeIfAbsent(player.getUniqueId(),id->{BossBar created=Bukkit.createBossBar("",BarColor.PURPLE,BarStyle.SEGMENTED_12);created.addPlayer(player);return created;});
+            targetBar.setVisible(true);targetBar.setTitle("§5◆ "+title+" §f"+(int)Math.ceil(target.getHealth())+" / "+(int)Math.ceil(targetMax)+" HP");targetBar.setProgress(Math.max(0,Math.min(1,target.getHealth()/targetMax)));
+        }
+        if(System.currentTimeMillis()-recentDamage.getOrDefault(player.getUniqueId(),0L)<1300)return;
         if(target!=null){
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
             double targetMaxHealth=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
             player.sendActionBar("§c⚔ "+title+" §f"+(int)Math.ceil(target.getHealth())+"/"+(int)Math.ceil(targetMaxHealth)+" HP §8| §bMP "+p.mana(player)+"/"+p.maxMana(player)+" §8| §eR "+p.cooldownLabel(player,0)+" §eSR "+p.cooldownLabel(player,1)+" §eF "+p.cooldownLabel(player,2)+" §eU "+p.cooldownLabel(player,3));
         }else player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
     }
+    private void clearTarget(Player player){BossBar targetBar=targetBars.remove(player.getUniqueId());if(targetBar!=null){targetBar.removeAll();targetBar.setVisible(false);}}
     private Monster target(Player player){
         Location eye=player.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection().normalize();
         Monster nearest=null;double distance=18.01;
