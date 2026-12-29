@@ -120,8 +120,8 @@ final class Visuals implements Listener {
         Monster target=flag(player,"target")?target(player):null;
         if(target!=null){
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
-            double max=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
-            player.sendActionBar("§c⚔ "+title+" §f"+(int)Math.ceil(target.getHealth())+"/"+(int)Math.ceil(max)+" HP §8| §bMP "+p.mana(player)+"/"+p.maxMana(player)+" §8| §eR "+p.cooldownLabel(player,0)+" §eSR "+p.cooldownLabel(player,1)+" §eF "+p.cooldownLabel(player,2)+" §eU "+p.cooldownLabel(player,3));
+            double targetMaxHealth=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
+            player.sendActionBar("§c⚔ "+title+" §f"+(int)Math.ceil(target.getHealth())+"/"+(int)Math.ceil(targetMaxHealth)+" HP §8| §bMP "+p.mana(player)+"/"+p.maxMana(player)+" §8| §eR "+p.cooldownLabel(player,0)+" §eSR "+p.cooldownLabel(player,1)+" §eF "+p.cooldownLabel(player,2)+" §eU "+p.cooldownLabel(player,3));
         }else player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
     }
     private Monster target(Player player){
