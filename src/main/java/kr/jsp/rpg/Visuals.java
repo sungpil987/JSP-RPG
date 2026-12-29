@@ -184,7 +184,6 @@ final class Visuals implements Listener {
             },1L,1L);
         }catch(RuntimeException ex){p.getLogger().warning("Floating damage display unavailable: "+ex.getMessage());}
     }
-    }
     private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
     private ItemStack icon(Material material,int cmd,String title,String... lore){
         ItemStack i=new ItemStack(material);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));if(cmd>0)m.setCustomModelData(cmd);m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);i.setItemMeta(m);return i;
