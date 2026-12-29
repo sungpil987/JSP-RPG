@@ -1,4 +1,4 @@
-# JSP-RPG v0.17.0 — COMBAT DAMAGE FEEDBACK
+# JSP-RPG v0.18.0 — DUNGEON WAVE HUD
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,10 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.18.0 DUNGEON WAVE HUD
+- 침묵의 지하성에서 웨이브 적을 처치하면 남은 적 수를 액션바에 표시. 웨이브가 끝나면 기존 다음 구역 진입 연출을 유지.
+- Paper 1.20.1 스모크에서 던전 웨이브 진행 회귀 검사를 추가. 실제 전투 중 표시와 액션바 갱신은 플레이어 클라이언트에서 확인 필요.
 
 ## v0.17.0 COMBAT DAMAGE FEEDBACK
 - 몬스터 또는 몬스터가 쏜 투사체에 맞으면 빨간색 피격 숫자와 액션바에 실제 최종 피해량을 표시.

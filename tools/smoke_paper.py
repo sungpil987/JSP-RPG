@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.17.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.18.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.17.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.18.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -47,6 +47,7 @@ def main():
         "startBossPattern(player,slot,hard)",
         "warning-=5",
         "stopBossPattern(player.getUniqueId())",
+        'killer.sendActionBar("§c⚔ 웨이브 "+(run.wave()+1)+" · 남은 적 "+remaining)',
     ]
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
