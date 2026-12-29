@@ -101,7 +101,11 @@ final class Creatures implements Listener {
         if(now-lastSwing.getOrDefault(id,0L)<350_000_000L)return;lastSwing.put(id,now);
         float cooldown=a.getAttackCooldown();
         Location eye=a.getEyeLocation();org.bukkit.util.Vector direction=eye.getDirection();
-        if(a.getWorld().rayTraceEntities(eye,direction,3.2,0.0,entity->entity instanceof LivingEntity&&entity!=a)!=null)return;
+        var obstruction=a.getWorld().rayTraceEntities(eye,direction,3.2,0.0,entity->entity instanceof LivingEntity&&entity!=a);
+        if(obstruction!=null){
+            Entity hit=obstruction.getHitEntity();
+            if(!(hit instanceof Monster mob)||!mob.getPersistentDataContainer().has(key,PersistentDataType.STRING))return;
+        }
         if(a.getWorld().rayTraceBlocks(eye,direction,3.2,FluidCollisionMode.NEVER,true)!=null)return;
         Monster nearest=null;double best=3.3;
         // Hit detection must not depend on the client having loaded the resource pack.
