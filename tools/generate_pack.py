@@ -60,6 +60,9 @@ def magic_model(name):
             target='assets/magic/textures/'+tex.split(':',1)[1]+'.png'
             copy(target,magic/target)
             if (magic/(target+'.mcmeta')).exists():copy(target+'.mcmeta',magic/(target+'.mcmeta'))
+    for override in data.get('overrides',[]):
+        ref=override.get('model','')
+        if ref.startswith('magic:'):magic_model(ref.split(':',1)[1])
     return 'magic:'+name
 def external(vendor_name, name):
     source=vendor/vendor_name/'assets/minecraft'
@@ -93,25 +96,48 @@ blade=external('lins','netherite_sword')
 goldblade=external('hardware','golden_sword')
 diamondblade=external('hardware','diamond_sword')
 bow=external('hardware','bow')
+crossbow=external('hardware','crossbow')
 spear=external('hardware','trident')
 mace=external('hardware','mace')
 staff=magic_model('wands/staff_gandalf')
+magicka_staff=magic_model('wands/staff_magicka')
 moon=magic_model('wands/moon_wand')
 magma=magic_model('wands/magmawand')
 green=magic_model('wands/green_wand')
+crystal=magic_model('wands/crystalball')
+wolf_staff=magic_model('wands/staff_wolf')
+lix_staff=magic_model('wands/lixwglow')
+riven_staff=magic_model('wands/rivenglow')
+longbow=magic_model('bows/longbow/longbow_standby')
+egypt_bow=magic_model('bows/egypt/egypt')
+skinny_bow=magic_model('bows/skinny/bow')
+hookshot=magic_model('wands/hookshot')
 dagger=bb('ww1_bayonet')
 katana=bb('katana')
 lance=bb('pso2_lance1')
 nunchaku=bb('ninja_nunchaku')
+ninja_claw=bb('ninja_claw')
+ninja_baton=bb('ninja_baton')
+greatsword=bb('greatsword_mineral')
+foulblade=bb('dod_foul_blade')
+odachi=bb('odachi')
+fox_dagger=bb('young_kitsune_dagger')
+sai=bb('ninja_sai')
+fightstick=bb('bamboo_fightstick')
+baton=bb('toothed_macuahuitl')
+axe=bb('pso2_axe1')
+ornate_sword=bb('pso2_sword1')
+horse_lance=bb('horse_lance')
+horse_axe=bb('horse_axe')
 sets=[
-    ([diamondblade,diamondblade,blade,blade,blade,blade],'iron_sword'),
-    ([staff,staff,magma,magma,moon,moon],'blaze_rod'),
-    ([bow]*6,'bow'),
-    ([dagger,dagger,katana,katana,katana,katana],'iron_sword'),
-    ([goldblade,goldblade,mace,mace,blade,blade],'iron_sword'),
-    ([moon,moon,green,green,staff,staff],'blaze_rod'),
-    ([spear,spear,lance,lance,lance,lance],'iron_sword'),
-    ([nunchaku]*6,'iron_sword'),
+    ([diamondblade,greatsword,foulblade,odachi,axe,mace],'iron_sword'),
+    ([staff,magicka_staff,green,moon,magma,crystal],'blaze_rod'),
+    ([bow,longbow,egypt_bow,skinny_bow,crossbow,hookshot],'bow'),
+    ([dagger,fox_dagger,katana,sai,ninja_claw,odachi],'iron_sword'),
+    ([goldblade,diamondblade,mace,ornate_sword,spear,greatsword],'iron_sword'),
+    ([moon,green,magma,wolf_staff,lix_staff,riven_staff],'blaze_rod'),
+    ([spear,lance,horse_lance,horse_axe,axe,mace],'iron_sword'),
+    ([fightstick,nunchaku,ninja_claw,sai,baton,ninja_baton],'iron_sword'),
 ]
 overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass')}
 for job,(models,base) in enumerate(sets):
@@ -157,13 +183,17 @@ def validate_model(ref, seen=None):
         ns2,name2=tex.split(':',1) if ':' in tex else ('minecraft',tex)
         assert ns2=='minecraft' or f'assets/{ns2}/textures/{name2}.png' in files,(ref,tex)
     if d.get('parent'):validate_model(d['parent'] if ':' in d['parent'] else 'minecraft:'+d['parent'],seen)
+    for override in d.get('overrides',[]):
+        model=override.get('model')
+        if model:validate_model(model if ':' in model else 'minecraft:'+model,seen)
 for job,(models,base) in enumerate(sets):
+    assert len(set(models))==6, f'Class {job} repeats a weapon model across rarity ranks'
     for rank,ref in enumerate(models):
         cmd=1000+job*10+rank
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
         validate_model(ref)
 print('Verified all 48 class/rank model bindings and non-vanilla texture references')
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Pack Diagnostics 0.9.3'}})
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.9.6'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):

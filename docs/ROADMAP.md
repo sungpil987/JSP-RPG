@@ -20,6 +20,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.3 Pack diagnostics | CI passed | Paper served the generated pack over HTTP; CI validated the ZIP and all 48 weapon model bindings. Bind/advertised hosts are configurable, URL cache key follows pack SHA-1, and `/rpg diagnose` reports held item model data. Client-side rendering and LAN connectivity remain unverified. |
 | 0.9.4 First arrival | CI passed | New accounts are queued to enter the imported town and receive the default class weapon. Returning accounts are not moved. The pending flag survives a missing/not-yet-imported town and resumes on a later login. Paper boot and town import passed; real account login/teleport remains unverified. |
 | 0.9.5 Combat stability | CI passed | Tagged custom monsters now select a nearby survival/adventure player and apply server-side melee damage when the player overlaps the model-sized attack volume. Bosses keep their telegraphed attacks. Paper boot, town import, and pack checks passed; live client damage and animation remain unverified. |
+| 0.9.6 Weapon variety | Implemented; CI pending | Six rank models per class are now distinct, with 48 checked bindings, validation of bow pull-state model references, and additional pinned community assets. In-game item rendering and alignment remain unverified. |
 
 ## Estimated completion by area
 
@@ -40,7 +41,7 @@ These conservative estimates are against the full requested game, not percentage
 
 1. In a live client, verify custom mob retaliation and damage, new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
-3. Fix confirmed client-side failures and add repeatable combat checks where a player/client harness can exercise them.
+3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Only after those checks pass, apply a licensed dungeon schematic and build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.
 5. Continue with differentiated advancement branches, equipment 2.0, authored connected region maps, and then client-side UI work.
 

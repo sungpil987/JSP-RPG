@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.5 — COMBAT STABILITY
+# JSP-RPG v0.9.6 — WEAPON VARIETY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,12 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.6 WEAPON VARIETY
+- 전 직업 6개 희귀도에 서로 다른 모델을 연결해 한 직업 안에서 등급별 외형이 반복되지 않도록 정리.
+- FrenchKrab CC BY 4.0의 대검·도·단검·사이·봉·도끼 계열 모델과 Magic-RP의 활·지팡이 계열 모델을 기존 고정 소스에서 추가 변환.
+- 빌드 검증에서 48개 직업·등급 매핑, 직업별 모델 중복, 외부 모델·텍스처 참조와 활 당김 상태 모델 참조까지 확인.
+- 모델 파일 적용·참조 검사는 CI 대상. 실제 Minecraft 화면에서 손 위치, 크기, 색감과 리소스팩 캐시는 직접 확인해야 함.
 
 ## v0.9.5 COMBAT STABILITY
 - 커스텀 몬스터가 렌더링용 Display 엔티티 상태와 무관하게 서버에서 플레이어를 추적하고, 커스텀 체형 판정에 닿으면 공격하도록 보강.

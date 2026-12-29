@@ -16,3 +16,6 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - v0.9.1 Linnzin / LinsArmory, CC BY-NC-SA 4.0: https://github.com/Linnzin/LinsArmory/tree/08c1922b64b27b6b13044fa76110581df8a40a32 . Netherite blade model adapted to 1.20.1; adapted model remains CC BY-NC-SA 4.0. https://creativecommons.org/licenses/by-nc-sa/4.0/
 - mult1v4c / Hardware-Reforged, CC BY-NC 4.0: https://github.com/mult1v4c/Hardware-Reforged/tree/f2eae11d55dea8ab7787ee16aec56cb25eeb5def . Models/textures adapted and namespaced, noncommercial only. https://creativecommons.org/licenses/by-nc/4.0/
 - Additional FrenchKrab and Magic-RP models from existing pinned sources. All credits retained.
+
+- v0.9.6 FrenchKrab CC BY 4.0 additional weapon models from the same pinned repository: greatsword_mineral, dod_foul_blade, odachi, young_kitsune_dagger, ninja_sai, bamboo_fightstick, toothed_macuahuitl, ninja_baton, pso2_axe1, pso2_sword1, horse_axe, and ninja_claw. Original textures are embedded in the source models and retained in the generated resource pack.
+- v0.9.6 elBukkit Magic-RP models from the same pinned source: staff_magicka, crystalball, staff_wolf, lixwglow, rivenglow, longbow_standby, egypt bow, skinny bow, and hookshot. Upstream states Creative Commons 3.0 but does not specify the exact variant; distribution remains noncommercial and attribution is retained.
