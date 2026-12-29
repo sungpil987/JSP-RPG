@@ -31,7 +31,9 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.14 Boss HUD cleanup | CI passed | Hides the generic target health bar for tagged bosses so their dedicated phase boss bar is not duplicated; keeps target name/HP action-bar text. Compile, resource checks, Paper startup, and town import passed; client layout remains unverified. |
 | 0.10.0 Player-data safety | CI passed | Creates a daily rolling snapshot of the plugin config (player progression), retains seven, and reports backup status in `/rpg diagnose`. Paper smoke confirmed snapshot creation; restore procedure and world backups remain unverified. |
 | 0.11.0 Solo dungeon slice | CI passed | Separate `jsp_dungeon` world, five chambers, four waves, boss, GUI entry/exit, failure cleanup, and rewards. Startup smoke checked world/chamber generation. Live combat and reward behavior were not verified. |
-| 0.12.0 Dungeon combat stability | Implemented; CI pending | Fixes wave kill scans to use the active room, creates the whole wave before progression checks, corrects boss timing and entry height, saves the player instance slot for restart cleanup, and shows clear count in the dungeon menu. Paper startup can validate loading; real player combat, clear rewards, and reconnect behavior remain unverified.
+| 0.12.0 Dungeon combat stability | CI passed | Corrects wave scans, spawn sequencing, boss cue, entry height, and saved instance cleanup. Actions run 52556309693 compiled Java 17, booted Paper 1.20.1, generated the dungeon world, imported the town and validated pack delivery. Real combat, clear rewards, and reconnect behavior remain unverified. |
+
+| 0.13.0 Damage number readability | CI pending | Sends floating damage text only to players who enabled it, increases render range, and adds a rise/fade animation while keeping action-bar fallback. Real client visibility and readability remain unverified. |
 
 ## Estimated completion by area
 

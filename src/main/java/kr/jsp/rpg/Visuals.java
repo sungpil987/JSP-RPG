@@ -158,9 +158,15 @@ final class Visuals implements Listener {
         if(model!=null)height=Math.max(height,model.equals("treant")?4.3:model.equals("hornbeast")?2.9:2.8);
         Location l=mob.getLocation().add((Math.random()-.5)*.6,height,(Math.random()-.5)*.6);
         try{
-            TextDisplay text=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e§l"+number);d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setTextOpacity((byte)-1);d.setPersistent(false);d.setViewRange(2);d.setBrightness(new Display.Brightness(15,15));});
+            TextDisplay text=mob.getWorld().spawn(l,TextDisplay.class,d->{d.setText("§e§l"+number);d.setBillboard(Display.Billboard.CENTER);d.setShadowed(true);d.setSeeThrough(true);d.setDefaultBackground(false);d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setTextOpacity((byte)-1);d.setPersistent(false);d.setViewRange(4);d.setVisibleByDefault(false);d.setBrightness(new Display.Brightness(15,15));});
             damageTexts.add(text);
-            Bukkit.getScheduler().runTaskLater(p,()->{text.remove();damageTexts.remove(text);},30L);
+            for(Player viewer:mob.getWorld().getPlayers())if(flag(viewer,"damage"))viewer.showEntity(p,text);
+            int[] age={0};org.bukkit.scheduler.BukkitTask[] fade={null};
+            fade[0]=Bukkit.getScheduler().runTaskTimer(p,()->{
+                if(!text.isValid()||++age[0]>=36){text.remove();damageTexts.remove(text);fade[0].cancel();return;}
+                text.teleport(text.getLocation().add(0,.018,0));
+                if(age[0]>20)text.setTextOpacity((byte)Math.max(0,255-(age[0]-20)*16));
+            },1L,1L);
         }catch(RuntimeException ex){p.getLogger().warning("Floating damage display unavailable: "+ex.getMessage());}
     }
     private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
@@ -180,7 +186,7 @@ final class Visuals implements Listener {
             i.setItem(22,button(11,"§e지역 지도","§7사냥터 이동, 레벨 및 지역 정보"));
             i.setItem(20,button(0,"§6모험가 길드","§7의뢰 확인 및 마을 안내"));
             i.setItem(24,button(13,"§e퀘스트 일지","§7메인 스토리, 서브 퀘스트, 일일 의뢰"));
-            i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 4개 웨이브 · 보스"));
+            i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 3개 구역 · 보스"));
             i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
             i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));

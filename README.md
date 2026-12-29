@@ -1,4 +1,4 @@
-# JSP-RPG v0.12.0 — DUNGEON COMBAT STABILITY
+# JSP-RPG v0.13.0 — DAMAGE NUMBER READABILITY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.13.0 DAMAGE NUMBER READABILITY
+- 피해 숫자를 켠 플레이어에게만 TextDisplay를 전송해 개인 표시 설정이 다른 플레이어의 화면에 섞이지 않도록 변경.
+- 표시 거리를 늘리고 숫자가 천천히 떠오르며 끝부분에서 페이드아웃되도록 보강. 액션바 피해 표시는 기존 보조 경로로 유지.
+- GitHub Actions의 Paper 시작·패키지 검증으로 컴파일과 초기화 확인 예정. 실제 클라이언트 가독성과 전투 중 표시 여부는 별도 확인 필요.
 
 ## v0.12.0 DUNGEON COMBAT STABILITY
 - 던전 웨이브 처치 판정을 실제 전투 방에 맞춰 수정하고, 모든 적이 생성된 뒤에만 진행되도록 변경. 첫 적 처치 후 웨이브가 건너뛰는 문제를 방지.
