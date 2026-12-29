@@ -18,6 +18,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.1 Quality patch | CI passed | Generated resource pack, compiled plugin, and packaged town files. No Paper runtime test was present in this version. |
 | 0.9.2 Combat quality | CI passed | Paper 1.20.1 booted with JSP-RPG and WorldEdit; automatic town schematic import succeeded. Custom mob swing checks no longer depend on display rendering and allow the tagged custom mob through the vanilla hitbox obstruction check. Actual player combat and resource-pack visuals remain unverified. |
 | 0.9.3 Pack diagnostics | CI passed | Paper served the generated pack over HTTP; CI validated the ZIP and all 48 weapon model bindings. Bind/advertised hosts are configurable, URL cache key follows pack SHA-1, and `/rpg diagnose` reports held item model data. Client-side rendering and LAN connectivity remain unverified. |
+| 0.9.4 First arrival | Implemented; CI pending | New accounts are queued to enter the imported town and receive the default class weapon. Returning accounts are not moved. The pending flag survives a missing/not-yet-imported town and resumes on a later login. Real account login/teleport remains unverified. |
 
 ## Estimated completion by area
 
@@ -36,10 +37,10 @@ These conservative estimates are against the full requested game, not percentage
 
 ## Next work
 
-1. In a live client, verify pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
+1. In a live client, verify new-account first arrival, pack acceptance, `/rpg diagnose` held item CMD for all eight weapon types, melee and ranged damage, floating damage numbers, custom mob retaliation, and hitbox alignment.
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures and add repeatable combat checks where a player/client harness can exercise them.
-4. Only after those checks pass, build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.
+4. Only after those checks pass, apply a licensed dungeon schematic and build a first solo dungeon with entry checks, waves, a boss, rewards, and restart-safe completion state.
 5. Continue with differentiated advancement branches, equipment 2.0, authored connected region maps, and then client-side UI work.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.

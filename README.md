@@ -1,4 +1,4 @@
-# JSP-RPG v0.9.3 — RESOURCE PACK DIAGNOSTICS
+# JSP-RPG v0.9.4 — FIRST ARRIVAL
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,12 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9.4 FIRST ARRIVAL
+- 새로 접속하는 플레이어는 준비된 별도 마을 월드가 있으면 은빛 쉼터 광장으로 자동 안내되고 기본 직업 무기를 받습니다.
+- 마을 설치가 아직 끝나지 않았으면 첫 방문 안내를 보류하고, 마을이 준비된 뒤 다음 접속에서 이어집니다.
+- 기존에 플레이한 계정은 현재 월드와 위치를 바꾸지 않습니다. 기존 플레이어 데이터·월드는 유지됩니다.
+- 실제 사람 계정 접속은 CI가 대신할 수 없으므로 자동 이동과 새 계정 판정은 서버에서 직접 확인해야 합니다.
 
 ## v0.9.3 RESOURCE PACK DIAGNOSTICS
 - 리소스팩 바인드 주소와 플레이어 공지 주소를 설정으로 분리. 로컬 기본 설정은 그대로 두고 LAN/원격용 주소를 직접 지정할 수 있음.

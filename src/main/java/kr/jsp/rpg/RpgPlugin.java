@@ -106,6 +106,26 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
     @Override public void onDisable(){if(story!=null)story.stop();if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
+    @EventHandler public void onJoin(PlayerJoinEvent e){
+        Player player=e.getPlayer();
+        String key=path(player)+".onboarding.town-pending";
+        if(!player.hasPlayedBefore()&&!getConfig().getBoolean(key,false)){
+            getConfig().set(key,true);dirty=true;flush();
+        }
+        if(!getConfig().getBoolean(key,false))return;
+        getServer().getScheduler().runTaskLater(this,()->{
+            if(!player.isOnline())return;
+            Location arrival=town==null?null:town.arrival();
+            if(arrival==null)return;
+            player.teleport(arrival);
+            giveWeapon(player);
+            getConfig().set(key,false);
+            getConfig().set(path(player)+".onboarding.town-complete",true);
+            dirty=true;flush();
+            player.sendTitle("§6은빛 쉼터","§f모험을 시작할 준비가 되었어요",10,60,15);
+            player.sendMessage("§6[JSP] §f마을 광장으로 이동했습니다. Shift+Q 또는 나침반으로 지역 지도와 퀘스트를 확인하세요.");
+        },40L);
+    }
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
     @SuppressWarnings("unchecked")
     private void hookMythic(){
