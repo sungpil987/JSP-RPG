@@ -41,6 +41,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Town town;
     private Creatures creatures;
     private Progression progression;
+    private Story story;
+    Story story(){return story;}
     Progression progression(){return progression;}
     String baseJobLabel(Player p){return job(p).name;}
     Creatures creatures(){return creatures;}
@@ -76,6 +78,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         progression=new Progression(this);
         gear=new Equipment(this,weaponKey);
         getServer().getPluginManager().registerEvents(gear,this);
+        story=new Story(this);
+        getServer().getPluginManager().registerEvents(story,this);
         hookMythic();
         regions=new Regions(this,mobKey);
         getServer().getPluginManager().registerEvents(regions,this);
@@ -94,12 +98,13 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+progression.regen(p));
                 long now=System.currentTimeMillis(); if(now-s.lastHit>3500)s.combo=0;
                 visuals.hud(p);
+                if(story!=null)story.hud(p);
             }
         },20L,20L);
         getServer().getScheduler().runTaskTimer(this,this::flush,200L,200L);
     }
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
-    @Override public void onDisable(){if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
+    @Override public void onDisable(){if(story!=null)story.stop();if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
     @SuppressWarnings("unchecked")
@@ -117,7 +122,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                     if(!(killer.invoke(e) instanceof Player p)||!(entity.invoke(e) instanceof LivingEntity mob))return;
                     String id=String.valueOf(name.invoke(mobType.invoke(e)));
                     int tier=switch(id){case "JSPGuardian"->3;case "JSPBandit"->2;default->1;};
-                    reward(p,mob.getUniqueId(),tier);
+                    reward(p,mob.getUniqueId(),tier,mobRegion(mob),id);
                 }catch(ReflectiveOperationException ex){getLogger().warning("Mythic reward hook: "+ex.getMessage());}
             },this);
             getLogger().info("MythicMobs loot integration enabled.");
@@ -128,18 +133,25 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         UUID id=e.getEntity().getUniqueId();
         Byte type=e.getEntity().getPersistentDataContainer().get(mobKey,PersistentDataType.BYTE);
         int tier=type==null?0:type==3?3:type==2?2:1;
-        getServer().getScheduler().runTask(this,()->reward(p,id,tier));
+        String region=mobRegion(e.getEntity());
+        String model=e.getEntity().getPersistentDataContainer().getOrDefault(new NamespacedKey(this,"creature_model"),PersistentDataType.STRING,"");
+        getServer().getScheduler().runTask(this,()->reward(p,id,tier,region,model));
     }
-    private void reward(Player p,UUID id,int tier){
+    private String mobRegion(LivingEntity mob){return mob.getPersistentDataContainer().getOrDefault(new NamespacedKey(this,"region_mob"),PersistentDataType.STRING,regions==null?"wild":regions.idAt(mob.getLocation()));}
+    private void reward(Player p,UUID id,int tier,String region,String model){
         if(!rewarded.add(id))return;
         getServer().getScheduler().runTaskLater(this,()->rewarded.remove(id),100L);
-        int old=level(p);
         int reward=switch(tier){case 3->200;case 2->80;case 1->50;default->15;};
+        awardExperience(p,reward);
+        gear.reward(p,tier);
+        if(town!=null)town.onKill(p,tier);
+        if(story!=null)story.kill(p,tier,region,model);
+    }
+    void awardExperience(Player p,int reward){
+        if(reward<=0)return;int old=level(p);
         getConfig().set(path(p)+".xp",Math.min(Integer.MAX_VALUE-100L,(long)xp(p)+reward));dirty=true;
         p.sendMessage("§a+"+reward+" RPG 경험치");
         if(level(p)>old){p.sendMessage("§b스킬 포인트 +"+(level(p)-old)+" · 스킬 메뉴에서 투자하세요.");p.sendTitle("§6LEVEL UP","§f레벨 "+level(p),5,40,10);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,1,1);}
-        gear.reward(p,tier);
-        if(town!=null)town.onKill(p,tier);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void onEvade(EntityDamageByEntityEvent e){
@@ -203,6 +215,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");
+            case "quests","journal" -> story.open(p,"main");
             case "town" -> {if(args.length==2&&args[1].equalsIgnoreCase("import")){if(admin(p))town.importMap(p);}else if(args.length==3&&args[1].equalsIgnoreCase("npc")){if(admin(p))town.place(p,args[2]);}else town.open(p,"guide");}
             case "region" -> {if(args.length==3&&args[1].equalsIgnoreCase("set")&&admin(p))regions.set(p,args[2]);else if(args.length==2)regions.travel(p,args[1]);else visuals.open(p,"world");}
             case "pack" -> visuals.sendPack(p);

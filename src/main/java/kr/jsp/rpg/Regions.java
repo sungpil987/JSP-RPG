@@ -38,6 +38,7 @@ final class Regions implements Listener {
         if(p.town()!=null&&p.town().isTown(l.getWorld()))return Z.get(0);
         for(Zone z:Z){Location a=anchor(z);if(a!=null&&a.getWorld().equals(l.getWorld())&&Math.hypot(a.getX()-l.getX(),a.getZ()-l.getZ())<=z.radius)return z;}return null;
     }
+    String idAt(Location l){Zone z=at(l);return z==null?"wild":z.id;}
     private Location safe(World w,int x,int z,boolean load){
         if(!load&&!w.isChunkLoaded(x>>4,z>>4))return null;
         int y=w.getHighestBlockYAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
@@ -55,6 +56,7 @@ final class Regions implements Listener {
     void travel(Player player,String id){
         Zone z=find(id);if(z==null){player.sendMessage("§c알 수 없는 지역");return;}
         if(p.playerLevel(player)<z.level){player.sendMessage("§c필요 레벨: "+z.level);return;}
+        if(p.story()!=null&&!p.story().regionUnlocked(player,z.id)){player.sendMessage("§c메인 스토리를 진행하면 이동할 수 있습니다.");return;}
         if(System.currentTimeMillis()-lastCombat.getOrDefault(player.getUniqueId(),0L)<10000){player.sendMessage("§c전투 후 10초 동안 이동할 수 없습니다.");return;}
         if(z.id.equals("haven")&&p.town()!=null&&p.town().arrival()!=null){player.teleport(p.town().arrival());player.sendTitle("§6은빛 쉼터","§7모험가의 마을",10,45,15);return;}
         Location a=anchor(z);if(a==null){player.sendMessage("§c지역 월드가 로드되지 않았습니다.");return;}
@@ -70,7 +72,7 @@ final class Regions implements Listener {
     String idAt(int slot){return slot>=10&&slot<=16&&slot%2==0?Z.get((slot-10)/2).id:null;}
     void fill(Inventory inv,Player player){
         for(int a=0;a<Z.size();a++){
-            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level;
+            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id));
             m.setDisplayName((unlocked?"§6":"§8")+z.name);m.setCustomModelData(a==0?9111:9112);
             m.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":"§c미해금","§7전투 후 10초 이동 제한"));i.setItemMeta(m);inv.setItem(10+a*2,i);
         }
@@ -89,6 +91,7 @@ final class Regions implements Listener {
         for(Player player:Bukkit.getOnlinePlayers()){
             Zone z=at(player.getLocation());String id=z==null?"wild":z.id;String previous=current.put(player.getUniqueId(),id);
             if(!id.equals(previous)&&z!=null)player.sendTitle("§6"+z.name,"§7"+z.description,10,40,10);
+            if(p.story()!=null&&z!=null)p.story().visit(player,z.id);
             if(z!=null&&z.cap>0&&p.playerLevel(player)>=z.level&&player.getGameMode()==GameMode.SURVIVAL&&tick%3==0&&active.add(z.id))spawnNear(player,z);
         }
     }

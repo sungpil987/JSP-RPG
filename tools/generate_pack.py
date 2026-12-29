@@ -79,7 +79,8 @@ for job,(models,base) in enumerate(sets):
     for rank,model in enumerate(models):
         overrides[base].append({'predicate':{'custom_model_data':1000+job*10+rank},'model':model})
 art=[
-('delapouite/person','dfba72'),('delapouite/strong-man','6cc8db'),('lorc/crossed-swords','e4bc63'),('lorc/fireball','ce8ef1'),('lorc/anvil','e6b66a'),('lorc/cog','82cda4'),('lorc/crystal-ball','7bb6f1'),('delapouite/exit-door','df8d85'),('lorc/fire-wave','bc87e3'),('delapouite/running-shoe','83d7df'),('lorc/compass','f0cb80'),('lorc/castle','dfba72'),('delapouite/castle-ruins','82cda4')]
+('delapouite/person','dfba72'),('delapouite/strong-man','6cc8db'),('lorc/crossed-swords','e4bc63'),('lorc/fireball','ce8ef1'),('lorc/anvil','e6b66a'),('lorc/cog','82cda4'),('lorc/crystal-ball','7bb6f1'),('delapouite/exit-door','df8d85'),('lorc/fire-wave','bc87e3'),('delapouite/running-shoe','83d7df'),('lorc/compass','f0cb80'),('lorc/castle','dfba72'),('delapouite/castle-ruins','82cda4'),
+('lorc/open-book','dfba72'),('lorc/conversation','8ed5ef'),('lorc/scroll-unfurled','e8c879'),('lorc/hourglass','a8d5b1')]
 for idx,(source,color) in enumerate(art):
     name='menu_compass' if idx==10 else 'menu_'+str(idx)
     svg=(icons/(source+'.svg')).read_text(encoding='utf-8')

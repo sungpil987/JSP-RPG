@@ -208,6 +208,7 @@ final class Town implements Listener {
                 inv.setItem(20,item(Material.PAPER,9111,"§6은빛 쉼터","§7지역 지도에서 이동","§7마을 건축물: Mossheart Village / BuildSchem"));
                 inv.setItem(22,item(Material.PAPER,9112,"§b지역 지도","§7사냥터와 마을 이동"));
                 inv.setItem(24,item(Material.PAPER,9100,"§e모험가 길드","§7첫 사냥 의뢰"));
+                inv.setItem(13,item(Material.PAPER,9114,"§e엘린의 이야기","§7메인 스토리 및 서브 퀘스트"));
                 inv.setItem(31,item(Material.GOLDEN_APPLE,0,"§a휴식","§7무료 체력 회복 · 마을에서만 가능"));
             }
             case "smith" -> inv.setItem(22,item(Material.PAPER,9104,"§e장비 공방","§7강화 · 재련 · 분해"));
@@ -221,6 +222,7 @@ final class Town implements Listener {
                 String state=questState(player);
                 inv.setItem(22,item(Material.PAPER,9103,"§e첫 번째 사냥", "§7RPG 몬스터 5마리 처치","§f진행 "+progress(player)+"/5","§6보상: 150 골드 / 강화 결정 5개",switch(state){case "new"->"§a클릭하여 수락";case "complete"->"§a클릭하여 보상 수령";case "claimed"->"§8완료";default->"§b진행 중";}));
                 inv.setItem(31,item(Material.PAPER,9112,"§b사냥터 이동","§7안개 숲 추천"));
+                inv.setItem(13,item(Material.PAPER,9113,"§e새 의뢰 및 메인 스토리","§7퀘스트 일지 열기"));
             }
         }
         player.openInventory(inv);
@@ -232,10 +234,10 @@ final class Town implements Listener {
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==36){p.visuals().open(player,"main");return;}if(slot==44){player.closeInventory();return;}
             switch(h.role){
-                case "guide" -> {if(slot==20||slot==22)p.visuals().open(player,"world");else if(slot==24)open(player,"guild");else if(slot==31&&isTown(player.getWorld())){player.setHealth(Objects.requireNonNull(player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH)).getValue());player.setFoodLevel(20);player.sendMessage("§a휴식을 취했습니다.");}}
+                case "guide" -> {if(slot==13)p.story().open(player,"main");else if(slot==20||slot==22)p.visuals().open(player,"world");else if(slot==24)open(player,"guild");else if(slot==31&&isTown(player.getWorld())){player.setHealth(Objects.requireNonNull(player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH)).getValue());player.setFoodLevel(20);player.sendMessage("§a휴식을 취했습니다.");}}
                 case "smith" -> {if(slot==22)p.equipment().open(player);}
                 case "merchant" -> {if(slot==11||slot==13||slot==15){if(!isTown(player.getWorld())){player.sendMessage("§c마을 상인에게 방문하세요.");return;}int price=slot==11?20:slot==13?50:45;if(!p.equipment().pay(player,price)){player.sendMessage("§c골드가 부족합니다.");return;}if(slot==15)p.equipment().awardShards(player,3);else player.getInventory().addItem(new ItemStack(slot==11?Material.COOKED_BEEF:Material.GOLDEN_APPLE,slot==11?8:1)).values().forEach(i->player.getWorld().dropItemNaturally(player.getLocation(),i));p.saveConfig();open(player,"merchant");}}
-                case "guild" -> {if(slot==31)p.visuals().open(player,"world");else if(slot==22){String state=questState(player);if(state.equals("new")){p.getConfig().set(quest(player)+".state","active");p.getConfig().set(quest(player)+".kills",0);p.saveConfig();player.sendMessage("§a첫 번째 사냥 의뢰 수락!");}else if(state.equals("complete")){p.getConfig().set(quest(player)+".state","claimed");p.equipment().awardGold(player,150);p.equipment().awardShards(player,5);p.saveConfig();player.sendMessage("§6의뢰 보상 수령!");}open(player,"guild");}}
+                case "guild" -> {if(slot==13)p.story().open(player,"main");else if(slot==31)p.visuals().open(player,"world");else if(slot==22){String state=questState(player);if(state.equals("new")){p.getConfig().set(quest(player)+".state","active");p.getConfig().set(quest(player)+".kills",0);p.saveConfig();player.sendMessage("§a첫 번째 사냥 의뢰 수락!");}else if(state.equals("complete")){p.getConfig().set(quest(player)+".state","claimed");p.equipment().awardGold(player,150);p.equipment().awardShards(player,5);p.saveConfig();player.sendMessage("§6의뢰 보상 수령!");}open(player,"guild");}}
             }
         });
     }

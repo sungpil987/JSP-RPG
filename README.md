@@ -1,12 +1,23 @@
-# JSP-RPG v0.8.0 — CLASS EXPANSION
+# JSP-RPG v0.9.0 — STORY
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.8 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.9 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.9 STORY — 제1막 침묵하는 숲
+- 통합 메뉴 > 퀘스트 일지 또는 NPC 안내인/길드 메뉴에서 접근. /rpg journal은 테스트용.
+- 메인 4장, 서브 3개, 일일 2개, 반복 1개. NPC 대화는 인벤토리 아이콘 상세 설명으로 제공.
+- 메인 3장 선택: 마을 보호(안개 숲 8마리) / 진실 조사(황혼 폐허 정예 4마리). 선택과 진행도 저장. 동일 결말, 목표만 분기.
+- 지역 방문, 지역별 RPG 몬스터 및 보스 처치, 선행 퀘스트와 레벨 조건, 경험치/골드/강화 결정 보상, 추적 HUD.
+- 일일 퀘스트는 한국 시간 00:00 새로 갱신되며 미수령 보상은 다음 날 이월되지 않음. 반복 의뢰는 수령 후 다시 수락 가능.
+- 기존 길드 첫 사냥 의뢰와 캐릭터 데이터 보존.
+- 선택 설정: 서버 종료 후 plugins/JSP-RPG/config.yml의 최상위 story.require-region-unlocks를 true로 설정하면 황혼 폐허(1장 완료), 잿빛 전장(3장 완료) 순간이동에 스토리 조건 추가. 기본값 false, 물리적 도보 진입 제한은 없음.
+- Game-icons.net 기존 고정 커밋 공개 아이콘 4개 추가. 기존 리소스팩 다시 적용.
+- v0.8 빌드 성공 확인(기존 v0.7 Python/SciPy 오류 해결). v0.9 실제 플레이 및 빌드 검증 전. NPC 외형은 여전히 기본 주민.
 
 ## v0.8 CLASS EXPANSION
 - 전사/마법사/궁수/암살자/성기사/강령술사/창술사/무투가. 기존 직업/레벨/장비 유지.
