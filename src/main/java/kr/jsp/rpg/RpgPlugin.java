@@ -6,87 +6,198 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
-import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.inventory.ItemStack;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 public final class RpgPlugin extends JavaPlugin implements Listener {
-    private final Map<UUID, Long> cooldown = new HashMap<>();
-    private NamespacedKey mobKey;
-    private String path(Player p) { return "players." + p.getUniqueId(); }
-    private String job(Player p) { return getConfig().getString(path(p)+".class", "warrior"); }
-    private int xp(Player p) { return getConfig().getInt(path(p)+".xp", 0); }
-    private int level(Player p) { return 1 + xp(p)/100; }
-    @Override public void onEnable() {
-        mobKey = new NamespacedKey(this, "test_mob");
-        getServer().getPluginManager().registerEvents(this, this);
-        getServer().getScheduler().runTaskTimer(this, () -> {
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                p.sendActionBar("§6Lv."+level(p)+" §f"+(job(p).equals("mage")?"마법사":"전사")+" §cHP "+(int)Math.ceil(p.getHealth())+" §eEXP "+(xp(p)%100)+"/100");
+    private enum Job {
+        WARRIOR("전사", Material.IRON_SWORD, "회전 검기", "지면 강타", 100),
+        MAGE("마법사", Material.BLAZE_ROD, "화염탄", "서리 폭발", 150),
+        ARCHER("궁수", Material.BOW, "관통 사격", "화살 폭풍", 110),
+        ASSASSIN("암살자", Material.IRON_SWORD, "그림자 베기", "독무", 100);
+        final String name, primary, secondary; final Material weapon; final int max;
+        Job(String n, Material w, String a, String b, int m) {name=n;weapon=w;primary=a;secondary=b;max=m;}
+    }
+    private static final class State {
+        int mana; final long[] ready = new long[3]; long evadeUntil; int combo; long lastHit;
+        State(int m) {mana=m;}
+    }
+    private final Map<UUID,State> states=new HashMap<>();
+    private NamespacedKey mobKey, weaponKey;
+    private boolean dirty;
+    private String path(Player p) {return "players."+p.getUniqueId();}
+    private Job job(Player p) {
+        try {return Job.valueOf(getConfig().getString(path(p)+".class","warrior").toUpperCase(Locale.ROOT));}
+        catch(IllegalArgumentException e){return Job.WARRIOR;}
+    }
+    private int xp(Player p){return Math.max(0,getConfig().getInt(path(p)+".xp",0));}
+    private int level(Player p){return 1+xp(p)/100;}
+    private State state(Player p){return states.computeIfAbsent(p.getUniqueId(),id->new State(job(p).max));}
+    private void flush(){if(dirty){saveConfig();dirty=false;}}
+    @Override public void onEnable(){
+        mobKey=new NamespacedKey(this,"test_mob");weaponKey=new NamespacedKey(this,"combat_weapon");
+        getServer().getPluginManager().registerEvents(this,this);
+        getServer().getScheduler().runTaskTimer(this,()->{
+            for(Player p:Bukkit.getOnlinePlayers()){
+                State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+3);
+                long now=System.currentTimeMillis(); if(now-s.lastHit>3500)s.combo=0;
+                p.sendActionBar("§6Lv."+level(p)+" §f"+j.name+" §cHP "+(int)Math.ceil(p.getHealth())+" §bMP "+s.mana+"/"+j.max+" §eEXP "+xp(p)%100+"% §7[우클릭 "+ready(s,0,now)+" §7| Shift "+ready(s,1,now)+" §7| F "+ready(s,2,now)+"§7]");
             }
-        }, 20L, 20L);
+        },20L,20L);
+        getServer().getScheduler().runTaskTimer(this,this::flush,200L,200L);
     }
-    @Override public void onDisable() { saveConfig(); }
-    @EventHandler public void onQuit(PlayerQuitEvent e) {
-        cooldown.remove(e.getPlayer().getUniqueId()); saveConfig();
-    }
-    @EventHandler public void onDeath(EntityDeathEvent e) {
-        Player p=e.getEntity().getKiller();
-        if(p==null || !(e.getEntity() instanceof Monster)) return;
+    private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
+    @Override public void onDisable(){flush();}
+    @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
+    @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
+    @EventHandler public void onDeath(EntityDeathEvent e){
+        Player p=e.getEntity().getKiller(); if(p==null||!(e.getEntity() instanceof Monster))return;
         int old=level(p);
-        int reward=e.getEntity().getPersistentDataContainer().has(mobKey, PersistentDataType.BYTE)?50:15;
-        getConfig().set(path(p)+".xp", xp(p)+reward); saveConfig();
+        Byte type=e.getEntity().getPersistentDataContainer().get(mobKey,PersistentDataType.BYTE);
+        int reward=type==null?15:type==3?200:type==2?80:50;
+        getConfig().set(path(p)+".xp",Math.min(Integer.MAX_VALUE-100L,(long)xp(p)+reward));dirty=true;
         p.sendMessage("§a+"+reward+" RPG 경험치");
-        if(level(p)>old) { p.sendTitle("§6LEVEL UP", "§f레벨 "+level(p), 5, 40, 10); p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1); }
+        if(level(p)>old){p.sendTitle("§6LEVEL UP","§f레벨 "+level(p),5,40,10);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,1,1);}
+        if(type!=null){e.getDrops().add(new ItemStack(type==3?Material.DIAMOND:Material.GOLD_NUGGET,type==3?2:3));}
     }
-    @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if(!(sender instanceof Player p)) { sender.sendMessage("Use this command in game."); return true; }
-        if(args.length==0) { p.sendMessage("§6[JSP-RPG] §fLv."+level(p)+" | "+job(p)+" | EXP "+xp(p)); p.sendMessage("§7/rpg class warrior|mage, /rpg skill"); return true; }
-        switch(args[0].toLowerCase(Locale.ROOT)) {
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
+    public void onEvade(EntityDamageByEntityEvent e){
+        if(e.getEntity() instanceof Player p && state(p).evadeUntil>System.currentTimeMillis()){e.setCancelled(true);p.getWorld().spawnParticle(Particle.CLOUD,p.getLocation().add(0,1,0),8,.3,.4,.3,.03);}
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
+    public void onHit(EntityDamageByEntityEvent e){
+        Player p=e.getDamager() instanceof Player x?x:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player x?x:null;
+        if(p==null||!(e.getEntity() instanceof Monster))return;
+        State s=state(p);long now=System.currentTimeMillis();s.combo=now-s.lastHit>3500?1:s.combo+1;s.lastHit=now;
+        Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
+        World w=loc.getWorld();
+        if(w!=null)w.spawnParticle(Particle.CRIT,loc,4,.25,.15,.25,.05);
+        if(s.combo%5==0)p.sendMessage("§6"+s.combo+" COMBO! §f"+String.format(Locale.ROOT,"%.1f",e.getFinalDamage())+" 피해");
+    }
+    private boolean weapon(ItemStack item,Player p){
+        if(item==null||!item.hasItemMeta())return false;
+        String id=item.getItemMeta().getPersistentDataContainer().get(weaponKey,PersistentDataType.STRING);
+        return job(p).name().equals(id);
+    }
+    @EventHandler(ignoreCancelled=true)
+    public void onClick(PlayerInteractEvent e){
+        if(e.getHand()!=EquipmentSlot.HAND||!weapon(e.getItem(),e.getPlayer()))return;
+        if(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK)return;
+        e.setCancelled(true);cast(e.getPlayer(),e.getPlayer().isSneaking()?1:0);
+    }
+    @EventHandler(ignoreCancelled=true)
+    public void onEntityClick(PlayerInteractEntityEvent e){
+        if(e.getHand()!=EquipmentSlot.HAND||!weapon(e.getPlayer().getInventory().getItemInMainHand(),e.getPlayer()))return;
+        if(!(e.getRightClicked() instanceof Monster))return;
+        e.setCancelled(true);cast(e.getPlayer(),e.getPlayer().isSneaking()?1:0);
+    }
+    @EventHandler(ignoreCancelled=true)
+    public void onSwap(PlayerSwapHandItemsEvent e){
+        if(!weapon(e.getPlayer().getInventory().getItemInMainHand(),e.getPlayer()))return;
+        e.setCancelled(true);cast(e.getPlayer(),2);
+    }
+    @Override public boolean onCommand(CommandSender sender,Command cmd,String label,String[] args){
+        if(!(sender instanceof Player p)){sender.sendMessage("Use in game.");return true;}
+        if(args.length==0){
+            p.sendMessage("§6◆ JSP-RPG §fLv."+level(p)+" | "+job(p).name+" | EXP "+xp(p));
+            p.sendMessage("§e/rpg class warrior|mage|archer|assassin §7직업 선택 및 무기 지급");
+            p.sendMessage("§e/rpg skill [1|2] §7스킬 | /rpg dodge §7회피");
+            p.sendMessage("§7전용 무기: 우클릭 / Shift+우클릭 / F. 테스트 몹: /rpg mob [soldier|elite|boss]");
+            return true;
+        }
+        switch(args[0].toLowerCase(Locale.ROOT)){
             case "class" -> {
-                if(args.length!=2 || !Set.of("warrior","mage").contains(args[1])) { p.sendMessage("§e/rpg class warrior 또는 mage"); return true; }
-                getConfig().set(path(p)+".class",args[1]); saveConfig(); p.sendMessage("§a직업 선택: "+args[1]);
+                if(args.length!=2){p.sendMessage("§e/rpg class warrior|mage|archer|assassin");return true;}
+                Job j;
+                try{j=Job.valueOf(args[1].toUpperCase(Locale.ROOT));}catch(IllegalArgumentException ex){p.sendMessage("§c잘못된 직업");return true;}
+                getConfig().set(path(p)+".class",j.name().toLowerCase(Locale.ROOT));dirty=true;flush();
+                State s=state(p);s.mana=Math.min(s.mana,j.max);giveWeapon(p);
+                p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
-            case "skill" -> cast(p);
-            case "kit" -> {
-                if(!p.hasPermission("jsprpg.admin")) {p.sendMessage("§c관리자 전용");return true;}
-                ItemStack item=new ItemStack(Material.IRON_SWORD);
-                ItemMeta meta=item.getItemMeta(); meta.setDisplayName("§b초보 모험가의 검"); meta.setLore(List.of("§7테스트 장비","§fJSP-RPG v0.1")); item.setItemMeta(meta);
-                p.getInventory().addItem(item).values().forEach(i->p.getWorld().dropItemNaturally(p.getLocation(),i));
-            }
-            case "mob" -> {
-                if(!p.hasPermission("jsprpg.admin")) {p.sendMessage("§c관리자 전용");return true;}
-                Location loc=p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(3));
-                Zombie z=p.getWorld().spawn(loc,Zombie.class);
-                z.setCustomName("§cLv. 3 타락한 병사"); z.setCustomNameVisible(true);
-                Objects.requireNonNull(z.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(40); z.setHealth(40);
-                z.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)1);
-            }
+            case "skill" -> cast(p,args.length>1&&args[1].equals("2")?1:0);
+            case "dodge" -> cast(p,2);
+            case "kit" -> {if(admin(p))giveWeapon(p);}
+            case "mob" -> {if(admin(p))spawn(p,args.length>1?args[1]:"soldier");}
             default -> p.sendMessage("§e/rpg");
-        }
-        return true;
+        }return true;
     }
-    private void cast(Player p) {
-        long now=System.currentTimeMillis(), end=cooldown.getOrDefault(p.getUniqueId(),0L);
-        if(now<end) {p.sendMessage("§c재사용 대기 "+((end-now+999)/1000)+"초");return;}
-        cooldown.put(p.getUniqueId(),now+4000);
-        boolean mage=job(p).equals("mage");
-        Location start=p.getEyeLocation();
-        Vector dir=start.getDirection().normalize();
-        Set<UUID> hit=new HashSet<>();
-        for(double d=0.5;d<=(mage?12:5);d+=0.5) {
-            Location l=start.clone().add(dir.clone().multiply(d));
-            if(l.getBlock().getType().isSolid()) break;
-            p.getWorld().spawnParticle(mage?Particle.FLAME:Particle.SWEEP_ATTACK,l,mage?6:1,0.2,0.2,0.2,0.01);
-            for(Entity e:p.getWorld().getNearbyEntities(l,0.8,0.8,0.8)) {
-                if(e instanceof Monster m && hit.add(e.getUniqueId())) m.damage(6+level(p)*0.5,p);
-            }
+    private boolean admin(Player p){if(p.hasPermission("jsprpg.admin"))return true;p.sendMessage("§c관리자 전용");return false;}
+    private void giveWeapon(Player p){
+        Job j=job(p);
+        for(ItemStack i:p.getInventory().getContents())if(weapon(i,p))return;
+        ItemStack item=new ItemStack(j.weapon);ItemMeta m=item.getItemMeta();
+        m.setDisplayName("§b모험가의 "+switch(j){case WARRIOR->"검";case MAGE->"지팡이";case ARCHER->"활";case ASSASSIN->"단검";});
+        m.setLore(List.of("§7JSP-RPG 전용 무기","§f우클릭: "+j.primary,"§fShift+우클릭: "+j.secondary,"§fF: 회피"));m.setUnbreakable(true);
+        m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,j.name());item.setItemMeta(m);
+        p.getInventory().addItem(item).values().forEach(i->p.getWorld().dropItemNaturally(p.getLocation(),i));
+    }
+    private void spawn(Player p,String id){
+        int type=switch(id.toLowerCase(Locale.ROOT)){case "soldier"->1;case "elite"->2;case "boss"->3;default->0;};
+        if(type==0){p.sendMessage("§e/rpg mob soldier|elite|boss");return;}
+        Location loc=p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(3));
+        if(!loc.getBlock().isPassable()||!loc.clone().add(0,1,0).getBlock().isPassable()){p.sendMessage("§c앞에 공간을 확보해 주세요.");return;}
+        Zombie z=p.getWorld().spawn(loc,Zombie.class);
+        z.setAdult();z.setCustomName(type==3?"§4◆ Lv.12 폐허의 수호자":type==2?"§6Lv.7 저주받은 기사":"§cLv.3 타락한 병사");z.setCustomNameVisible(true);
+        double hp=type==3?150:type==2?70:40;
+        Objects.requireNonNull(z.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);z.setHealth(hp);
+        Objects.requireNonNull(z.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE)).setBaseValue(type==3?8:type==2?5:3);
+        z.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)type);
+        if(type>=2){z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));z.getEquipment().setItemInMainHandDropChance(0);}
+    }
+    private void cast(Player p,int i){
+        if(p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
+        State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=i==0?15:i==1?30:12;
+        if(now<s.ready[i]){p.sendMessage("§c재사용 대기 "+((s.ready[i]-now+999)/1000)+"초");return;}
+        if(s.mana<cost){p.sendMessage("§c마나 부족");return;}
+        s.mana-=cost;s.ready[i]=now+(i==0?3000:i==1?8000:4000);
+        if(i==2){
+            Vector v=p.getLocation().getDirection().setY(0);if(v.lengthSquared()<.001)v=new Vector(0,0,1);
+            p.setVelocity(v.normalize().multiply(1.05).setY(.15));s.evadeUntil=now+450;
+            p.getWorld().spawnParticle(Particle.CLOUD,p.getLocation(),18,.4,.2,.4,.08);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,1.6f);return;
         }
-        p.playSound(p.getLocation(),mage?Sound.ENTITY_BLAZE_SHOOT:Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,1);
-        p.sendMessage(mage?"§6화염 투사체!":"§b검기!");
+        double dmg=(i==0?7:12)+Math.min(level(p),100)*.45;
+        if(i==0){
+            switch(j){
+                case WARRIOR -> arc(p,5,dmg,Particle.SWEEP_ATTACK);
+                case MAGE -> ray(p,13,dmg,Particle.FLAME);
+                case ARCHER -> ray(p,18,dmg,Particle.CRIT);
+                case ASSASSIN -> {ray(p,6,dmg+2,Particle.SMOKE_NORMAL);}
+            }
+        }else{
+            Particle particle=switch(j){case WARRIOR->Particle.CRIT;case MAGE->Particle.SNOWFLAKE;case ARCHER->Particle.CRIT_MAGIC;case ASSASSIN->Particle.SPELL_MOB;};
+            Location center=j==Job.ARCHER?p.getLocation().add(p.getLocation().getDirection().setY(0).multiply(5)):p.getLocation();
+            area(p,center,4.5,dmg,particle);
+        }
+        p.playSound(p.getLocation(),j==Job.MAGE?Sound.ENTITY_BLAZE_SHOOT:j==Job.ARCHER?Sound.ENTITY_ARROW_SHOOT:Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,i==0?1:0.65f);
+        p.sendMessage("§b"+(i==0?j.primary:j.secondary)+"!");
+    }
+    private void ray(Player p,double range,double damage,Particle particle){
+        Location origin=p.getEyeLocation();Vector dir=origin.getDirection().normalize();Set<UUID> hit=new HashSet<>();
+        for(double d=.5;d<=range;d+=.5){
+            Location l=origin.clone().add(dir.clone().multiply(d));if(l.getBlock().getType().isSolid())break;
+            p.getWorld().spawnParticle(particle,l,3,.15,.15,.15,.02);
+            for(Entity e:p.getWorld().getNearbyEntities(l,.7,.7,.7))if(e instanceof Monster m&&p.hasLineOfSight(m)&&hit.add(e.getUniqueId()))m.damage(damage,p);
+        }
+    }
+    private void arc(Player p,double range,double damage,Particle particle){
+        Location c=p.getLocation().add(0,1,0);Vector dir=p.getLocation().getDirection().setY(0).normalize();
+        for(int a=-65;a<=65;a+=8){Vector v=dir.clone().rotateAroundY(Math.toRadians(a)).multiply(2.5);p.getWorld().spawnParticle(particle,c.clone().add(v),1);}
+        for(Entity e:p.getNearbyEntities(range,2,range))if(e instanceof Monster m&&p.hasLineOfSight(m)){
+            Vector v=m.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
+            if(v.lengthSquared()<=range*range&&(v.lengthSquared()<.01||v.normalize().dot(dir)>.35))m.damage(damage,p);
+        }
+    }
+    private void area(Player p,Location center,double radius,double damage,Particle particle){
+        for(int a=0;a<360;a+=10){double rad=Math.toRadians(a);Location loc=center.clone().add(Math.cos(rad)*radius,.15,Math.sin(rad)*radius);
+            if(particle==Particle.SPELL_MOB)p.getWorld().spawnParticle(particle,loc,0,.2,.7,.2,1);
+            else p.getWorld().spawnParticle(particle,loc,4,.2,.3,.2,.03);
+        }
+        for(Entity e:p.getWorld().getNearbyEntities(center,radius,3,radius))if(e instanceof Monster m&&m.getLocation().distanceSquared(center)<=radius*radius&&p.hasLineOfSight(m))m.damage(damage,p);
     }
 }

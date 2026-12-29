@@ -20,8 +20,9 @@ jobs:
       - name: Package server launcher
         run: |
           mkdir -p dist/plugins
-          cp target/jsp-rpg-0.1.0.jar dist/plugins/JSP-RPG.jar
-          cp start.bat start.ps1 README.md dist/
+          cp target/jsp-rpg-0.2.0.jar dist/plugins/JSP-RPG.jar
+          cp start.bat start.ps1 README.md install-mythic.bat install-mythic.ps1 dist/
+          cp -r optional-mythic dist/
       - uses: actions/upload-artifact@v4
         with:
           name: jsp-rpg-server

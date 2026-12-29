@@ -1,0 +1,21 @@
+JSPBandit:
+  Type: ZOMBIE
+  Display: '&cLv.4 황야의 도적'
+  Health: 45
+  Damage: 4
+  Options:
+    PreventOtherDrops: true
+  Drops:
+  - gold_nugget 2-4 1
+JSPGuardian:
+  Type: HUSK
+  Display: '&4Lv.15 고대 수호자'
+  Health: 180
+  Damage: 7
+  Options:
+    PreventOtherDrops: true
+    MovementSpeed: 0.25
+  Skills:
+  - skill{s=JSPShockwave} @Target ~onTimer:100
+  Drops:
+  - diamond 1 1

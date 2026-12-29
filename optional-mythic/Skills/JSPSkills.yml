@@ -1,0 +1,10 @@
+JSPShockwave:
+  Cooldown: 5
+  Conditions:
+  - targetwithin{d=8} true
+  Skills:
+  - message{m="&c고대 수호자가 충격파를 준비한다!"} @PlayersInRadius{r=10}
+  - effect:sound{s=entity.iron_golem.attack;v=1;p=0.6} @Self
+  - delay 30
+  - effect:particles{p=cloud;a=45;hs=3;vs=0.15;s=0.05} @Self
+  - damage{a=8} @PlayersInRadius{r=4}
