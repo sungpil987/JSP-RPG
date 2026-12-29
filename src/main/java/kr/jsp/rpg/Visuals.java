@@ -139,10 +139,8 @@ final class Visuals implements Listener {
         if(vanilla!=null&&vanilla.getHitEntity() instanceof Monster mob){nearest=mob;distance=vanilla.getHitPosition().distance(eye.toVector());}
         for(Entity entity:player.getWorld().getNearbyEntities(eye,18,18,18,e->e instanceof Monster)){
             if(!(entity instanceof Monster mob)||!mob.isValid()||mob.isDead()||!player.hasLineOfSight(mob))continue;
-            String kind=mob.getPersistentDataContainer().get(creatureModel,PersistentDataType.STRING);if(kind==null)continue;
-            double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
-            double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
-            Location at=mob.getLocation();org.bukkit.util.BoundingBox body=new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half);
+            if(!mob.getPersistentDataContainer().has(creatureModel,PersistentDataType.STRING))continue;
+            org.bukkit.util.BoundingBox body=p.creatures().modelBounds(mob);
             var hit=body.rayTrace(eye.toVector(),direction,18);
             if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());if(d<distance){nearest=mob;distance=d;}}
         }

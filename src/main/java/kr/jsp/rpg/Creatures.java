@@ -88,6 +88,13 @@ final class Creatures implements Listener {
         if(boss)m.getPersistentDataContainer().set(bossKey,PersistentDataType.BYTE,(byte)1);
         return m;
     }
+    org.bukkit.util.BoundingBox modelBounds(Monster mob){
+        String kind=mob.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
+        double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
+        double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
+        Location at=mob.getLocation();
+        return new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half);
+    }
     void spawnTest(Player player,String id){
         if(p.town()!=null&&p.town().isReadyTown(player.getWorld())){player.sendMessage("§c마을은 안전지대입니다. /rpg region woods 에서 테스트하세요.");return;}
         Location at=player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(4));
@@ -114,11 +121,7 @@ final class Creatures implements Listener {
         for(Entity entity:a.getWorld().getNearbyEntities(eye,3.3,3.3,3.3,e->e instanceof Monster)){
             if(!(entity instanceof Monster m)||!m.getPersistentDataContainer().has(key,PersistentDataType.STRING))continue;
             if(!m.isValid()||m.isDead()||!a.hasLineOfSight(m))continue;
-            String kind=m.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
-            double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
-            double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
-            Location l=m.getLocation();
-            org.bukkit.util.BoundingBox box=new org.bukkit.util.BoundingBox(l.getX()-half,l.getY(),l.getZ()-half,l.getX()+half,l.getY()+height,l.getZ()+half);
+            org.bukkit.util.BoundingBox box=modelBounds(m);
             var hit=box.rayTrace(eye.toVector(),direction,3.2);
             if(hit!=null){double distance=hit.getHitPosition().distance(eye.toVector());if(distance<best){best=distance;nearest=m;}}
         }
@@ -220,11 +223,7 @@ final class Creatures implements Listener {
         }
         mob.setTarget(target);
         if(target==null||!mob.hasLineOfSight(target)||tick<nextAttack.getOrDefault(mob.getUniqueId(),0L))return;
-        String kind=mob.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
-        double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
-        double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
-        Location at=mob.getLocation();
-        org.bukkit.util.BoundingBox body=new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half).expand(.7,.45,.7);
+        org.bukkit.util.BoundingBox body=modelBounds(mob).expand(.7,.45,.7);
         if(!body.overlaps(target.getBoundingBox()))return;
         var attack=mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
         if(attack==null)return;

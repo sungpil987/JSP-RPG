@@ -43,7 +43,7 @@ jobs:
       - name: Package server launcher
         run: |
           mkdir -p dist/plugins
-          cp target/jsp-rpg-0.9.10.jar dist/plugins/JSP-RPG.jar
+          cp target/jsp-rpg-0.9.11.jar dist/plugins/JSP-RPG.jar
           cp start.bat start.ps1 README.md install-mythic.bat install-mythic.ps1 apply-mythic-content.bat apply-mythic-content.ps1 setup-town.bat setup-town.ps1 dist/
           cp -r optional-mythic dist/
           cp src/main/resources/jsp-pack.zip dist/JSP-ResourcePack.zip
