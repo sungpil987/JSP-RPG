@@ -185,7 +185,25 @@ final class Dungeon implements Listener {
             killer.sendActionBar("§c⚔ 구역 "+(run.wave()+1)+"/4 · 남은 적 "+remaining+" · "+formatRecord(System.currentTimeMillis()-run.startedAt()));
             return;
         }
-        if(run.wave()<3){Bukkit.getScheduler().runTaskLater(plugin,()->{if(killer.isOnline()&&runs.containsKey(killer.getUniqueId()))startWave(killer,run.slot(),run.wave()+1,run.hard(),run.startedAt());},25L);return;}
+        if(run.wave()<3){
+            int next=run.wave()+1;
+            killer.sendMessage("§a[던전] §f구역을 정리했습니다. 다음 구역으로 이동합니다.");
+            for(int second=3;second>=1;second--){
+                int count=second;long delay=(3L-second)*20L;
+                Bukkit.getScheduler().runTaskLater(plugin,()->{
+                    Run current=runs.get(killer.getUniqueId());
+                    if(!killer.isOnline()||current==null||current.slot()!=run.slot()||current.wave()!=run.wave()||current.startedAt()!=run.startedAt())return;
+                    killer.sendTitle("§5다음 구역", "§f"+count+"초", 0, 18, 2);
+                    killer.playSound(killer.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.6f,1.4f);
+                },delay);
+            }
+            Bukkit.getScheduler().runTaskLater(plugin,()->{
+                Run current=runs.get(killer.getUniqueId());
+                if(killer.isOnline()&&current!=null&&current.slot()==run.slot()&&current.wave()==run.wave()&&current.startedAt()==run.startedAt())
+                    startWave(killer,run.slot(),next,run.hard(),run.startedAt());
+            },60L);
+            return;
+        }
         complete(killer);
     }
     private void complete(Player player){

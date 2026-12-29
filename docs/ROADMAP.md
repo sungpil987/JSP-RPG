@@ -48,6 +48,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.21.0 Dungeon boss HUD | CI passed | Adds a dedicated boss bar with HP and phase color/title transition at 50% health, cleaned on dungeon exit/death/shutdown. Run 52626240420 compiled Java 17 and passed Paper 1.20.1 startup, dungeon generation, town import, pack delivery, weapon bindings, and player-data backup. Client visibility and phase timing remain unverified. |
 | 0.22.0 Shared combat aim | CI passed | [Run 52634948080](https://github.com/sungpil987/JSP-RPG/actions/runs/52634948080) passed four Java geometry tests and Paper startup checks. HUD, assisted melee and piercing skills use the same model bounds and wall distance. Skill width remains 0.7 blocks. The smoke server has no player, so live damage and HUD alignment are still unverified. |
 | 0.23.0 Combat feedback | CI passed | [Run 52635946842](https://github.com/sungpil987/JSP-RPG/actions/runs/52635946842) passed all eight Java 17 tests and Paper startup. Damage summaries track outgoing and incoming bursts independently, with confirmed equipment crit counts and a separate slam subtitle. Four feed tests cover expiry, burst totals, sustained hits and small/invalid amounts. A separate local Java 21 check passed 10,000 randomized paired bursts. No client or live combat verification yet. |
+| 0.24.0 던전 웨이브 전환 | CI 검증 중 | 웨이브 정리 후 3초 카운트다운과 이동 안내 추가. 도전이 종료되거나 다른 웨이브로 바뀐 뒤 늦게 예약된 전환이 작동하지 않도록 현재 도전 식별 정보를 확인. 실플레이 전환 연출과 중단 상황 검증은 남음. |
 
 ## Estimated completion by area
 
@@ -56,13 +57,13 @@ These conservative estimates are against the full requested game, not percentage
 | Area | Estimate |
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
-| Combat and classes | 20% |
+| Combat and classes | 24% |
 | Equipment and economy | 12% |
-| Art, HUD, and client experience | 10% |
+| Art, HUD, and client experience | 13% |
 | World, town, and travel | 10% |
 | Story and quests | 10% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 1% |
-| **Overall** | **About 12%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 3% |
+| **Overall** | **About 14%** |
 
 ## Next work
 
