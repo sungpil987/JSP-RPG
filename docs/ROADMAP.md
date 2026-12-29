@@ -37,7 +37,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.14.0 Dungeon difficulty | CI passed | Adds persisted normal/hard selection, 1.6× enemy health, 1.35× attack damage, separate hard-clear count, and additional XP, gold, and upgrade shards. Run 52559092979 compiled and started Paper 1.20.1 with dungeon generation, town import, and pack checks passing. Real balance and clear/reward behavior need a live client. |
 
-| 0.15.0 Boss telegraph | CI pending | Adds a telegraphed ground-slam with a 1.5-second dodge window, a stronger second phase, hard-mode scaling, and task cleanup on clear/death/quit. Boss readability and balance still need live-client verification. |
+| 0.15.0 Boss telegraph | CI passed | Adds a 1.5-second ground-slam warning, a larger/stronger second phase, hard-mode scaling, and cancellation on clear/death/quit. Run 52560156725 compiled and started Paper 1.20.1; dungeon world, town import, and pack checks passed. Telegraph clarity, dodge timing, and damage balance remain live-client checks. |
 
 ## Estimated completion by area
 
