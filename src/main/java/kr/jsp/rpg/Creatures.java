@@ -95,6 +95,24 @@ final class Creatures implements Listener {
         Location at=mob.getLocation();
         return new org.bukkit.util.BoundingBox(at.getX()-half,at.getY(),at.getZ()-half,at.getX()+half,at.getY()+height,at.getZ()+half);
     }
+    String diagnostic(Player player){
+        Monster nearest=null;double best=12*12;
+        for(Entity entity:player.getNearbyEntities(12,8,12)){
+            if(!(entity instanceof Monster mob)||!mob.getPersistentDataContainer().has(key,PersistentDataType.STRING))continue;
+            double distance=player.getLocation().distanceSquared(mob.getLocation());
+            if(distance<best){best=distance;nearest=mob;}
+        }
+        if(nearest==null)return "커스텀 몬스터=12블록 안에 없음 / 모델 파트="+parts+"/"+PART_LIMIT;
+        String model=nearest.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"unknown");
+        org.bukkit.util.BoundingBox box=modelBounds(nearest);
+        Render render=rendered.get(nearest.getUniqueId());
+        long visibleParts=render==null?0:render.displays.stream().filter(Entity::isValid).count();
+        Entity target=nearest.getTarget();
+        return "커스텀 몬스터="+model+" / 거리="+String.format(Locale.ROOT,"%.1f",Math.sqrt(best))
+            +" / 판정폭×높이="+String.format(Locale.ROOT,"%.1f×%.1f",box.getWidthX(),box.getHeight())
+            +" / 표시파트="+visibleParts+"/"+(render==null?0:render.displays.size())
+            +" / 서버타겟="+(target==null?"없음":target.getName());
+    }
     void spawnTest(Player player,String id){
         if(p.town()!=null&&p.town().isReadyTown(player.getWorld())){player.sendMessage("§c마을은 안전지대입니다. /rpg region woods 에서 테스트하세요.");return;}
         Location at=player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(4));

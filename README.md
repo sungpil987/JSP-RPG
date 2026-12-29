@@ -1,4 +1,4 @@
-# JSP-RPG v0.18.0 — DUNGEON WAVE HUD
+# JSP-RPG v0.19.0 — COMBAT DIAGNOSTICS
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -8,7 +8,10 @@
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
 
-## v0.18.0 DUNGEON WAVE HUD
+## v0.19.0 COMBAT DIAGNOSTICS
+- `/rpg diagnose`에 12블록 안 가장 가까운 커스텀 몬스터의 모델 ID, 거리, 서버 공격 판정 폭/높이, 표시 파트 유효 수, AI 타겟을 추가.
+- 리소스팩 외형이 안 보이거나 공격/타겟이 어긋날 때 화면 렌더링과 서버 판정을 구분할 근거를 제공. CI는 컴파일 및 Paper 기동까지 검사하며 실제 클라이언트 비교는 필요.
+
 - 침묵의 지하성에서 웨이브 적을 처치하면 남은 적 수를 액션바에 표시. 웨이브가 끝나면 기존 다음 구역 진입 연출을 유지.
 - Paper 1.20.1 스모크에서 던전 웨이브 진행 회귀 검사를 추가. 실제 전투 중 표시와 액션바 갱신은 플레이어 클라이언트에서 확인 필요.
 
