@@ -104,8 +104,11 @@ final class Creatures implements Listener {
         if(a.getWorld().rayTraceEntities(eye,direction,3.2,0.0,entity->entity instanceof LivingEntity&&entity!=a)!=null)return;
         if(a.getWorld().rayTraceBlocks(eye,direction,3.2,FluidCollisionMode.NEVER,true)!=null)return;
         Monster nearest=null;double best=3.3;
-        for(Render render:rendered.values()){
-            Monster m=render.mob;if(!m.isValid()||m.isDead()||!m.getWorld().equals(a.getWorld())||!a.hasLineOfSight(m))continue;
+        // Hit detection must not depend on the client having loaded the resource pack.
+        // Rendering is optional; the authoritative combat target is the tagged server mob.
+        for(Entity entity:a.getWorld().getNearbyEntities(eye,3.3,3.3,3.3,e->e instanceof Monster)){
+            if(!(entity instanceof Monster m)||!m.getPersistentDataContainer().has(key,PersistentDataType.STRING))continue;
+            if(!m.isValid()||m.isDead()||!a.hasLineOfSight(m))continue;
             String kind=m.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
             double half=kind.equals("treant")?1.3:kind.equals("crab")?1.0:.7;
             double height=kind.equals("treant")?4:kind.equals("hornbeast")?2.6:kind.equals("crab")?1.6:2.5;
