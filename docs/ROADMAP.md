@@ -22,7 +22,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.9.5 Combat stability | CI passed | Tagged custom monsters now select a nearby survival/adventure player and apply server-side melee damage when the player overlaps the model-sized attack volume. Bosses keep their telegraphed attacks. Paper boot, town import, and pack checks passed; live client damage and animation remain unverified. |
 | 0.9.6 Weapon variety | CI passed | Six rank models per class are now distinct, with 48 checked bindings, validation of bow pull-state model references, and additional pinned community assets. Paper boot and pack checks passed; in-game item rendering and alignment remain unverified. |
 | 0.9.7 Target HUD | CI passed | Optional aim-target display reports a vanilla or tagged custom monster's name and current/max HP in the action bar. Paper startup/town-import smoke checks passed; aim selection remains unverified in a live client. |
-| 0.9.8 Target health bar | Implemented; CI pending | Adds a dedicated segmented target boss bar with live current/max HP and cleanup when targeting ends, HUD is disabled, or the player quits. Client visibility and readability remain unverified. |
+| 0.9.8 Target health bar | CI passed | Adds a dedicated segmented target boss bar with live current/max HP and cleanup when targeting ends, HUD is disabled, or the player quits. Compile, resource checks, Paper startup, and town import passed; client visibility and readability remain unverified. |
 
 ## Estimated completion by area
 
