@@ -22,16 +22,6 @@ if ($existing.Count -eq 0) {
     if ((Get-FileHash -LiteralPath $candidate -Algorithm MD5).Hash.ToLower() -ne $expected) { throw 'Checksum mismatch. Download official 5.6.2 from the linked page.' }
     Copy-Item -LiteralPath $candidate -Destination $jar
 } else { $jar = $existing[0].FullName }
-foreach ($folder in @('Mobs','Skills')) {
-    $source = Join-Path $PSScriptRoot "optional-mythic/$folder"
-    $dest = Join-Path $plugins "MythicMobs/$folder"
-    New-Item -ItemType Directory -Force $dest | Out-Null
-    if (!(Test-Path $source)) { throw "Missing content folder: $source. Extract the complete server package." }
-    Get-ChildItem $source -Filter '*.yml' -File | ForEach-Object {
-        $out = Join-Path $dest $_.Name
-        if (!(Test-Path $out)) { Copy-Item $_.FullName $out }
-        else { Write-Host "Preserving existing $out" }
-    }
-}
 Write-Host "Installed: $jar"
-Write-Host 'Restart with start.bat. In console type: plugins, then mm version, then mm mobs list.'
+Write-Host 'Start server once without copying any custom YAML. Confirm MythicMobs is enabled using plugins.'
+Write-Host 'Stop the server, then run apply-mythic-content.bat to install JSP content.'

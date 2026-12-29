@@ -22,11 +22,13 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 - 서버 콘솔에서 op <닉네임>으로 관리 권한 지정 가능.
 - 현재 활은 스킬용 무기이며 기본 활 당기기는 우클릭 스킬에 의해 대체됩니다.
 
-## 선택: MythicMobs 무료판 (브라우저 설치)
-서버 종료 후 [공식 무료 5.6.2](https://www.curseforge.com/minecraft/bukkit-plugins/mythicmobs/files/5271321)를 브라우저에서 다운로드. CurseForge의 웹 인증 때문에 PowerShell에서 사이트를 직접 다운로드하지 않습니다.
-install-mythic.bat 실행 시 Downloads 폴더의 MythicMobs-5.6.2.jar를 확인하거나 파일 경로를 입력받습니다. 공식 MD5를 확인하고 서버 플러그인과 샘플 YAML을 설치하며 기존 설정은 보존합니다.
-또는 JAR를 server/plugins에 직접 복사한 후 install-mythic.bat 실행. 서버 재시작 후 콘솔에서 plugins, mm version, mm mobs list. 게임에서 OP 권한으로 /mm mobs spawn JSPBandit 1 또는 /mm mobs spawn JSPGuardian 1.
-실제 로딩 및 YAML은 별도 검증 필요.
+## 선택: MythicMobs 무료판 (초기화 수정)
+1. 서버 종료 후 install-mythic.bat 실행. 공식 JAR만 설치합니다.
+2. 기존 초기화 실패 시 server/plugins/MythicMobs 폴더를 서버 폴더 바깥에 백업 이동 (JAR는 유지).
+3. start.bat 실행. 콘솔 plugins 에서 MythicMobs 활성화 확인.
+4. stop 후 apply-mythic-content.bat 실행. 기본 폴더가 생성된 뒤에만 JSP 콘텐츠 복사.
+5. start.bat, /mm mobs list, /mm mobs spawn JSPGuardian 1.
+실제 로딩과 YAML 테스트 필요. 기존 캐릭터와 월드 보존.
 
 ## 개발 상태
 v0.1 접속 성공. v0.2는 실제 플레이 검증 전. 외형은 기본 마크 모델이며 커스텀 리소스팩/3D 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
