@@ -163,7 +163,7 @@ for job,(models,base) in enumerate(sets):
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
         validate_model(ref)
 print('Verified all 48 class/rank model bindings and non-vanilla texture references')
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Quality Patch 0.9.1'}})
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Combat Quality 0.9.2'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):
