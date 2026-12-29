@@ -47,14 +47,19 @@ def main():
         "startBossPattern(player,slot,hard)",
         "warning-=5",
         "stopBossPattern(player.getUniqueId())",
-        "String diagnostic(Player player)",
-        "커스텀 몬스터=12블록 안에 없음",
-        "creatures.diagnostic(p)",
         'killer.sendActionBar("§c⚔ 웨이브 "+(run.wave()+1)+" · 남은 적 "+remaining)',
     ]
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    creature_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Creatures.java").read_text(encoding="utf-8")
+    creature_contract = ["String diagnostic(Player player)", "커스텀 몬스터=12블록 안에 없음", "판정폭×높이=", "표시파트="]
+    missing_creature = [marker for marker in creature_contract if marker not in creature_source]
+    if missing_creature:
+        raise SystemExit("Creature diagnostics regression guard failed: " + ", ".join(missing_creature))
+    plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
+    if "creatures.diagnostic(p)" not in plugin_source:
+        raise SystemExit("Combat diagnostics command regression guard failed")
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
