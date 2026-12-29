@@ -1,4 +1,4 @@
-# JSP-RPG v0.20.0 — DUNGEON PROGRESS HUD
+# JSP-RPG v0.21.0 — DUNGEON BOSS HUD
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,11 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.21.0 DUNGEON BOSS HUD
+- 침묵의 지하성 최종 보스 전투 중 전용 보스바에 현재 체력/최대 체력과 페이즈를 표시. 체력 절반에서 1→2페이즈로 바뀌며 색도 전환.
+- 던전 종료, 사망, 이탈, 서버 종료 시 보스바를 정리. 기존 보스 패턴과 기록 흐름은 유지.
+- Paper 자동 검사는 CI에서 수행 예정. 실제 HUD 가독성과 페이즈 전환 시점은 클라이언트 확인 필요.
 
 ## v0.20.0 DUNGEON PROGRESS HUD
 - 던전 적 처치 후 액션바에 현재 구역(1/4), 남은 적 수, 전체 도전 경과 시간을 함께 표시.
