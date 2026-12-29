@@ -31,6 +31,16 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private final Map<UUID,State> states=new HashMap<>();
     private NamespacedKey mobKey, weaponKey;
     private boolean dirty;
+    private Equipment gear;
+    private final Set<UUID> rewarded=new HashSet<>();
+    int playerLevel(Player p){return level(p);}
+    String playerJob(Player p){return job(p).name();}
+    Material jobWeapon(Player p){return job(p).weapon;}
+    String jobLabel(Player p){return job(p).name;}
+    String primary(Player p){return job(p).primary;}
+    String secondary(Player p){return job(p).secondary;}
+    void changed(){dirty=true;}
+    String playerPath(Player p){return path(p);}
     private String path(Player p) {return "players."+p.getUniqueId();}
     private Job job(Player p) {
         try {return Job.valueOf(getConfig().getString(path(p)+".class","warrior").toUpperCase(Locale.ROOT));}
@@ -43,6 +53,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @Override public void onEnable(){
         mobKey=new NamespacedKey(this,"test_mob");weaponKey=new NamespacedKey(this,"combat_weapon");
         getServer().getPluginManager().registerEvents(this,this);
+        gear=new Equipment(this,weaponKey);
+        getServer().getPluginManager().registerEvents(gear,this);
+        hookMythic();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+3);
@@ -56,15 +69,43 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @Override public void onDisable(){flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
+    @SuppressWarnings("unchecked")
+    private void hookMythic(){
+        var plugin=getServer().getPluginManager().getPlugin("MythicMobs");
+        if(plugin==null||!plugin.isEnabled())return;
+        try{
+            Class<? extends Event> event=Class.forName("io.lumine.mythic.bukkit.events.MythicMobDeathEvent",true,plugin.getClass().getClassLoader()).asSubclass(Event.class);
+            var killer=event.getMethod("getKiller");
+            var entity=event.getMethod("getEntity");
+            var mobType=event.getMethod("getMobType");
+            var name=mobType.getReturnType().getMethod("getInternalName");
+            getServer().getPluginManager().registerEvent(event,this,EventPriority.MONITOR,(listener,e)->{
+                try{
+                    if(!(killer.invoke(e) instanceof Player p)||!(entity.invoke(e) instanceof LivingEntity mob))return;
+                    String id=String.valueOf(name.invoke(mobType.invoke(e)));
+                    int tier=switch(id){case "JSPGuardian"->3;case "JSPBandit"->2;default->1;};
+                    reward(p,mob.getUniqueId(),tier);
+                }catch(ReflectiveOperationException ex){getLogger().warning("Mythic reward hook: "+ex.getMessage());}
+            },this);
+            getLogger().info("MythicMobs loot integration enabled.");
+        }catch(ReflectiveOperationException|LinkageError ex){getLogger().warning("MythicMobs hook unavailable; regular mob rewards remain active: "+ex);}
+    }
     @EventHandler public void onDeath(EntityDeathEvent e){
         Player p=e.getEntity().getKiller(); if(p==null||!(e.getEntity() instanceof Monster))return;
-        int old=level(p);
+        UUID id=e.getEntity().getUniqueId();
         Byte type=e.getEntity().getPersistentDataContainer().get(mobKey,PersistentDataType.BYTE);
-        int reward=type==null?15:type==3?200:type==2?80:50;
+        int tier=type==null?0:type==3?3:type==2?2:1;
+        getServer().getScheduler().runTask(this,()->reward(p,id,tier));
+    }
+    private void reward(Player p,UUID id,int tier){
+        if(!rewarded.add(id))return;
+        getServer().getScheduler().runTaskLater(this,()->rewarded.remove(id),100L);
+        int old=level(p);
+        int reward=switch(tier){case 3->200;case 2->80;case 1->50;default->15;};
         getConfig().set(path(p)+".xp",Math.min(Integer.MAX_VALUE-100L,(long)xp(p)+reward));dirty=true;
         p.sendMessage("§a+"+reward+" RPG 경험치");
         if(level(p)>old){p.sendTitle("§6LEVEL UP","§f레벨 "+level(p),5,40,10);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,1,1);}
-        if(type!=null){e.getDrops().add(new ItemStack(type==3?Material.DIAMOND:Material.GOLD_NUGGET,type==3?2:3));}
+        gear.reward(p,tier);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void onEvade(EntityDamageByEntityEvent e){
@@ -110,6 +151,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             p.sendMessage("§e/rpg class warrior|mage|archer|assassin §7직업 선택 및 무기 지급");
             p.sendMessage("§e/rpg skill [1|2] §7스킬 | /rpg dodge §7회피");
             p.sendMessage("§7전용 무기: 우클릭 / Shift+우클릭 / F. 테스트 몹: /rpg mob [soldier|elite|boss]");
+            p.sendMessage("§e/rpg gear §7장비 공방 | /rpg stats §7장비 능력치");
             return true;
         }
         switch(args[0].toLowerCase(Locale.ROOT)){
@@ -121,6 +163,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 State s=state(p);s.mana=Math.min(s.mana,j.max);giveWeapon(p);
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
+            case "gear" -> gear.open(p);
+            case "stats" -> gear.stats(p);
+            case "loot" -> {if(admin(p))gear.testLoot(p);}
             case "skill" -> cast(p,args.length>1&&args[1].equals("2")?1:0);
             case "dodge" -> cast(p,2);
             case "kit" -> {if(admin(p))giveWeapon(p);}
@@ -153,6 +198,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     private void cast(Player p,int i){
         if(p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
+        if(i!=2&&!gear.usable(p,p.getInventory().getItemInMainHand())){p.sendMessage("§c장비의 직업 또는 레벨 조건을 충족하지 못했습니다.");return;}
         State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=i==0?15:i==1?30:12;
         if(now<s.ready[i]){p.sendMessage("§c재사용 대기 "+((s.ready[i]-now+999)/1000)+"초");return;}
         if(s.mana<cost){p.sendMessage("§c마나 부족");return;}

@@ -1,12 +1,19 @@
-# JSP-RPG v0.2.0 — COMBAT
+# JSP-RPG v0.3.0 — EQUIPMENT
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
 ## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
-2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.2 성공 빌드의 jsp-rpg-server 다운로드.
+2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 v0.3 성공 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.3 장비
+- 기존 MythicMobs가 작동하면 재설치하지 마세요. 기존 server 폴더 유지.
+- /rpg gear : 손에 든 장비 강화(+10), 재련, 분해(Shift 클릭).
+- /rpg stats : 장비 스탯과 재화. /rpg loot : OP 테스트 장비 및 재화.
+- 일반 몹/자체 몹/MythicMobs 처치 보상, 6개 희귀도, 무기/4개 방어구 슬롯, 레벨/직업 조건. 장비 스탯은 전투에 반영.
+- MythicMobs 연동은 선택 기능; 실기 검증 필요.
 
 ## 신규 서버
 Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 압축 해제 후 start.bat. EULA(https://aka.ms/MinecraftEULA)를 읽고 동의할 경우 server/eula.txt에 eula=true 지정 후 재실행.
@@ -29,4 +36,4 @@ Java 17 설치(https://adoptium.net/temurin/releases/?version=17), 아티팩트 
 5.6.2 초기화 오류에 대한 대체 버전 시도이며 실제 서버 구동 검증은 아직 하지 않았습니다.
 
 ## 개발 상태
-v0.1 접속 성공. v0.2는 실제 플레이 검증 전. 외형은 기본 마크 모델이며 커스텀 리소스팩/3D 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
+v0.1 접속 성공. v0.2 MythicMobs 소환 성공 (사용자 확인), v0.3은 실제 플레이 검증 전. 외형은 기본 마크 모델이며 커스텀 리소스팩/3D 모델은 후속 작업. 무료 에셋 및 플러그인만 허용.
