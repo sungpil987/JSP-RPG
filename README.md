@@ -1,4 +1,4 @@
-# JSP-RPG v0.19.0 — COMBAT DIAGNOSTICS
+# JSP-RPG v0.20.0 — DUNGEON PROGRESS HUD
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
 
@@ -7,6 +7,10 @@
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
 4. start.bat 실행. 자동으로 새 JAR만 server/plugins에 복사. localhost 접속.
+
+## v0.20.0 DUNGEON PROGRESS HUD
+- 던전 적 처치 후 액션바에 현재 구역(1/4), 남은 적 수, 전체 도전 경과 시간을 함께 표시.
+- 다음 구역 전환, 완료 기록과 기존 저장 데이터 흐름은 그대로 사용. 실제 클라이언트 가독성과 시점별 갱신은 추가 확인 필요.
 
 ## v0.19.0 COMBAT DIAGNOSTICS
 - `/rpg diagnose`에 12블록 안 가장 가까운 커스텀 몬스터의 모델 ID, 거리, 서버 공격 판정 폭/높이, 표시 파트 유효 수, AI 타겟을 추가.

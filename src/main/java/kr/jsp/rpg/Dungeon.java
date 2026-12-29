@@ -164,7 +164,7 @@ final class Dungeon implements Listener {
             long remaining=world.getNearbyEntities(room(run.slot(),run.wave()),12,8,12).stream()
                 .filter(entity->entity instanceof Monster monster&&monster.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))
                 .count();
-            killer.sendActionBar("§c⚔ 웨이브 "+(run.wave()+1)+" · 남은 적 "+remaining);
+            killer.sendActionBar("§c⚔ 구역 "+(run.wave()+1)+"/4 · 남은 적 "+remaining+" · "+formatRecord(System.currentTimeMillis()-run.startedAt()));
             return;
         }
         if(run.wave()<3){Bukkit.getScheduler().runTaskLater(plugin,()->{if(killer.isOnline()&&runs.containsKey(killer.getUniqueId()))startWave(killer,run.slot(),run.wave()+1,run.hard(),run.startedAt());},25L);return;}
