@@ -1,0 +1,97 @@
+"""Boot Paper 1.20.1 with the packaged plugin, town map, and WorldEdit."""
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MAPS = ROOT / "dist" / "community-maps"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.9.1.jar"
+MAP = MAPS / "haven.schem"
+WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
+UA = {"User-Agent": "JSP-RPG-CI/0.9.2 (https://github.com/sungpil987/JSP-RPG)"}
+
+
+def get(url):
+    request = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def paper_jar(destination):
+    builds = json.loads(get("https://fill.papermc.io/v3/projects/paper/versions/1.20.1/builds"))
+    stable = [build for build in builds if build.get("channel") == "STABLE"]
+    build = max(stable or builds, key=lambda item: item["id"])
+    url = build["downloads"]["server:default"]["url"]
+    destination.write_bytes(get(url))
+
+
+def main():
+    if not PLUGIN.is_file():
+        raise SystemExit(f"Missing built plugin: {PLUGIN}")
+    if not MAP.is_file() or not WORLDEDIT.is_file():
+        raise SystemExit("The town smoke check requires the verified schematic and WorldEdit from dist/community-maps")
+
+    with tempfile.TemporaryDirectory(prefix="jsp-paper-smoke-") as temporary:
+        server_dir = pathlib.Path(temporary)
+        paper = server_dir / "paper.jar"
+        paper_jar(paper)
+        plugins = server_dir / "plugins"
+        maps = plugins / "JSP-RPG" / "maps"
+        maps.mkdir(parents=True)
+        shutil.copy2(PLUGIN, plugins / "JSP-RPG.jar")
+        shutil.copy2(MAP, maps / "haven.schem")
+        shutil.copy2(WORLDEDIT, plugins / WORLDEDIT.name)
+        (server_dir / "eula.txt").write_text("eula=true\n", encoding="ascii")
+        (server_dir / "server.properties").write_text(
+            "server-ip=127.0.0.1\nserver-port=25575\nonline-mode=false\n"
+            "difficulty=normal\nview-distance=4\nsimulation-distance=3\n",
+            encoding="ascii",
+        )
+        log_path = server_dir / "paper-smoke.log"
+        with log_path.open("w", encoding="utf-8") as log:
+            process = subprocess.Popen(
+                ["java", "-Xms512M", "-Xmx2G", "-jar", str(paper), "--nogui"],
+                cwd=server_dir,
+                stdin=subprocess.PIPE,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            deadline = time.monotonic() + 240
+            text = ""
+            while time.monotonic() < deadline:
+                time.sleep(2)
+                log.flush()
+                text = log_path.read_text(encoding="utf-8", errors="replace")
+                if "Done (" in text and "은빛 쉼터 가져오기 완료" in text:
+                    break
+                if process.poll() is not None:
+                    break
+            required = ["Enabling JSP-RPG", "Loaded community creature models:"]
+            missing = [marker for marker in required[:2] if marker not in text]
+            if "은빛 쉼터 가져오기 완료" not in text:
+                missing.append("successful town schematic import")
+            if process.poll() is None and process.stdin:
+                process.stdin.write("stop\n")
+                process.stdin.flush()
+                try:
+                    process.wait(timeout=45)
+                except subprocess.TimeoutExpired:
+                    process.terminate()
+                    process.wait(timeout=10)
+            text = log_path.read_text(encoding="utf-8", errors="replace")
+            if missing or process.returncode not in (0, None):
+                print(text[-16000:])
+                detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
+                raise SystemExit("Paper smoke check failed: " + detail)
+            print("Paper startup, JSP-RPG model data, WorldEdit, and town import verified.")
+
+
+if __name__ == "__main__":
+    main()
