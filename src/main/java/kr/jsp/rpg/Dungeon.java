@@ -326,7 +326,7 @@ final class Dungeon implements Listener {
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());if(run==null)return;
         for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
         long elapsed=Math.max(0,System.currentTimeMillis()-run.startedAt());String recordPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-best-"+(run.hard()?"hard":"normal");long previous=plugin.getConfig().getLong(recordPath,0);boolean record=previous<=0||elapsed<previous;if(record)plugin.getConfig().set(recordPath,elapsed);
-        int xp=run.hard()?750:500;plugin.awardExperience(player,xp);plugin.equipment().reward(player,3);
+        int xp=run.hard()?750:500;plugin.awardExperience(player,xp);plugin.equipment().reward(player,3);giveThemeTrophy(player,run.theme());
         if(run.hard()){plugin.equipment().awardGold(player,300);plugin.equipment().awardShards(player,5);}
         String path=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);
         if(run.hard()){String hardPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-hard-clears";plugin.getConfig().set(hardPath,plugin.getConfig().getInt(hardPath)+1);}plugin.changed();
@@ -335,6 +335,17 @@ final class Dungeon implements Listener {
         player.sendMessage("§a[보상] §f강화 결정 +"+shards+" · 장비 1개(희귀도 2~5)");
         player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
         leave(player,false);
+    }
+    private void giveThemeTrophy(Player player,String theme){
+        Material material=switch(theme){case "grove"->Material.MOSS_BLOCK;case "ember"->Material.MAGMA_CREAM;default->Material.AMETHYST_SHARD;};
+        String name=switch(theme){case "grove"->"§a이끼 성소의 심장";case "ember"->"§6잿불 요새의 핵";default->"§5침묵하는 석실의 파편";};
+        ItemStack trophy=new ItemStack(material);ItemMeta meta=trophy.getItemMeta();meta.setDisplayName(name);
+        meta.setLore(List.of("§7던전 테마 공략 증표","§8기념품 · 버리지 않아도 됩니다"));
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin,"dungeon_trophy"),PersistentDataType.STRING,theme);
+        trophy.setItemMeta(meta);
+        Map<Integer,ItemStack> overflow=player.getInventory().addItem(trophy);
+        overflow.values().forEach(item->player.getWorld().dropItemNaturally(player.getLocation(),item));
+        player.sendMessage("§d[테마 보상] "+name+" §f1개");
     }
     void leave(Player player,boolean failed){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());

@@ -63,6 +63,10 @@ def main():
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    dungeon_reward_contract = ["giveThemeTrophy(player,run.theme())", "dungeon_trophy", "던전 테마 공략 증표", "overflow.values().forEach"]
+    missing_reward = [marker for marker in dungeon_reward_contract if marker not in dungeon_source]
+    if missing_reward:
+        raise SystemExit("Dungeon theme reward regression: " + ", ".join(missing_reward))
     dungeon_themes = ['"grove"->"망각의 숲 성소"', '"ember"->"잿불 요새"', 'Material.MOSS_BLOCK', 'Material.CRIMSON_PLANKS', 'case "grove"->{Ravager guard=world.spawn(spawn,Ravager.class)', 'case "ember"->{Blaze guard=world.spawn(spawn,Blaze.class)', '§d던전 테마: ', 'slot==22']
     missing_themes = [marker for marker in dungeon_themes if marker not in dungeon_source]
     if missing_themes:
