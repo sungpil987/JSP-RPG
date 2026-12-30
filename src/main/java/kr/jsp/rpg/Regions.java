@@ -95,13 +95,13 @@ final class Regions implements Listener {
         });
         ItemStack item=new ItemStack(Material.FILLED_MAP);MapMeta meta=(MapMeta)item.getItemMeta();meta.setMapView(view);meta.setDisplayName("§b대륙 지도");item.setItemMeta(meta);return item;
     }
-    private Color rgb(int value){return Color.fromRGB(value);}
-    private void ellipse(MapCanvas canvas,int cx,int cy,int rx,int ry,Color color){
+    private java.awt.Color rgb(int value){return new java.awt.Color(value);}
+    private void ellipse(MapCanvas canvas,int cx,int cy,int rx,int ry,java.awt.Color color){
         for(int y=Math.max(0,cy-ry);y<=Math.min(127,cy+ry);y++)for(int x=Math.max(0,cx-rx);x<=Math.min(127,cx+rx);x++){
             double dx=(x-cx)/(double)rx,dy=(y-cy)/(double)ry;if(dx*dx+dy*dy<=1)canvas.setPixelColor(x,y,color);
         }
     }
-    private void polygon(MapCanvas canvas,int[][] points,Color color){
+    private void polygon(MapCanvas canvas,int[][] points,java.awt.Color color){
         int minX=127,maxX=0,minY=127,maxY=0;
         for(int[] point:points){minX=Math.min(minX,point[0]);maxX=Math.max(maxX,point[0]);minY=Math.min(minY,point[1]);maxY=Math.max(maxY,point[1]);}
         for(int y=minY;y<=maxY;y++)for(int x=minX;x<=maxX;x++){
@@ -113,7 +113,7 @@ final class Regions implements Listener {
             if(inside)canvas.setPixelColor(x,y,color);
         }
     }
-    private void path(MapCanvas c,int x0,int y0,int x1,int y1,Color color){
+    private void path(MapCanvas c,int x0,int y0,int x1,int y1,java.awt.Color color){
         int dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
         while(true){ellipse(c,x0,y0,1,1,color);if(x0==x1&&y0==y1)break;int twice=2*err;if(twice>=dy){err+=dy;x0+=sx;}if(twice<=dx){err+=dx;y0+=sy;}}
     }
@@ -121,7 +121,7 @@ final class Regions implements Listener {
         AtlasRenderer(){super(true);}
         @Override public void render(MapView view,MapCanvas canvas,Player player){
             if(!paintedAtlas.add(player.getUniqueId()))return;
-            Color sea=rgb(0x2561ad),deep=rgb(0x174586),land=rgb(0x62834d),forest=rgb(0x285f3e),snow=rgb(0xd9e5e8),sand=rgb(0xd5bd79),lava=rgb(0x774d42),road=rgb(0xd6b75e);
+            java.awt.Color sea=rgb(0x2561ad),deep=rgb(0x174586),land=rgb(0x62834d),forest=rgb(0x285f3e),snow=rgb(0xd9e5e8),sand=rgb(0xd5bd79),lava=rgb(0x774d42),road=rgb(0xd6b75e);
             for(int y=0;y<128;y++)for(int x=0;x<128;x++)canvas.setPixelColor(x,y,sea);
             int[][] mainland={{15,43},{24,24},{41,18},{55,24},{67,14},{81,20},{94,14},{107,28},{112,45},{105,56},{113,72},{102,91},{91,104},{75,111},{63,101},{48,112},{37,99},{27,90},{19,74},{12,59}};
             polygon(canvas,mainland,land);
