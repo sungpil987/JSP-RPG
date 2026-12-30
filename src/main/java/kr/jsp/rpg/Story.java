@@ -82,6 +82,15 @@ final class Story implements Listener {
             else if(tracked(a).equals(q.id))a.sendMessage("§e[퀘스트] "+goal(a,q));
         }
     }
+    String dungeonQuestSummary(Player a,String theme){
+        String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
+        Quest q=find(id);if(q==null)return "의뢰 없음";
+        return switch(state(a,q)){
+            case "active"->"진행 중 "+count(a,q)+"/"+needed(a,q);
+            case "claimed"->"오늘 완료";
+            default->"수락 가능";
+        };
+    }
     void dungeonClear(Player a,String theme){
         if(!playing(a))return;
         String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
