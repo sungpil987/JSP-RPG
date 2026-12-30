@@ -97,6 +97,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.62.0 세 테마 주간 던전 도전 | CI 통과 | [Actions run 52722282128](https://github.com/sungpil987/JSP-RPG/actions/runs/52722282128)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 방 생성/검사·마을/팩/48개 무기/백업 smoke 통과. 퀘스트 일지에 주간 탭과 ‘삼중 봉인의 정복’ 의뢰 추가. 한국 시간 ISO 주차 키로 저장하고, 침묵 석실·이끼 성소·잿불 요새를 각각 한 번씩 클리어해야 진행도 3/3 및 보상 수령 가능. 일일 의뢰 데이터와 상태는 변경하지 않음. 실제 주간 경계 초기화 및 세 테마 실플레이는 미검증. |
 | 0.63.0 던전 증표 길드 교환 | CI 통과 | [Actions run 52725746360](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360)에서 Java 17 Paper 플러그인과 Fabric 클라이언트 빌드, Paper 1.20.1 기동 및 던전 테마 생성/검사·마을 임포트·리소스팩·48개 무기·백업 smoke와 증표 교환 회귀 가드를 통과. 던전 메뉴에서 교환 GUI를 열어 현재 테마 증표 1개를 강화 결정 4개로, 세 테마 증표 각 1개를 강화 결정 18개로 교환할 수 있음. 교환 전 수량을 전부 검사하고, 부족하면 어떤 증표도 소모하지 않음. 기존 증표 PDC ID와 플레이어 저장 형식은 그대로 사용. 실제 메뉴 클릭, 아이템 차감/결정 지급, 재접속 후 보유 상태는 플레이 검증 대기. 서버 패키지: [artifact 18230666273](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18230666273), Fabric: [artifact 18229543351](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18229543351).
 | 0.64.0 장신구 장착·전투 능력 연동 | CI 통과 | [Actions run 52729349712](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712)에서 Paper 플러그인/Fabric 클라이언트 빌드, Paper 1.20.1 기동·던전·마을·팩·48개 무기·백업 smoke, 기존 Java 17 테스트 8개를 통과. 전리품 생성에 반지·목걸이·망토를 추가하고 각 부위별 공격/방어/치명타 옵션을 부여. Fabric SYNC7로 3칸을 표시하며 가방에서 장착, 기존 장신구와 교체, 빈 가방 슬롯을 확인한 해제를 지원. 서버 config 아래 아이템스택으로 저장하고 기존 장비·플레이어 진행도·SYNC1~SYNC6 파서는 유지. 실제 장신구 드롭 확률, 장착/교체/해제, 옵션 피해 반영과 재접속 저장은 클라이언트 플레이 확인 대기. 서버: [artifact 18231048915](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18231048915), Fabric: [artifact 18232346739](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18232346739).
+| 0.84.0 개척지 의뢰 일지·보급 | CI 통과 · 실플레이 대기 | Fabric 일지에 처치·보상 상태, 거점 안내, 세 지역 보급 상점과 재고 공간·골드 확인. [Actions 52826722383](https://github.com/sungpil987/JSP-RPG/actions/runs/52826722383) 단위 테스트 16개, 의뢰 패킷 검증, Paper 기동 및 거점 재인식, Fabric 텍스처 42개와 출처 확인. 실화면·아이템 지급·멀티플레이 미검증. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52826722383/artifacts/18270669321) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52826722383/artifacts/18273240007) |
 | 0.83.0 개척지 사냥 의뢰 | CI 통과 · 실플레이 대기 | 거점 3곳의 일일 의뢰, 지역별 처치 기록, 골드·경험치·강화 결정 보상. [Actions 52825684696](https://github.com/sungpil987/JSP-RPG/actions/runs/52825684696) 서버·Fabric 빌드, 단위 테스트 16개, Paper 기동 및 거점 재인식, 텍스처 41개 확인. 인게임 수락·보상·재접속 검증 필요. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52825684696/artifacts/18271588819) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52825684696/artifacts/18270364893) |
 | 0.82.0 개척지 휴식 거점 | CI 통과 · 실플레이 대기 | 눈솔 산장·청금석 정원·흑철 보루, 미니맵 추적과 회복 기능. 첫 시험에서 설원 설치 누락 후 초기 생성 시 상부 공간 확보. [Actions 52824802968](https://github.com/sungpil987/JSP-RPG/actions/runs/52824802968) Paper에서 3곳 1,936블록 생성·입구 검사 및 재인식, 안내 패킷·단위 테스트 15개·Fabric 텍스처 41개 확인. 기존 세이브 업그레이드와 실제 회복 미검증. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52824802968/artifacts/18270169679) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52824802968/artifacts/18271431763) |
 | 0.81.0 유적 길찾기 | CI 통과 · 실플레이 대기 | 기존 9개 유적 직접 지정·미발견 자동 안내, 미니맵 방향·거리·기록 표시. [Actions 52823155369](https://github.com/sungpil987/JSP-RPG/actions/runs/52823155369) 단위 테스트 15개, 안내 방향·도착·원격 월드·발견 및 오류 패킷 검사, Paper 기동·마을·유적 재인덱싱, Fabric 텍스처 41개 및 출처 확인. 실화면과 이동 후 위치 동기화 미검증. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52823155369/artifacts/18271870220) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52823155369/artifacts/18270142511) |
@@ -125,16 +126,20 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
 | Combat and classes | 27% |
-| Equipment and economy | 32% |
-| Art, HUD, and client experience | 32% |
+| Equipment and economy | 33% |
+| Art, HUD, and client experience | 33% |
 | World, town, and travel | 29% |
-| Story and quests | 16% |
+| Story and quests | 17% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 17% |
-| **Overall** | **About 46.5%** |
+| **Overall** | **About 47.5%** |
 
-The 0.83 implementation estimate rises from 46% to 46.5% for three repeatable regional contracts and their persistent progress and rewards. Live gameplay remains a separate verification milestone. Area estimates are independent judgments.
+The 0.84 estimate moves from 46.5% to 47.5% for the integrated contract journal, lodge tracking and three supply counters. This measures implementation. Player interaction and economy balance still need live play. Area estimates are independent judgments.
 
 ## Next work
+
+**0.84 exploration loop acceptance** — Open J → 퀘스트 to inspect the three frontier contracts. Check progression after a kill and each claim. Click 거점 안내 on an unlocked card, then follow the minimap. At the lodge, right-click the chiseled stone below the emerald to buy region-specific food, torches or arrows. The emerald retains its rest and contract actions. Check a full bag, exact gold, repeated and shift clicks, range, combat lockout, two players and reconnect. Check text fit at different GUI scales. The shops use existing lodge blocks. No NPC assets are required.
+
+The journal uses Lorc's [Scroll Unfurled](https://game-icons.net/1x1/lorc/scroll-unfurled.html) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The existing pinned Game-icons.net build recolors the SVG and packages the PNG and attribution.
 
 **0.83 regional contract acceptance** — Enter an unlocked frontier region in Survival or Adventure using the existing map and lodge guide. Hold Shift and right-click the lodge's emerald block to accept a contract, check its progress or claim its reward. The interaction uses the existing ten-second post-combat wait. Regular right-click still restores HP and mana. Only regional monsters tagged by the frontier spawner and defeated within their own region count. Check each route with two players, verify kill credit on rejoin, and check the reward at a full bag. A contract remains active across midnight until claimed. Each region is available again after midnight Korea time following its claim.
 
