@@ -73,25 +73,46 @@ final class Dungeon implements Listener {
     private void clearPersistedReturn(Player player){plugin.getConfig().set(returnPath(player),null);plugin.saveNow();}
     private Location room(int slot,int room){return new Location(world,slot*128+room*ROOM_GAP,80,0);}
     private void build(int slot){
-        // Five connected 13x13 stone chambers; safe because each player owns a separated coordinate strip.
+        // Five connected, themed chambers. Each player's route remains inside its existing isolated slot.
         Material[] floors={Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.POLISHED_BLACKSTONE_BRICKS};
+        Material[] walls={Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.BLACKSTONE};
+        Material[] trims={Material.POLISHED_DEEPSLATE,Material.MOSSY_COBBLESTONE,Material.CHISELED_DEEPSLATE,Material.POLISHED_BLACKSTONE_BRICKS,Material.GILDED_BLACKSTONE};
         Material[] accents={Material.SOUL_LANTERN,Material.GLOW_LICHEN,Material.CHAIN,Material.SOUL_LANTERN,Material.CRYING_OBSIDIAN};
         for(int r=0;r<5;r++){
             Location c=room(slot,r);int cx=c.getBlockX(),cz=c.getBlockZ();
             for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
-                world.getBlockAt(cx+x,79,cz+z).setType(floors[r],false);
+                int edge=Math.max(Math.abs(x),Math.abs(z));
+                Material tile=edge==5?trims[r]:floors[r];
+                int radius=x*x+z*z;
+                if(r==3&&radius>=12&&radius<=20)tile=Material.POLISHED_BLACKSTONE_BRICKS;
+                if(r==4&&edge==5)tile=Material.GILDED_BLACKSTONE;
+                world.getBlockAt(cx+x,79,cz+z).setType(tile,false);
                 for(int y=80;y<=84;y++){
                     boolean wall=Math.abs(x)==6||Math.abs(z)==6;
-                    if(wall&&!(Math.abs(x)==6&&z==0&&(r<4)))world.getBlockAt(cx+x,y,cz+z).setType(r==4?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,false);
+                    boolean doorway=r<4&&Math.abs(x)==6&&Math.abs(z)<=2&&y<=82;
+                    if(wall&&!doorway)world.getBlockAt(cx+x,y,cz+z).setType(walls[r],false);
                     else if(y==84)world.getBlockAt(cx+x,y,cz+z).setType(Material.DEEPSLATE_TILE_SLAB,false);
                     else world.getBlockAt(cx+x,y,cz+z).setType(Material.AIR,false);
                 }
             }
-            for(int x:new int[]{-5,5})for(int z:new int[]{-5,5})world.getBlockAt(cx+x,82,cz+z).setType(accents[r],false);
-            world.getBlockAt(cx,80,cz-4).setType(Material.CRYING_OBSIDIAN,false);
-            if(r<4)for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)for(int z=-2;z<=2;z++){
-                world.getBlockAt(x,79,cz+z).setType(Material.DEEPSLATE_BRICKS,false);
-                for(int y=80;y<=83;y++)world.getBlockAt(x,y,cz+z).setType(Math.abs(z)==2?Material.DEEPSLATE_BRICKS:Material.AIR,false);
+            // Corner pilasters and low lanterns give each chamber a readable silhouette without blocking combat lanes.
+            for(int x:new int[]{-5,5})for(int z:new int[]{-5,5}){
+                for(int y=80;y<=82;y++)world.getBlockAt(cx+x,y,cz+z).setType(r==4?Material.POLISHED_BLACKSTONE_BRICKS:trims[r],false);
+                world.getBlockAt(cx+x,83,cz+z).setType(accents[r],false);
+            }
+            world.getBlockAt(cx,79,cz-4).setType(Material.CRYING_OBSIDIAN,false);
+            if(r==3)for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
+                int radius=x*x+z*z;
+                if(radius>=12&&radius<=20)world.getBlockAt(cx+x,79,cz+z).setType(Material.POLISHED_BLACKSTONE_BRICKS,false);
+            }
+            if(r<4){
+                // Five-wide passage matches its corridor, with a raised keystone over the opening.
+                for(int z=-2;z<=2;z++)world.getBlockAt(cx+6,83,cz+z).setType(z==0?Material.CHISELED_DEEPSLATE:Material.DEEPSLATE_BRICKS,false);
+                for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)for(int z=-2;z<=2;z++){
+                    world.getBlockAt(x,79,cz+z).setType(Math.abs(z)==2?trims[r]:floors[r],false);
+                    for(int y=80;y<=83;y++)world.getBlockAt(x,y,cz+z).setType(Math.abs(z)==2?walls[r]:Material.AIR,false);
+                }
+                for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)world.getBlockAt(x,79,cz).setType(Material.CHISELED_DEEPSLATE,false);
             }
         }
     }
