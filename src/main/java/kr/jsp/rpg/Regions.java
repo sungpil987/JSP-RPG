@@ -144,7 +144,8 @@ final class Regions implements Listener {
             // Rivers and overland routes visually connect the active travel regions.
             path(canvas,31,36,58,55,rgb(0x4b94c6));path(canvas,58,55,76,50,rgb(0x4b94c6));
             path(canvas,76,50,89,74,road);path(canvas,58,55,62,76,road);path(canvas,62,76,42,94,road);
-            int[] xs={62,58,76,89},ys={76,55,50,74};
+            path(canvas,62,76,30,34,road);path(canvas,42,94,35,91,road);path(canvas,76,50,97,35,road);
+            int[] xs={62,58,76,89,30,35,97},ys={76,55,50,74,34,91,35};
             for(int i=0;i<xs.length;i++){ellipse(canvas,xs[i],ys[i],4,4,rgb(0xf4d76b));ellipse(canvas,xs[i],ys[i],2,2,rgb(0x563d27));}
         }
     }
