@@ -33,6 +33,10 @@ final class Dungeon implements Listener {
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
     }
+    private static final class ExchangeMenu implements InventoryHolder {
+        Inventory inventory;
+        public Inventory getInventory(){return inventory;}
+    }
     Dungeon(RpgPlugin plugin){this.plugin=plugin;mobKey=new NamespacedKey(plugin,"dungeon_mob");bossKey=new NamespacedKey(plugin,"dungeon_boss");}
 
     void start(){
@@ -58,8 +62,60 @@ final class Dungeon implements Listener {
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§7오늘 의뢰: §e"+plugin.story().dungeonQuestSummary(player,selected),"§8진행 중인 도전에는 적용되지 않음")));
         showThemeTrophies(inv,player);
+        inv.setItem(23,icon(Material.SMITHING_TABLE,"§6봉인 증표 교환",List.of("§7테마 증표를 강화 결정으로 교환","§f증표 1개 → 강화 결정 4개","§7세 테마 완성 세트 → 강화 결정 18개")));
         inv.setItem(24,icon(Material.WRITABLE_BOOK,"§e길드 일일 던전 의뢰",List.of("§7테마별 던전 의뢰 확인/수락","§f"+themeTitle(selected)+" 의뢰로 이동")));
         player.openInventory(inv);
+    }
+    private void openExchange(Player player){
+        ExchangeMenu holder=new ExchangeMenu();
+        Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §6봉인 증표 교환");
+        holder.inventory=inv;
+        ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE," ",List.of());
+        for(int i=0;i<27;i++)inv.setItem(i,pane);
+        String selected=theme(player);
+        inv.setItem(4,icon(Material.ENCHANTED_BOOK,"§6봉인 증표 교환소",List.of("§7던전 완주로 얻은 증표를 사용합니다.","§c교환을 누르면 증표가 소모됩니다.")));
+        inv.setItem(11,icon(Material.AMETHYST_SHARD,"§d테마 증표 1개 교환",List.of("§7현재 테마: §f"+themeTitle(selected),"§7보유: §f"+trophyCount(player,selected),"§7비용: 해당 테마 증표 1개","§a보상: 강화 결정 4개")));
+        inv.setItem(15,icon(Material.NETHER_STAR,"§6세 테마 완성 세트 교환",List.of("§7침묵 석실 + 이끼 성소 + 잿불 요새","§7각 증표 1개씩 필요","§a보상: 강화 결정 18개")));
+        inv.setItem(22,icon(Material.ARROW,"§e던전 메뉴로 돌아가기",List.of("§7증표 보유 현황 확인")));
+        player.openInventory(inv);
+    }
+    private NamespacedKey trophyKey(){return new NamespacedKey(plugin,"dungeon_trophy");}
+    private int trophyCount(Player player,String theme){
+        int count=0;
+        for(ItemStack item:player.getInventory().getStorageContents()){
+            if(item==null||!item.hasItemMeta())continue;
+            if(theme.equals(item.getItemMeta().getPersistentDataContainer().get(trophyKey(),PersistentDataType.STRING)))count+=item.getAmount();
+        }
+        return count;
+    }
+    private boolean consumeTrophies(Player player,Map<String,Integer> costs){
+        for(var cost:costs.entrySet())if(trophyCount(player,cost.getKey())<cost.getValue())return false;
+        for(int slot=0;slot<36;slot++){
+            ItemStack item=player.getInventory().getItem(slot);
+            if(item==null||!item.hasItemMeta())continue;
+            String id=item.getItemMeta().getPersistentDataContainer().get(trophyKey(),PersistentDataType.STRING);
+            int remaining=costs.getOrDefault(id,0);
+            if(remaining<=0)continue;
+            int taken=Math.min(remaining,item.getAmount());
+            costs.put(id,remaining-taken);
+            if(taken==item.getAmount())player.getInventory().setItem(slot,null);
+            else item.setAmount(item.getAmount()-taken);
+        }
+        return true;
+    }
+    private void exchange(Player player,boolean fullSet){
+        Map<String,Integer> costs=new HashMap<>();
+        if(fullSet){costs.put("crypt",1);costs.put("grove",1);costs.put("ember",1);}
+        else costs.put(theme(player),1);
+        int reward=fullSet?18:4;
+        if(!consumeTrophies(player,costs)){
+            player.sendMessage(fullSet?"§c세 테마 증표가 각 1개씩 필요합니다.":"§c현재 테마 증표가 부족합니다.");
+            return;
+        }
+        plugin.equipment().awardShards(player,reward);
+        player.updateInventory();
+        player.playSound(player.getLocation(),Sound.BLOCK_SMITHING_TABLE_USE,.8f,1.1f);
+        player.sendMessage("§a[길드 교환] §f증표를 강화 결정 "+reward+"개로 교환했습니다.");
     }
     private void showThemeTrophies(Inventory inventory,Player player){
         String[] themes={"crypt","grove","ember"};
@@ -369,8 +425,18 @@ final class Dungeon implements Listener {
         if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
         if(player.isOnline()&&back!=null){player.teleport(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);if(failed)player.sendMessage("§c[던전] 도전이 종료되었습니다.");}
     }
-    @EventHandler public void click(InventoryClickEvent e){if(!(e.getView().getTopInventory().getHolder() instanceof Menu))return;e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,()->{if(slot==11){player.closeInventory();enter(player);}else if(slot==13){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중인 도전의 난이도는 변경할 수 없습니다.");return;}String key=plugin.playerPath(player)+".dungeon.hard";boolean hard=!plugin.getConfig().getBoolean(key,false);plugin.getConfig().set(key,hard);plugin.changed();player.sendMessage(hard?"§c고난도로 설정했습니다.":"§a일반 난이도로 설정했습니다.");open(player);}else if(slot==15){player.closeInventory();leave(player,true);}else if(slot==24){player.closeInventory();plugin.story().open(player,"daily");}else if(slot==22){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중에는 테마를 바꿀 수 없습니다.");return;}String next=switch(theme(player)){case "crypt"->"grove";case "grove"->"ember";default->"crypt";};plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",next);plugin.changed();open(player);}});}
-    @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);}
+    @EventHandler public void click(InventoryClickEvent e){
+        Object holder=e.getView().getTopInventory().getHolder();
+        if(holder instanceof ExchangeMenu){
+            e.setCancelled(true);
+            if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
+            int slot=e.getRawSlot();
+            Bukkit.getScheduler().runTask(plugin,()->{if(slot==11)exchange(player,false);else if(slot==15)exchange(player,true);else if(slot==22)open(player);});
+            return;
+        }
+        if(!(holder instanceof Menu))return;
+        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,()->{if(slot==11){player.closeInventory();enter(player);}else if(slot==13){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중인 도전의 난이도는 변경할 수 없습니다.");return;}String key=plugin.playerPath(player)+".dungeon.hard";boolean hard=!plugin.getConfig().getBoolean(key,false);plugin.getConfig().set(key,hard);plugin.changed();player.sendMessage(hard?"§c고난도로 설정했습니다.":"§a일반 난이도로 설정했습니다.");open(player);}else if(slot==15){player.closeInventory();leave(player,true);}else if(slot==23){openExchange(player);}else if(slot==24){player.closeInventory();plugin.story().open(player,"daily");}else if(slot==22){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중에는 테마를 바꿀 수 없습니다.");return;}String next=switch(theme(player)){case "crypt"->"grove";case "grove"->"ember";default->"crypt";};plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",next);plugin.changed();open(player);}});}
+    @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu||e.getView().getTopInventory().getHolder() instanceof ExchangeMenu)e.setCancelled(true);}
     @EventHandler public void death(PlayerDeathEvent e){Player p=e.getEntity();stopBossPattern(p.getUniqueId());clearBossBar(p.getUniqueId());Run run=runs.remove(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}}}
     @EventHandler public void respawn(org.bukkit.event.player.PlayerRespawnEvent e){Player player=e.getPlayer();Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());if(back!=null){e.setRespawnLocation(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);player.sendMessage("§c[던전] 쓰러져 도전이 종료되었습니다.");}}
     private void cleanupSlot(int slot){
