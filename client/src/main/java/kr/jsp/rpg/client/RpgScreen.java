@@ -83,15 +83,15 @@ final class RpgScreen extends Screen {
         stat(c,sx,sy+121,sw,"성장 경험치",d.xp,100,d.xp+"%",0xFFB58A3D);
         rule(c,sx,sy+166,sw);
         row(c,sx,sy+181,"보유 골드",String.format("%,d",d.gold));
-        row(c,sx,sy+205,"발견한 지역",d.discoveries+" / 4");
+        row(c,sx,sy+205,"발견한 지역",d.discoveries+" / 7");
         c.fill(sx,sy+238,sx+sw,sy+239,0xFF4B3B28);
         c.drawTextWithShadow(textRenderer,"장착 장비",sx,sy+238,GOLD);
-        String[] slots={"주무기","투구","갑옷","각반","장화"};
+        String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"};
         for(int i=0;i<slots.length;i++){
-            int col=i%3,row=i/3,cx=sx+col*(sw/3+2),cy=sy+260+row*44,cw=Math.max(54,sw/3-6);
+            int col=i%4,row=i/4,cx=sx+col*(sw/4+2),cy=sy+260+row*44,cw=Math.max(48,sw/4-6);
             c.fill(cx,cy,cx+cw,cy+38,0xFF211A14);c.fill(cx,cy,cx+cw,cy+1,0xFF6C5533);
             c.drawTextWithShadow(textRenderer,slots[i],cx+5,cy+4,0xFFC6A567);
-            String item=d.gear[i];int maxWidth=cw-10;
+            String item=equippedName(d,i);int maxWidth=cw-10;
             while(textRenderer.getWidth(item)>maxWidth&&item.length()>4)item=item.substring(0,item.length()-2)+"…";
             c.drawTextWithShadow(textRenderer,item,cx+5,cy+19,d.gear[i].equals("미장착")?MUTED:PALE);
         }
@@ -129,6 +129,7 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"진행 상태는 서버에서 갱신됩니다.",bx+14,by+bh-13,MUTED);
     }
 
+    private String equippedName(RpgData d,int slot){return slot<5?d.gear[slot]:d.accessories[slot-5];}
     private void equipment(DrawContext c,int x,int y,int w,int h){
         panel(c,x,y,w,h);
         tab(c,x+w-176,y+4,"장착",!inventoryMode,72);
@@ -138,18 +139,16 @@ final class RpgScreen extends Screen {
         int left=Math.min(300,(w-18)*2/5),rightX=x+left+18,rightW=w-left-18;
         panel(c,x,y,left,h);
         c.drawTextWithShadow(textRenderer,"현재 장착",x+16,y+14,GOLD);
-        c.drawTextWithShadow(textRenderer,"서버 실제 착용 슬롯",x+16,y+31,MUTED);
-        String[] slots={"주무기","투구","갑옷","각반","장화"};
+        c.drawTextWithShadow(textRenderer,"서버 저장 · 장신구 능력 반영",x+16,y+31,MUTED);
+        String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"};
         for(int i=0;i<slots.length;i++){
-            int ry=y+52+i*49;
-            c.fill(x+12,ry,x+left-12,ry+42,0xFF211A14);c.fill(x+12,ry,x+left-12,ry+1,0xFF6C5533);
-            c.drawTextWithShadow(textRenderer,slots[i],x+22,ry+7,0xFFC6A567);
-            String item=textRenderer.trimToWidth(d.gear[i],Math.max(44,left-108));
-            c.drawTextWithShadow(textRenderer,item,x+22,ry+22,d.gear[i].equals("미장착")?MUTED:PALE);
-            if(d.connected&&!d.gear[i].equals("미장착")){
-                c.fill(x+left-64,ry+9,x+left-14,ry+31,0xFF493923);
-                c.fill(x+left-64,ry+9,x+left-14,ry+10,GOLD);
-                c.drawCenteredTextWithShadow(textRenderer,"해제",x+left-39,ry+17,PALE);
+            int ry=y+51+i*37;String itemName=equippedName(d,i);
+            c.fill(x+12,ry,x+left-12,ry+33,0xFF211A14);c.fill(x+12,ry,x+left-12,ry+1,i<5?0xFF6C5533:0xFF8B6C9A);
+            c.drawTextWithShadow(textRenderer,slots[i],x+22,ry+4,i<5?0xFFC6A567:0xFFD0A8DA);
+            c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(itemName,Math.max(44,left-108)),x+22,ry+18,itemName.equals("미장착")?MUTED:PALE);
+            if(d.connected&&!itemName.equals("미장착")){
+                c.fill(x+left-64,ry+7,x+left-14,ry+27,0xFF493923);c.fill(x+left-64,ry+7,x+left-14,ry+8,GOLD);
+                c.drawCenteredTextWithShadow(textRenderer,"해제",x+left-39,ry+14,PALE);
             }
         }
         panel(c,rightX,y,rightW,h);
@@ -167,8 +166,7 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"미사용 포인트  "+d.skillPoints,rightX+rightW-150,y+199,0xFFE5BF66);
         String[] skills={d.primary,d.secondary,d.ultimate,"직업 숙련"};
         for(int i=0;i<skills.length;i++){
-            int ry=y+224+i*31;
-            c.fill(rightX+16,ry,rightX+rightW-16,ry+26,0xFF211A14);
+            int ry=y+224+i*31;c.fill(rightX+16,ry,rightX+rightW-16,ry+26,0xFF211A14);
             c.drawTextWithShadow(textRenderer,skills[i].isEmpty()?new String[]{"주력기","보조기","궁극기","패시브"}[i]:skills[i],rightX+26,ry+8,PALE);
             c.drawTextWithShadow(textRenderer,i<3?"랭크 "+d.skillRanks[i]+"/5":"숙련 "+d.skillRanks[3]+"/5",rightX+rightW-91,ry+8,0xFFC6A567);
         }
@@ -234,7 +232,7 @@ final class RpgScreen extends Screen {
         String name=data.inventoryGear[slot];
         if(name.isEmpty())return inventoryFilter==0&&inventorySearch.isEmpty();
         if(inventoryFilter==1&&!name.contains("무기"))return false;
-        if(inventoryFilter==2&&!(name.contains("투구")||name.contains("갑옷")||name.contains("각반")||name.contains("장화")))return false;
+        if(inventoryFilter==2&&(data.inventoryInfo[slot].slot().isEmpty()||data.inventoryInfo[slot].slot().equals("무기")))return false;
         if(inventoryFilter==3&&!data.inventoryInfo[slot].locked())return false;
         return inventorySearch.isEmpty()||name.toLowerCase(java.util.Locale.ROOT).contains(inventorySearch.toLowerCase(java.util.Locale.ROOT));
     }
@@ -408,12 +406,11 @@ final class RpgScreen extends Screen {
                 if(mouseX>=sx+sw-116&&mouseX<sx+sw-16){raritySort=!raritySort;return true;}
             }
             if(!inventoryMode){
-                int bodyW=sw,bodyH=h-140;
-                int left=Math.min(300,(bodyW-18)*2/5);
-                for(int slot=0;slot<5;slot++){
-                    int ry=sy+52+slot*49;
-                    if(mouseX>=sx+left-64&&mouseX<=sx+left-14&&mouseY>=ry+9&&mouseY<=ry+31
-                        &&JspClient.DATA.connected&&!JspClient.DATA.gear[slot].equals("미장착")){
+                int left=Math.min(300,(sw-18)*2/5);
+                for(int slot=0;slot<8;slot++){
+                    int ry=sy+51+slot*37;
+                    if(mouseX>=sx+left-64&&mouseX<=sx+left-14&&mouseY>=ry+7&&mouseY<=ry+27
+                        &&JspClient.DATA.connected&&!equippedName(JspClient.DATA,slot).equals("미장착")){
                         JspClient.unequipEquipmentSlot(slot);return true;
                     }
                 }

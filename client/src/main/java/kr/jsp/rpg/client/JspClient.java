@@ -43,7 +43,7 @@ public final class JspClient implements ClientModInitializer {
 
     static void unequipEquipmentSlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null||slot<0||slot>4)return;
+        if(client.getNetworkHandler()==null||slot<0||slot>7)return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("UNEQUIP|"+slot);
         ClientPlayNetworking.send(CHANNEL,request);
     }
@@ -63,14 +63,16 @@ public final class JspClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(client.getNetworkHandler()!=null&&++ticks%40==0){
-                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC6");
-                ClientPlayNetworking.send(CHANNEL,newest);
-                PacketByteBuf compatible=PacketByteBufs.create();compatible.writeString("SYNC3");
-                ClientPlayNetworking.send(CHANNEL,compatible);
-                PacketByteBuf request=PacketByteBufs.create();request.writeString("SYNC2");
-                ClientPlayNetworking.send(CHANNEL,request);
                 PacketByteBuf legacy=PacketByteBufs.create();legacy.writeString("SYNC");
                 ClientPlayNetworking.send(CHANNEL,legacy);
+                PacketByteBuf compatible=PacketByteBufs.create();compatible.writeString("SYNC2");
+                ClientPlayNetworking.send(CHANNEL,compatible);
+                PacketByteBuf regions=PacketByteBufs.create();regions.writeString("SYNC3");
+                ClientPlayNetworking.send(CHANNEL,regions);
+                PacketByteBuf extended=PacketByteBufs.create();extended.writeString("SYNC6");
+                ClientPlayNetworking.send(CHANNEL,extended);
+                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC7");
+                ClientPlayNetworking.send(CHANNEL,newest);
             }
         });
         HudRenderCallback.EVENT.register((context,tickDelta)->{

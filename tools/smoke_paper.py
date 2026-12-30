@@ -104,6 +104,14 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
+    equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
+    accessory_contract = ['nextInt(8)', 'case 5->"반지"', 'case 6->"목걸이"', 'default->"망토"', '".accessories."+key', 'for(String accessory:List.of("반지","목걸이","망토"))', 'case "반지","목걸이","망토"', 'equipmentSlot>7']
+    missing_accessory = [marker for marker in accessory_contract if marker not in equipment_source]
+    if missing_accessory:
+        raise SystemExit("Accessory equipment regression: " + ", ".join(missing_accessory))
+    bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
+    if '"SYNC7".equals(request)' not in bridge_source or 'fields.add(equipped(plugin.equipment().accessoryForClient' not in bridge_source:
+        raise SystemExit("Accessory SYNC7 contract regression")
     regions_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
     region_contract = ['new Zone("frost","서리 봉우리"', 'new Zone("dunes","붉은 모래바다"', 'new Zone("volcano","화염 분화구"', 'case "frost"->EntityType.STRAY', 'case "volcano"->EntityType.BLAZE', 'case 12->"frost"', 'case 47->"dunes"', 'case 16->"volcano"']
     missing_regions = [marker for marker in region_contract if marker not in regions_source]

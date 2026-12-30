@@ -94,14 +94,29 @@ final class Equipment implements Listener {
         if(rank>=3)p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,0.8f,1.4f);
     }
     private ItemStack create(Player p,int rank,int tier){
-        var r=ThreadLocalRandom.current();int kind=r.nextInt(5);
-        Material mat=kind==0?plugin.jobWeapon(p):switch(kind){case 1->Material.IRON_HELMET;case 2->Material.IRON_CHESTPLATE;case 3->Material.IRON_LEGGINGS;default->Material.IRON_BOOTS;};
+        int kind=ThreadLocalRandom.current().nextInt(8);
+        Material mat=switch(kind){
+            case 0->plugin.jobWeapon(p);case 1->Material.IRON_HELMET;case 2->Material.IRON_CHESTPLATE;
+            case 3->Material.IRON_LEGGINGS;case 4->Material.IRON_BOOTS;case 5->Material.GOLD_NUGGET;
+            case 6->Material.AMETHYST_SHARD;default->Material.PHANTOM_MEMBRANE;
+        };
         ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();var d=m.getPersistentDataContainer();
         d.set(rarity,PersistentDataType.INTEGER,rank);d.set(upgrade,PersistentDataType.INTEGER,0);
         d.set(req,PersistentDataType.INTEGER,tier==3?5:tier==2?3:1);
-        d.set(slot,PersistentDataType.STRING,switch(kind){case 0->"무기";case 1->"투구";case 2->"갑옷";case 3->"각반";default->"장화";});
-        if(kind==0)d.set(weapon,PersistentDataType.STRING,plugin.playerJob(p));else if(rank>=2)d.set(setKey,PersistentDataType.STRING,setName(rank));
-        roll(m,kind==0,rank);m.setUnbreakable(true);m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        d.set(slot,PersistentDataType.STRING,switch(kind){
+            case 0->"무기";case 1->"투구";case 2->"갑옷";case 3->"각반";case 4->"장화";
+            case 5->"반지";case 6->"목걸이";default->"망토";
+        });
+        if(kind==0)d.set(weapon,PersistentDataType.STRING,plugin.playerJob(p));
+        else if(rank>=2)d.set(setKey,PersistentDataType.STRING,setName(rank));
+        roll(m,kind==0,rank);
+        if(kind>=5){
+            var data=m.getPersistentDataContainer();
+            if(kind==5){data.set(atk,PersistentDataType.INTEGER,1+rank);data.set(def,PersistentDataType.INTEGER,0);data.set(crit,PersistentDataType.INTEGER,3+rank*2);}
+            else if(kind==6){data.set(atk,PersistentDataType.INTEGER,0);data.set(def,PersistentDataType.INTEGER,1+rank*2);data.set(crit,PersistentDataType.INTEGER,1+rank);}
+            else{data.set(atk,PersistentDataType.INTEGER,rank);data.set(def,PersistentDataType.INTEGER,1+rank);data.set(crit,PersistentDataType.INTEGER,rank);}
+        }
+        m.setUnbreakable(true);m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         i.setItemMeta(m);refresh(i);return i;
     }
     private String setName(int rank){return switch(rank){case 2->"석실 수호";case 3->"황혼 감시자";case 4->"봉인 파수";default->"고대 수호";};}
@@ -129,7 +144,23 @@ final class Equipment implements Listener {
         if(isGear(hand)&&usable(p,hand)&&!str(hand,weapon).isEmpty())result.add(hand);
         ItemStack[] armor=p.getInventory().getArmorContents();String[] slots={"장화","각반","갑옷","투구"};
         for(int i=0;i<armor.length;i++)if(isGear(armor[i])&&usable(p,armor[i])&&slots[i].equals(str(armor[i],slot)))result.add(armor[i]);
+        for(String accessory:List.of("반지","목걸이","망토")){
+            ItemStack item=accessory(p,accessory);
+            if(isGear(item)&&usable(p,item))result.add(item);
+        }
         return result;
+    }
+    private String accessoryKey(String accessory){return switch(accessory){case "반지"->"ring";case "목걸이"->"necklace";case "망토"->"cape";default->"";};}
+    private ItemStack accessory(Player p,String accessory){
+        String key=accessoryKey(accessory);if(key.isEmpty())return null;
+        ItemStack item=plugin.getConfig().getItemStack(plugin.playerPath(p)+".accessories."+key);
+        return isGear(item)&&accessory.equals(str(item,slot))?item:null;
+    }
+    ItemStack accessoryForClient(Player p,String accessory){return accessory(p,accessory);}
+    private void accessory(Player p,String accessory,ItemStack item){
+        String key=accessoryKey(accessory);if(key.isEmpty())return;
+        String path=plugin.playerPath(p)+".accessories."+key;
+        plugin.getConfig().set(path,item==null?null:item.clone());plugin.changed();
     }
     private int setPieces(Player p){
         Map<String,Integer> counts=new HashMap<>();
@@ -166,7 +197,16 @@ final class Equipment implements Listener {
         return name+(item.getAmount()>1?" ×"+item.getAmount():"");
     }
     boolean unequipSlot(Player p,int equipmentSlot){
-        if(equipmentSlot<0||equipmentSlot>4){p.sendMessage("§c잘못된 장비 슬롯입니다.");return false;}
+        if(equipmentSlot<0||equipmentSlot>7){p.sendMessage("§c잘못된 장비 슬롯입니다.");return false;}
+        if(equipmentSlot>=5){
+            String target=List.of("반지","목걸이","망토").get(equipmentSlot-5);
+            ItemStack item=accessory(p,target);
+            if(item==null){p.sendMessage("§e해제할 "+target+"가 없습니다.");return false;}
+            int storage=p.getInventory().firstEmpty();
+            if(storage<0){p.sendMessage("§c가방이 가득 차서 장신구를 해제할 수 없습니다.");return false;}
+            p.getInventory().setItem(storage,item.clone());accessory(p,target,null);p.updateInventory();
+            p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);p.sendMessage("§a"+target+"를 가방으로 옮겼습니다.");return true;
+        }
         int storage=p.getInventory().firstEmpty();
         if(storage<0){p.sendMessage("§c가방이 가득 차서 장비를 해제할 수 없습니다.");return false;}
         ItemStack equipped=switch(equipmentSlot){
@@ -208,10 +248,11 @@ final class Equipment implements Listener {
             case "갑옷" -> {previous=p.getInventory().getChestplate();p.getInventory().setChestplate(incoming);p.getInventory().setItem(index,previous);}
             case "각반" -> {previous=p.getInventory().getLeggings();p.getInventory().setLeggings(incoming);p.getInventory().setItem(index,previous);}
             case "장화" -> {previous=p.getInventory().getBoots();p.getInventory().setBoots(incoming);p.getInventory().setItem(index,previous);}
+            case "반지","목걸이","망토" -> {previous=accessory(p,target);accessory(p,target,incoming);p.getInventory().setItem(index,previous);}
             default -> {p.sendMessage("§c알 수 없는 장비 슬롯입니다.");return false;}
         }
         p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.7f,1.1f);
-        p.sendMessage("§a장비를 교체했습니다.");return true;
+        p.sendMessage("§a"+target+" 장비를 교체했습니다.");return true;
     }
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}

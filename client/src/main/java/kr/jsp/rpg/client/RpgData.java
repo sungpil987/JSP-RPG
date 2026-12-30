@@ -8,6 +8,7 @@ final class RpgData {
     volatile long gold=0;
     volatile String job="접속 대기",region="wild";
     volatile String[] gear={"미장착","미장착","미장착","미장착","미장착"};
+    volatile String[] accessories={"미장착","미장착","미장착"};
     volatile String questTitle="",questGoal="";
     volatile int attack=0,defense=0,critical=5,shards=0,setPieces=0,skillPoints=0;
     volatile String primary="",secondary="",ultimate="";
@@ -30,13 +31,14 @@ final class RpgData {
         boolean v4=p.length==116&&p[0].equals("SYNC4");
         boolean v5=p.length==116&&p[0].equals("SYNC5");
         boolean v6=p.length==125&&p[0].equals("SYNC6");
-        if(!v1&&!v2&&!v3&&!v4&&!v5&&!v6)return;
+        boolean v7=p.length==128&&p[0].equals("SYNC7");
+        if(!v1&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7)return;
         try{
             level=Integer.parseInt(p[1]);hp=Integer.parseInt(p[2]);maxHp=Integer.parseInt(p[3]);
             mana=Integer.parseInt(p[4]);maxMana=Integer.parseInt(p[5]);xp=Integer.parseInt(p[6]);
             job=p[7];gold=Long.parseLong(p[8]);region=p[9];discoveries=Integer.parseInt(p[10]);
             gear=new String[]{p[11],p[12],p[13],p[14],p[15]};questTitle=p[16];questGoal=p[17];
-            if(v2||v3||v4||v5||v6){
+            if(v2||v3||v4||v5||v6||v7){
                 attack=Integer.parseInt(p[18]);defense=Integer.parseInt(p[19]);critical=Integer.parseInt(p[20]);
                 shards=Integer.parseInt(p[21]);setPieces=Integer.parseInt(p[22]);
                 primary=p[23];secondary=p[24];ultimate=p[25];skillPoints=Integer.parseInt(p[26]);
@@ -47,26 +49,27 @@ final class RpgData {
                     inventoryGear=items;
                 }
             }
-            if(v3||v4||v5||v6){
-                int count=v6?7:4;
+            if(v3||v4||v5||v6||v7){
+                int count=v6||v7?7:4;
                 boolean[] open=regionAvailable.clone(),found=regionDiscovered.clone();int[] levels=regionLevels.clone();
                 for(int i=0;i<count;i++)open[i]="1".equals(p[67+i]);
                 for(int i=0;i<count;i++)found[i]="1".equals(p[67+count+i]);
                 for(int i=0;i<count;i++)levels[i]=Integer.parseInt(p[67+count*2+i]);
                 regionAvailable=open;regionDiscovered=found;regionLevels=levels;travelCooling="1".equals(p[67+count*3]);
             }
-            if(v4||v5||v6){
-                GearInfo[] info=new GearInfo[36];int start=v6?89:80;
+            if(v4||v5||v6||v7){
+                GearInfo[] info=new GearInfo[36];int start=v6||v7?89:80;
                 for(int i=0;i<info.length;i++){
                     String encoded=p[start+i];
                     if(encoded.isEmpty()){info[i]=new GearInfo("",0,0,0,0,0,0,"",false);continue;}
                     String[] fields=new String(Base64.getUrlDecoder().decode(encoded),StandardCharsets.UTF_8).split("~",-1);
-                    boolean hasLock=v5||v6;
+                    boolean hasLock=v5||v6||v7;
                     if(fields.length!=(hasLock?9:8))throw new IllegalArgumentException("bad gear detail");
                     info[i]=new GearInfo(fields[0],Integer.parseInt(fields[1]),Integer.parseInt(fields[2]),Integer.parseInt(fields[3]),Integer.parseInt(fields[4]),Integer.parseInt(fields[5]),Integer.parseInt(fields[6]),fields[7],hasLock&&"1".equals(fields[8]));
                 }
                 inventoryInfo=info;
             }
+            if(v7)accessories=new String[]{p[125],p[126],p[127]};
             connected=true;
         }catch(RuntimeException ignored){connected=false;}
     }
