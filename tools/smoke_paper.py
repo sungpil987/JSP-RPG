@@ -67,6 +67,11 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
+    equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
+    equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
+    missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
+    if missing_equipment:
+        raise SystemExit("Equipment set bonus regression guard failed: " + ", ".join(missing_equipment))
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",

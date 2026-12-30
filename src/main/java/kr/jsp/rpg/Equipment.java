@@ -22,11 +22,11 @@ final class Equipment implements Listener {
         return criticalHits.remove(event);
     }
 
-    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard;
+    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
     Equipment(RpgPlugin p,NamespacedKey w){
-        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");
+        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");
     }
     private NamespacedKey k(String s){return new NamespacedKey(plugin,s);}
     private int n(ItemStack i,NamespacedKey key){
@@ -82,10 +82,11 @@ final class Equipment implements Listener {
         d.set(rarity,PersistentDataType.INTEGER,rank);d.set(upgrade,PersistentDataType.INTEGER,0);
         d.set(req,PersistentDataType.INTEGER,tier==3?5:tier==2?3:1);
         d.set(slot,PersistentDataType.STRING,switch(kind){case 0->"무기";case 1->"투구";case 2->"갑옷";case 3->"각반";default->"장화";});
-        if(kind==0)d.set(weapon,PersistentDataType.STRING,plugin.playerJob(p));
+        if(kind==0)d.set(weapon,PersistentDataType.STRING,plugin.playerJob(p));else if(rank>=2)d.set(setKey,PersistentDataType.STRING,setName(rank));
         roll(m,kind==0,rank);m.setUnbreakable(true);m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         i.setItemMeta(m);refresh(i);return i;
     }
+    private String setName(int rank){return switch(rank){case 2->"석실 수호";case 3->"황혼 감시자";case 4->"봉인 파수";default->"고대 수호";};}
     private void roll(ItemMeta m,boolean isWeapon,int rank){
         var d=m.getPersistentDataContainer();var r=ThreadLocalRandom.current();
         d.set(atk,PersistentDataType.INTEGER,isWeapon?2+rank*2+r.nextInt(4):0);
@@ -97,6 +98,7 @@ final class Equipment implements Listener {
         String part=str(i,slot),job=str(i,weapon);
         m.setDisplayName(C[rank]+R[rank]+" · "+part+(up>0?" §e+"+up:""));
         List<String> lore=new ArrayList<>(List.of("§7━━━━━━━━━━━━━━","§7필요 레벨 §f"+n(i,req),"§7직업 §f"+(job.isEmpty()?"공용":switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";case "ASSASSIN"->"암살자";case "PALADIN"->"성기사";case "NECROMANCER"->"강령술사";case "LANCER"->"창술사";case "MONK"->"무투가";default->job;})));
+        String set=str(i,setKey);if(!set.isEmpty()){lore.add("§d세트 · "+set);lore.add("§72부위 · 공격력 3% 증가");lore.add("§74부위 · 받는 피해 8% 감소");}
         if(n(i,atk)>0)lore.add("§c공격력 +"+(n(i,atk)+up*2));
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
@@ -110,6 +112,14 @@ final class Equipment implements Listener {
         for(int i=0;i<armor.length;i++)if(isGear(armor[i])&&usable(p,armor[i])&&slots[i].equals(str(armor[i],slot)))result.add(armor[i]);
         return result;
     }
+    private int setPieces(Player p){
+        Map<String,Integer> counts=new HashMap<>();
+        for(ItemStack item:p.getInventory().getArmorContents()){
+            String set=str(item,setKey);
+            if(!set.isEmpty()&&isGear(item)&&usable(p,item))counts.merge(set,1,Integer::sum);
+        }
+        int best=0;for(int count:counts.values())best=Math.max(best,count);return best;
+    }
     private int stat(Player p,NamespacedKey key){
         int value=0;for(ItemStack i:equipped(p))value+=n(i,key)+(key.equals(atk)&&n(i,atk)>0?n(i,upgrade)*2:key.equals(def)&&n(i,def)>0?n(i,upgrade):0);return value;
     }
@@ -118,12 +128,12 @@ final class Equipment implements Listener {
         Player p=e.getDamager() instanceof Player a?a:e.getDamager() instanceof Projectile b&&b.getShooter() instanceof Player c?c:null;
         if(p!=null&&e.getEntity() instanceof Monster){
             if(!usable(p,p.getInventory().getItemInMainHand())){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
-            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
+            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p)*(setPieces(p)>=2?1.03:1.0);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
         }
-        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target))));
+        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target)+(setPieces(target)>=4?.08:0))));
     }
-    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p));}
-    void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p));}
+    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5세트 방어구 "+setPieces(p)+"/4");}
+    void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;public Inventory getInventory(){return inventory;}
