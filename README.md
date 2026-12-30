@@ -18,7 +18,7 @@
 - 활성 퀘스트의 서버 추적 이름과 처치/지역 목표를 HUD 우측에 표시하고, 추적이 없으면 카드를 숨깁니다.
 - J키 메뉴 HUD 설정 탭에서 전체 HUD 크기, 상태 패널·미니맵·퀘스트 카드 위치와 각 영역 표시 여부를 조절합니다. 설정은 클라이언트의 `config/jsp-rpg-client.json`에 저장됩니다.
 
-## 기존 서버 업데이트
+## v0.39.0 HUD 설정\n- J키 메뉴의 HUD 설정 탭에서 전체 크기(75–140%), 상태 패널·미니맵·퀘스트 추적·상태 게이지 표시, 패널 배치를 바꿀 수 있습니다. 설정 파일은 클라이언트의 `config/jsp-rpg-client.json`이며 서버 저장 데이터에는 손대지 않습니다.\n- 서버 패키지와 Fabric 클라이언트 빌드는 [GitHub Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 각각 다운로드합니다. Fabric 모드는 선택 설치이며 1.20.1 Fabric Loader와 Fabric API가 필요합니다.\n\n## 기존 서버 업데이트
 1. 콘솔에서 stop으로 종료. 기존 server 폴더 전체 백업.
 2. [Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 가장 최근 성공한 빌드의 jsp-rpg-server 다운로드.
 3. 압축 해제한 파일들을 기존 start.bat이 있는 폴더에 덮어쓰기. 기존 server 폴더와 플레이어 데이터는 그대로 보존.
