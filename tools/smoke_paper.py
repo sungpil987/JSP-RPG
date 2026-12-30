@@ -284,6 +284,10 @@ def main():
             backups=plugins/"JSP-RPG"/"backups"
             if not backups.is_dir() or not list(backups.glob("config-*.yml")):
                 missing.append("player-data config snapshot")
+            equipment_source=(ROOT/"src/main/java/kr/jsp/rpg/Equipment.java").read_text(encoding="utf-8")
+            visuals_source=(ROOT/"src/main/java/kr/jsp/rpg/Visuals.java").read_text(encoding="utf-8")
+            if "refreshAccessoryModels(Player p)" not in equipment_source or "p.equipment().refreshAccessoryModels(player);" not in visuals_source:
+                missing.append("legacy equipped accessory model migration on pack send")
             if not missing:
                 try:
                     with urllib.request.urlopen("http://127.0.0.1:8765/jsp-pack.zip", timeout=10) as response:

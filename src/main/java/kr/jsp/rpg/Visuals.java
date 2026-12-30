@@ -62,6 +62,7 @@ final class Visuals implements Listener {
     }
     void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
     void sendPack(Player player){
+        p.equipment().refreshAccessoryModels(player);
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
         player.setResourcePack(packUrl+"?v="+HexFormat.of().formatHex(packHash,0,6),packHash);

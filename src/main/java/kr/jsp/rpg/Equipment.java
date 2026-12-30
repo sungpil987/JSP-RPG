@@ -157,6 +157,13 @@ final class Equipment implements Listener {
         return isGear(item)&&accessory.equals(str(item,slot))?item:null;
     }
     ItemStack accessoryForClient(Player p,String accessory){return accessory(p,accessory);}
+    void refreshAccessoryModels(Player p){
+        boolean changed=false;
+        for(String part:List.of("반지","목걸이","망토")){
+            ItemStack item=accessory(p,part);
+            if(item!=null&&plugin.visuals()!=null&&plugin.visuals().skin(item))accessory(p,part,item);
+        }
+    }
     private void accessory(Player p,String accessory,ItemStack item){
         String key=accessoryKey(accessory);if(key.isEmpty())return;
         String path=plugin.playerPath(p)+".accessories."+key;
