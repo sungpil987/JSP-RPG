@@ -110,7 +110,7 @@ def main():
         "int[] order=inventoryOrder(d)",
         "int slot=inventoryOrder(JspClient.DATA)[visualSlot]",
         "button==1",
-        "희귀도 정렬은 빈 칸을",
+        "장비 옵션 동기화 대기",
         "filterChip(c,x+14,y+35,54,\"전체\"",
         "filterChip(c,x+74,y+35,54,\"무기\"",
         "filterChip(c,x+134,y+35,54,\"방어구\"",
