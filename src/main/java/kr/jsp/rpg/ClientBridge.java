@@ -25,6 +25,7 @@ final class ClientBridge implements PluginMessageListener {
         if("SYNC".equals(request))send(player,1);
         else if("SYNC2".equals(request))send(player,2);
         else if("SYNC3".equals(request))send(player,3);
+        else if("SYNC4".equals(request))send(player,4);
         else if(request.startsWith("EQUIP|")){
             try{if(plugin.equipment().equipFromInventory(player,Integer.parseInt(request.substring(6))))send(player,3);}
             catch(NumberFormatException ignored){player.sendMessage("§c장비 요청을 읽을 수 없습니다.");}
@@ -47,7 +48,7 @@ final class ClientBridge implements PluginMessageListener {
         String region=plugin.regions().idAt(p.getLocation());
         int found=plugin.regions().discoveredCount(p);
         String[] tracked=plugin.story().clientTrack(p);
-        List<String> fields=new ArrayList<>(List.of(version>=3?"SYNC3":extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
+        List<String> fields=new ArrayList<>(List.of(version>=4?"SYNC4":version>=3?"SYNC3":extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
             Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
@@ -67,6 +68,7 @@ final class ClientBridge implements PluginMessageListener {
                 for(String id:ids)fields.add(plugin.regions().clientDiscovered(p,id)?"1":"0");
                 for(String id:ids)fields.add(Integer.toString(plugin.regions().requiredLevel(id)));
                 fields.add(plugin.regions().travelCooling(p)?"1":"0");
+                if(version>=4)for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(plugin.equipment().clientGearDetail(item));
             }
         }
         String payload=String.join("|",fields);
