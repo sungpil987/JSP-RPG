@@ -63,6 +63,10 @@ def main():
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    dungeon_daily_contract = ["new Quest(\"d4\",\"daily\",\"침묵 석실의 봉인\"", "new Quest(\"d5\",\"daily\",\"이끼 성소의 정화\"", "new Quest(\"d6\",\"daily\",\"잿불 요새 토벌\"", "void dungeonClear(Player a,String theme)", "plugin.story().dungeonClear(player,run.theme())"]
+    missing_daily = [marker for marker in dungeon_daily_contract if marker not in story_source + dungeon_source]
+    if missing_daily:
+        raise SystemExit("Dungeon daily quest integration regression: " + ", ".join(missing_daily))
     dungeon_collection_contract = ["showThemeTrophies(inv,player)", "보유 수량:", "dungeon_trophy", "inventory.setItem(18+i"]
     missing_collection = [marker for marker in dungeon_collection_contract if marker not in dungeon_source]
     if missing_collection:

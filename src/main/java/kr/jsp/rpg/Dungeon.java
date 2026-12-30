@@ -341,7 +341,7 @@ final class Dungeon implements Listener {
     private void complete(Player player){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());if(run==null)return;
         for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
-        long elapsed=Math.max(0,System.currentTimeMillis()-run.startedAt());String recordPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-best-"+(run.hard()?"hard":"normal");long previous=plugin.getConfig().getLong(recordPath,0);boolean record=previous<=0||elapsed<previous;if(record)plugin.getConfig().set(recordPath,elapsed);
+        long elapsed=Math.max(0,System.currentTimeMillis()-run.startedAt());plugin.story().dungeonClear(player,run.theme());String recordPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-best-"+(run.hard()?"hard":"normal");long previous=plugin.getConfig().getLong(recordPath,0);boolean record=previous<=0||elapsed<previous;if(record)plugin.getConfig().set(recordPath,elapsed);
         int xp=run.hard()?750:500;plugin.awardExperience(player,xp);plugin.equipment().reward(player,3);giveThemeTrophy(player,run.theme());
         if(run.hard()){plugin.equipment().awardGold(player,300);plugin.equipment().awardShards(player,5);}
         String path=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);

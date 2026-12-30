@@ -33,6 +33,9 @@ final class Story implements Listener {
         new Quest("d1","daily","오늘의 토벌","로웬",1,"","any",1,10,false,100,150,4,new String[]{"오늘도 길드가 사냥 의뢰를 접수한다."}),
         new Quest("d2","daily","정예 추적","로웬",5,"","any",2,4,false,180,200,5,new String[]{"정예급 위협을 제거하는 특별 의뢰다."}),
         new Quest("d3","daily","위험 개체 현상 수배","로웬",12,"","any",3,1,false,300,350,8,new String[]{"오늘의 위험 개체를 찾아 토벌하라."}),
+        new Quest("d4","daily","침묵 석실의 봉인","로웬",1,"","any",1,1,false,180,220,6,new String[]{"침묵하는 석실의 봉인을 한 번 정화하라."}),
+        new Quest("d5","daily","이끼 성소의 정화","로웬",1,"","any",1,1,false,220,250,7,new String[]{"이끼 성소의 수호자를 쓰러뜨려 성소를 정화하라."}),
+        new Quest("d6","daily","잿불 요새 토벌","로웬",1,"","any",1,1,false,260,300,8,new String[]{"잿불 요새의 군주를 쓰러뜨리고 돌아와라."}),
         new Quest("r1","repeat","끝없는 경계","로웬",1,"","any",1,15,false,80,100,2,new String[]{"경계를 늦출 수는 없다. 언제든 다시 의뢰를 받아라."})
     );
     private final RpgPlugin p;
@@ -59,7 +62,11 @@ final class Story implements Listener {
     private boolean visited(Player a,Quest q){return !q.visit||p.getConfig().getBoolean(key(a,q)+".visited",false);}
     private boolean done(Player a,Quest q){return state(a,q).equals("active")&&visited(a,q)&&count(a,q)>=needed(a,q);}
     private String regionName(String id){return switch(id){case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"모든 지역";};}
-    private String goal(Player a,Quest q){return regionName(region(a,q))+" "+(tier(a,q)==3?"보스":tier(a,q)==2?"정예 이상":"RPG 몬스터")+" "+count(a,q)+"/"+needed(a,q);}
+    private String goal(Player a,Quest q){
+        String dungeon=switch(q.id){case "d4"->"침묵 석실";case "d5"->"이끼 성소";case "d6"->"잿불 요새";default->null;};
+        if(dungeon!=null)return dungeon+" 던전 클리어 "+count(a,q)+"/"+needed(a,q);
+        return regionName(region(a,q))+" "+(tier(a,q)==3?"보스":tier(a,q)==2?"정예 이상":"RPG 몬스터")+" "+count(a,q)+"/"+needed(a,q);
+    }
     private String summary(Player a,Quest q){return done(a,q)?"§a보상 수령 가능":switch(state(a,q)){case "active"->"§b진행 중";case "claimed"->"§8완료";default->available(a,q)?"§e수락 가능":"§c잠김";};}
     private boolean playing(Player a){return a.getGameMode()==GameMode.SURVIVAL||a.getGameMode()==GameMode.ADVENTURE;}
     void kill(Player a,int tier,String region,String model){
@@ -74,6 +81,15 @@ final class Story implements Listener {
             if(done(a,q)){a.sendMessage("§6[의뢰 완료] "+q.name+" · 일지에서 보상 수령");a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.5f,1.2f);}
             else if(tracked(a).equals(q.id))a.sendMessage("§e[퀘스트] "+goal(a,q));
         }
+    }
+    void dungeonClear(Player a,String theme){
+        if(!playing(a))return;
+        String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
+        Quest q=find(id);
+        if(q==null||!state(a,q).equals("active")||done(a,q)||count(a,q)>=needed(a,q))return;
+        p.getConfig().set(key(a,q)+".kills",count(a,q)+1);p.changed();
+        a.sendMessage("§6[던전 의뢰 완료] "+q.name+" · 일지에서 보상을 수령하세요.");
+        a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.65f,1.25f);
     }
     void visit(Player a,String id){
         if(!playing(a))return;
