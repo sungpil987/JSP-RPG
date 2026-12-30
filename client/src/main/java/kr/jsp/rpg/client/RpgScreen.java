@@ -322,6 +322,9 @@ final class RpgScreen extends Screen {
         path(c,x+mapW*.48,y+mapH*.47,x+mapW*.68,y+mapH*.42,0xFFE0C372);
         path(c,x+mapW*.48,y+mapH*.47,x+mapW*.30,y+mapH*.74,0xFFE0C372);
         path(c,x+mapW*.48,y+mapH*.47,x+mapW*.58,y+mapH*.69,0xFFE0C372);
+        path(c,x+mapW*.48,y+mapH*.47,x+mapW*.29,y+mapH*.25,0xFFBFC9C1);
+        path(c,x+mapW*.48,y+mapH*.47,x+mapW*.30,y+mapH*.75,0xFFE0C372);
+        path(c,x+mapW*.70,y+mapH*.43,x+mapW*.81,y+mapH*.36,0xFFCC8058);
         node(c,x+mapW*.49,y+mapH*.48,"은빛 쉼터","haven",d,selectedRegion);
         node(c,x+mapW*.57,y+mapH*.57,"안개 숲","woods",d,selectedRegion);
         node(c,x+mapW*.70,y+mapH*.43,"황혼 폐허","ruins",d,selectedRegion);
