@@ -74,6 +74,9 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.43.0 침묵의 지하성 석실 리워크 | CI 통과 | [Actions run 52674417031](https://github.com/sungpil987/JSP-RPG/actions/runs/52674417031)에서 Java 17 Maven 빌드, Fabric 클라이언트, Paper 1.20.1 기동과 런타임 구조 검사 통과. 5개 석실에 테마별 바닥/테두리, 코너 기둥·조명, 보스 전투 링을 추가하고 기존 5칸 통로와 일치하는 출입구를 만듦. Paper에서 통로 폭·보스 링·마지막 방 금장 타일을 실제 블록 상태로 검사. 마을 임포트, 리소스팩 HTTP 전달·48개 무기 바인딩, 플레이어 데이터 백업도 통과. 무료 후보 중 Dungeons and Taverns는 공식 Modrinth 페이지에 ARR로 표시되어 재배포하지 않음. 실제 전투 이동·시야·룸 체감은 플레이 검증 대기. |
 
+| 0.44.0 현지 지형 미니맵 | CI 대기 | Fabric HUD 미니맵의 임의 색상 도형을 클라이언트에 이미 로드된 주변 블록 높이/블록 종류 기반 지형 타일로 변경. 현재 플레이어를 중앙 금색 표식으로 두고 바라보는 방향 표시, 높낮이 차이에 따른 경사 음영, 지형 캐시 갱신을 추가. 서버 프로토콜과 월드 데이터는 변경하지 않음. Fabric 빌드 및 Paper 회귀 검사 대기; 실제 월드 경계·다양한 바이옴·HUD 배치는 클라이언트 검증 필요. |
+| 0.44.0은 지도 그래픽 보강만으로 전체 진행률을 올리지 않음. |
+
 ## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.

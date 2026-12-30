@@ -84,6 +84,11 @@ def main():
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:
         raise SystemExit("Equipment set bonus regression guard failed: " + ", ".join(missing_equipment))
+    hud_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgHud.java").read_text(encoding="utf-8")
+    minimap_contract = ["drawMiniMap(c,mapX+7,mapY+9)", "Heightmap.Type.WORLD_SURFACE", "MINI_CELLS=17", "client.player.getYaw()"]
+    missing_minimap = [marker for marker in minimap_contract if marker not in hud_source]
+    if missing_minimap:
+        raise SystemExit("Terrain minimap regression guard failed: " + ", ".join(missing_minimap))
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
