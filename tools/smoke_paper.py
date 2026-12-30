@@ -69,6 +69,16 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
+    regions_source = plugin_source.replace("","") + (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
+    region_contract = ['new Zone("frost","서리 봉우리"', 'new Zone("dunes","붉은 모래바다"', 'new Zone("volcano","화염 분화구"', 'case "frost"->EntityType.STRAY', 'case "volcano"->EntityType.BLAZE', 'case 12->"frost"', 'case 47->"dunes"', 'case 16->"volcano"']
+    missing_regions = [marker for marker in region_contract if marker not in regions_source]
+    if missing_regions:
+        raise SystemExit("Seven-region world regression: " + ", ".join(missing_regions))
+    story_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Story.java").read_text(encoding="utf-8")
+    story_contract = ['new Quest("m5","main"', 'new Quest("m6","main"', 'new Quest("m7","main"', 'new Quest("s4","side"', 'new Quest("s5","side"', 'new Quest("s6","side"', 'new Quest("d3","daily"', 'claimed(a,"m6")']
+    missing_story = [marker for marker in story_contract if marker not in story_source]
+    if missing_story:
+        raise SystemExit("Expanded region story regression: " + ", ".join(missing_story))
     atlas_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
     atlas_contract = ["Material.FILLED_MAP", "class AtlasRenderer extends MapRenderer", "canvas.setPixelColor", "paintedAtlas.add"]
     missing_atlas = [marker for marker in atlas_contract if marker not in atlas_source]
@@ -92,10 +102,10 @@ def main():
     if "gear_locked" not in equipment_source or "protectLockedDrop" not in equipment_source or "isLocked(item)" not in equipment_source:
         raise SystemExit("Server locked gear protection regression")
     data_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgData.java").read_text(encoding="utf-8")
-    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5)" not in data_source:
+    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or 'p.length==125&&p[0].equals("SYNC6")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5||v6)" not in data_source:
         raise SystemExit("SYNC4 client parser regression")
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
-    if 'newest.writeString("SYNC5")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
+    if 'newest.writeString("SYNC6")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
         raise SystemExit("SYNC4 compatibility polling regression")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
@@ -130,6 +140,9 @@ def main():
         "info.locked()",
         "button==2&&JspClient.DATA.connected",
         "toggleGearLock(slot)",
+        'node(c,x+mapW*.29,y+mapH*.25,"서리 봉우리","frost"',
+        'node(c,x+mapW*.30,y+mapH*.75,"붉은 모래","dunes"',
+        'node(c,x+mapW*.81,y+mapH*.36,"화염 분화구","volcano"',
     ]
     missing_client = [marker for marker in client_contract if marker not in client_source]
     if missing_client:
