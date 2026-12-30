@@ -7,6 +7,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -32,6 +34,7 @@ final class Regions implements Listener {
     private int tick;
     private final Map<String,MapView> atlasViews=new HashMap<>();
     private final Set<UUID> paintedAtlas=new HashSet<>();
+    private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
     void start(){ensureFrontier();Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
@@ -116,6 +119,24 @@ final class Regions implements Listener {
         frontierWorld.getBlockAt(cx,baseY+2,cz).setType(Material.AIR,false);
         if(frontierWorld.getBlockAt(cx+4,baseY+1,cz).getType()!=Material.LODESTONE||frontierWorld.getBlockAt(cx,baseY,cz).getType()!=floor)
             throw new IllegalStateException("Frontier landmark block verification failed: "+zone.id);
+        for(int dx=-8;dx<=8;dx++)for(int dz=-8;dz<=8;dz++)protect(frontierWorld.getBlockAt(cx+dx,baseY,cz+dz));
+        for(int dx:new int[]{-6,6})for(int dz:new int[]{-6,6})for(int dy=1;dy<=6;dy++)protect(frontierWorld.getBlockAt(cx+dx,baseY+dy,cz+dz));
+        for(int dx=-4;dx<=4;dx++)for(int dy=6;dy<=7;dy++)protect(frontierWorld.getBlockAt(cx+dx,baseY+dy,cz-6));
+        protect(frontierWorld.getBlockAt(cx+4,baseY+1,cz));
+    }
+    private String blockKey(org.bukkit.block.Block block){return block.getWorld().getName()+":"+block.getX()+":"+block.getY()+":"+block.getZ();}
+    private void protect(org.bukkit.block.Block block){protectedLandmarks.add(blockKey(block));}
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protectLandmark(BlockBreakEvent event){
+        if(protectedLandmarks.contains(blockKey(event.getBlock()))){event.setCancelled(true);event.getPlayer().sendMessage("§7대륙 웨이스톤 구조물은 파괴할 수 없습니다.");}
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void activateWaystone(PlayerInteractEvent event){
+        if(event.getAction()!=Action.RIGHT_CLICK_BLOCK||event.getClickedBlock()==null||event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND)return;
+        org.bukkit.block.Block block=event.getClickedBlock();
+        if(block.getType()!=Material.LODESTONE||!protectedLandmarks.contains(blockKey(block)))return;
+        event.setCancelled(true);
+        event.getPlayer().playSound(block.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,.65f,1.3f);
+        event.getPlayer().sendMessage("§6대륙 웨이스톤 §7· 발견한 지역을 선택해 이동하세요.");
+        if(p.visuals()!=null)p.visuals().open(event.getPlayer(),"world");
     }
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){
