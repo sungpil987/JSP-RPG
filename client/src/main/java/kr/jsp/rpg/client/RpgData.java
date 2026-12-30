@@ -34,7 +34,7 @@ final class RpgData {
             mana=Integer.parseInt(p[4]);maxMana=Integer.parseInt(p[5]);xp=Integer.parseInt(p[6]);
             job=p[7];gold=Long.parseLong(p[8]);region=p[9];discoveries=Integer.parseInt(p[10]);
             gear=new String[]{p[11],p[12],p[13],p[14],p[15]};questTitle=p[16];questGoal=p[17];
-            if(v2||v3){
+            if(v2||v3||v4){
                 attack=Integer.parseInt(p[18]);defense=Integer.parseInt(p[19]);critical=Integer.parseInt(p[20]);
                 shards=Integer.parseInt(p[21]);setPieces=Integer.parseInt(p[22]);
                 primary=p[23];secondary=p[24];ultimate=p[25];skillPoints=Integer.parseInt(p[26]);
