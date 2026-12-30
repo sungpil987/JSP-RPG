@@ -162,8 +162,11 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             getLogger().info("MythicMobs loot integration enabled.");
         }catch(ReflectiveOperationException|LinkageError ex){getLogger().warning("MythicMobs hook unavailable; regular mob rewards remain active: "+ex);}
     }
-    @EventHandler public void onDeath(EntityDeathEvent e){
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void onDeath(EntityDeathEvent e){
         Player p=e.getEntity().getKiller(); if(p==null||!(e.getEntity() instanceof Monster))return;
+        Monster slain=(Monster)e.getEntity();
+        if(!Bestiary.belongs(this,slain,p))return;
+        Bestiary.death(this,p,slain);
         UUID id=e.getEntity().getUniqueId();
         Byte type=e.getEntity().getPersistentDataContainer().get(mobKey,PersistentDataType.BYTE);
         int tier=type==null?0:type==3?3:type==2?2:1;

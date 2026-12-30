@@ -148,6 +148,7 @@ final class RuinGuardians {
         Player killer=dead.getKiller();
         String zone=site.zone();
         if(killer==null||!playing(killer)||!near(killer.getLocation(),f.origin,28)||!p.regions().available(killer,zone))return;
+        Bestiary.recordKill(p,killer,"guardian_"+zone);
         int total=seals(p,killer,zone)+1;
         p.getConfig().set(path(p,killer,zone),total);
         p.saveConfig();

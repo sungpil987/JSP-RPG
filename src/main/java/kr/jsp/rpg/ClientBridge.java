@@ -25,6 +25,10 @@ final class ClientBridge implements PluginMessageListener {
         if("FOCUS1".equals(request)||"FOCUS0".equals(request)){
             plugin.visuals().focusMode(player,"FOCUS1".equals(request));
         }
+        else if("BOOK1".equals(request)){
+            byte[] book=UiProtocol.frame(Bestiary.packet(plugin,player));
+            if(book!=null)player.sendPluginMessage(plugin,CHANNEL,book);
+        }
         else if("SYNC".equals(request))send(player,1);
         else if("SYNC2".equals(request))send(player,2);
         else if("SYNC3".equals(request))send(player,3);

@@ -14,7 +14,12 @@ final class RpgScreen extends Screen {
     private String inventorySearch="";
     private boolean searchFocused=false;
     private String selectedRegion="";
-    private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정"};
+    private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정","도감"};
+    private int bookGroup,bookIndex,bookTicks;
+    @Override public void tick(){
+        super.tick();
+        if(page==5&&++bookTicks>=40){bookTicks=0;JspClient.requestBook();}
+    }
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
     @Override public boolean shouldPause(){return false;}
@@ -31,9 +36,9 @@ final class RpgScreen extends Screen {
         c.getMatrices().scale(scale,scale,1f);
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
-        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":"HUD 설정",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":page==5?"몬스터 도감":"HUD 설정",x+24,y+34,PALE);
         c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/5),tabStep=tabW+12;
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/TABS.length),tabStep=tabW+12;
         for(int i=0;i<TABS.length;i++)tab(c,tabX+i*tabStep,tabY,TABS[i],page==i,tabW);
         c.fill(x+22,y+97,x+w-22,y+h-23,0xC90B0907);
         c.fill(x+23,y+98,x+w-23,y+99,0xFF5C492F);
@@ -41,6 +46,7 @@ final class RpgScreen extends Screen {
         else if(page==1)equipment(c,x+40,y+108,w-80,h-140);
         else if(page==2)world(c,x+40,y+108,w-80,h-140);
         else if(page==3)quest(c,x+40,y+108,w-80,h-140);
+        else if(page==5)journal(c,x+40,y+108,w-80,h-140);
         else hudSettings(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
         c.getMatrices().pop();
@@ -291,6 +297,54 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,label,x+10,y+10,MUTED);
         c.drawTextWithShadow(textRenderer,value,x+10,y+25,PALE);
     }
+    private void journal(DrawContext c,int x,int y,int w,int h){
+        for(int i=0;i<MonsterBook.GROUP.length;i++)
+            tab(c,x+i*120,y,MonsterBook.GROUP[i],bookGroup==i,110);
+        panel(c,x,y+40,297,h-40);
+        panel(c,x+308,y+40,w-308,h-40);
+        int[] counts=JspClient.book;
+        if(counts==null||!JspClient.DATA.connected){
+            c.drawTextWithShadow(textRenderer,"서버 도감 기록 대기 중",x+20,y+60,MUTED);
+            return;
+        }
+        int start=MonsterBook.START[bookGroup],end=MonsterBook.START[bookGroup+1];
+        int known=MonsterBook.known(counts,start,end);
+        int total=MonsterBook.known(counts,0,counts.length);
+        c.drawTextWithShadow(textRenderer,"전체 "+total+" / "+counts.length+"  ·  "+(100*total/counts.length)+"%     분류 "+known+" / "+(end-start),x+16,y+56,GOLD);
+        for(int i=start;i<end;i++){
+            int row=y+82+(i-start)*44;
+            boolean selected=i==bookIndex;
+            c.fill(x+12,row,x+285,row+39,selected?0xFF493723:0xFF211A15);
+            c.fill(x+12,row,x+15,row+39,counts[i]>=15?GOLD:counts[i]>0?0xFF89C8A3:0xFF65584A);
+            c.drawTextWithShadow(textRenderer,MonsterBook.ENTRIES[i].name(),x+24,row+7,selected?GOLD:PALE);
+            String progress=counts[i]==0?"미발견":counts[i]>=15?"숙련 완료":"기록 중";
+            c.drawTextWithShadow(textRenderer,progress+"  ·  "+counts[i]+"회",x+24,row+22,MUTED);
+        }
+        c.drawTextWithShadow(textRenderer,known==end-start?"분류 완성  ·  150 G 지급됨":"전종 첫 처치 보너스  +150 G",x+16,y+321,known==end-start?0xFF98D5B0:MUTED);
+        var entry=MonsterBook.ENTRIES[bookIndex];
+        int n=counts[bookIndex],goal=MonsterBook.goal(n),sx=x+330;
+        c.drawTextWithShadow(textRenderer,entry.name(),sx,y+59,GOLD);
+        c.drawTextWithShadow(textRenderer,entry.habitat(),sx,y+80,PALE);
+        rule(c,sx,y+100,384);
+        c.drawTextWithShadow(textRenderer,"전투 수첩",sx,y+115,GOLD);
+        c.drawTextWithShadow(textRenderer,entry.hint(),sx,y+134,PALE);
+        String extra=bookGroup==2?"유적 바닥에서 빈손 Shift + 우클릭  ·  지역 인장 +1":
+            bookGroup>=3?"던전 메뉴에서 해당 테마를 선택하세요.":"지역 해금 조건은 월드맵에서 확인하세요.";
+        c.drawTextWithShadow(textRenderer,extra,sx,y+153,MUTED);
+        c.drawTextWithShadow(textRenderer,"누적 처치  "+n+"회     "+(n>=15?"모든 보상 획득":"다음 보상까지 "+(goal-n)+"회"),sx,y+188,PALE);
+        c.fill(sx,y+207,sx+384,y+213,0xFF403427);
+        c.fill(sx,y+207,sx+384*Math.min(n,15)/15,y+213,0xFFDFB15A);
+        int[] marks={1,5,15},gold={20,50,120};
+        for(int i=0;i<3;i++){
+            int bx=sx+i*130;
+            boolean earned=n>=marks[i];
+            c.fill(bx,y+226,bx+124,y+274,earned?0xFF213A32:0xFF30261C);
+            c.drawCenteredTextWithShadow(textRenderer,marks[i]+"회 · "+gold[i]+" G",bx+62,y+235,earned?0xFF9CDBAD:GOLD);
+            c.drawCenteredTextWithShadow(textRenderer,earned?"지급 완료":"자동 지급",bx+62,y+253,MUTED);
+        }
+        mapButton(c,sx,y+299,384,entry.region().isEmpty()?"던전 메뉴 열기":"월드맵에서 서식지 보기",true);
+    }
+
     private void hudSettings(DrawContext c,int x,int y,int w,int h){
         RpgHudConfig cfg=JspClient.HUD;
         panel(c,x,y,w,h);
@@ -411,8 +465,29 @@ final class RpgScreen extends Screen {
         int w=820,h=500,x=(Math.round(width/scale)-w)/2,y=(Math.round(height/scale)-h)/2;
         mouseX/=scale;
         mouseY/=scale;
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/5),tabStep=tabW+12;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+5*tabStep){if((mouseX-tabX)%tabStep>=tabW)return false;searchFocused=false;page=Math.min(4,(int)((mouseX-tabX)/tabStep));return true;}
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/TABS.length),tabStep=tabW+12;
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+TABS.length*tabStep){if((mouseX-tabX)%tabStep>=tabW)return false;searchFocused=false;page=(int)((mouseX-tabX)/tabStep);
+            if(page==5){bookTicks=0;JspClient.requestBook();}
+            return true;
+        }
+        if(page==5&&button==0){
+            int sx=x+40,sy=y+108;
+            double mx=mouseX-sx,my=mouseY-sy;
+            if(mx>=0&&mx<720&&my>=0&&my<29&&mx%120<110){
+                bookGroup=(int)(mx/120);bookIndex=MonsterBook.START[bookGroup];return true;
+            }
+            if(mx>=12&&mx<285&&my>=82&&my<302&&(my-82)%44<39){
+                int entry=MonsterBook.START[bookGroup]+(int)((my-82)/44);
+                if(entry<MonsterBook.START[bookGroup+1])bookIndex=entry;
+                return true;
+            }
+            if(mx>=330&&mx<714&&my>=299&&my<327&&JspClient.DATA.connected){
+                String region=MonsterBook.ENTRIES[bookIndex].region();
+                if(region.isEmpty())JspClient.openDungeonMenu();
+                else{selectedRegion=region;page=2;}
+                return true;
+            }
+        }
         if(page==1){
             int sx=x+40,sy=y+108,sw=w-80;
             if(mouseY>=sy+4&&mouseY<=sy+29){

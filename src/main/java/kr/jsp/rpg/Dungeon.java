@@ -296,6 +296,7 @@ final class Dungeon implements Listener {
                     default->{Zombie guard=world.spawn(spawn,Zombie.class);guard.setAdult();guard.setCustomName(wave==1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사");yield guard;}
                 };
             }
+            Bestiary.mark(plugin,mob,theme+"_"+wave,player);
             mob.setPersistent(true);
             mob.setCustomNameVisible(true);
             double hp=(boss?180:wave==2?42:wave==1?55:35)*(hard?1.6:1.0);

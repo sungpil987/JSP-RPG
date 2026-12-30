@@ -16,6 +16,14 @@ import org.lwjgl.glfw.GLFW;
 public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
     static String[] trails;
+    static int[] book;
+    static void requestBook(){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(!DATA.connected||client.getNetworkHandler()==null||!ClientPlayNetworking.canSend(CHANNEL))return;
+        PacketByteBuf request=PacketByteBufs.create();
+        request.writeString("BOOK1");
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
     static RpgData DATA=new RpgData();
     static final RpgHudConfig HUD=RpgHudConfig.load();
     private static KeyBinding menuKey;
@@ -104,6 +112,11 @@ public final class JspClient implements ClientModInitializer {
             String payload=buf.readString(32767);
             client.execute(()->{
                 if(client.getNetworkHandler()!=handler || session!=handler)return;
+                if(payload.startsWith("BOOK1|")){
+                    int[] nextBook=MonsterBook.parse(payload);
+                    if(nextBook!=null)book=nextBook;
+                    return;
+                }
                 if(payload.startsWith("TRAIL1|")){
                     String[] fields=payload.split("\\|",-1);
                     if(fields.length==10)trails=fields;
@@ -127,7 +140,7 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
-                trails=null;
+                trails=null;book=null;
                 focusSent=false;
                 heartbeat=0;
                 lastWorld=null;
@@ -137,7 +150,7 @@ public final class JspClient implements ClientModInitializer {
                 ticks=silence=0;
             }
             if(current==null)return;
-            if(DATA.connected&&++silence>=100){trails=null;DATA=new RpgData();bar=null;}
+            if(DATA.connected&&++silence>=100){trails=null;book=null;DATA=new RpgData();bar=null;}
             updateCombat(client);
             handleSkills(client);
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());

@@ -88,6 +88,14 @@ public final class UiProtocolCheck {
         check(EffectTiming.priority(true,1200)<EffectTiming.priority(false,100));
         check(EffectTiming.urgent(100)&&!EffectTiming.urgent(101)&&!EffectTiming.urgent(-1));
         System.out.println("Effect timing passed: expiry threshold, debuff priority and durations");
+        String journal="BOOK1|1|5|15"+"|0".repeat(21);
+        int[] records=MonsterBook.parse(read(UiProtocol.frame(journal)));
+        check(records.length==24&&MonsterBook.known(records,0,5)==3&&records[2]==15);
+        check(MonsterBook.goal(0)==1&&MonsterBook.goal(1)==5&&MonsterBook.goal(5)==15);
+        check(MonsterBook.parse(journal+"|2")==null&&MonsterBook.parse("BOOK1|3")==null);
+        check(MonsterBook.parse(journal.replace("|15","|-1"))==null);
+        check(MonsterBook.parse(journal.replace("|15","|999999999999"))==null);
+        System.out.println("Bestiary passed: 24 species, matching order, thresholds and malformed counts");
         CombatPanel panel=new CombatPanel();
         panel.accept(read(UiProtocol.frame("TARGET1|4|80|100|8|1|숲의 군주")),100);
         check(panel.target(100).boss()&&panel.target(100).name().equals("숲의 군주"));

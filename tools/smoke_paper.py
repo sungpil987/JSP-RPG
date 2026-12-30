@@ -36,6 +36,13 @@ def paper_jar(destination):
 
 
 def main():
+    server_book = (ROOT / "src/main/java/kr/jsp/rpg/Bestiary.java").read_text(encoding="utf-8")
+    client_book = (ROOT / "client/src/main/java/kr/jsp/rpg/client/MonsterBook.java").read_text(encoding="utf-8")
+    keys = re.findall(r'"([a-z0-9_]+)"', server_book.split("IDS=List.of(")[1].split(");")[0])
+    if len(set(keys)) != 24 or keys != re.findall(r'new Entry\("([a-z0-9_]+)"', client_book):
+        raise SystemExit("Monster journal species order mismatch")
+    if server_book.split("GROUPS={")[1].split("}")[0] != client_book.split("START={")[1].split("}")[0]:
+        raise SystemExit("Monster journal category mismatch")
     with tempfile.TemporaryDirectory() as classes:
         subprocess.run(["javac", "-encoding", "UTF-8", "--release", "17", "-d", classes,
                         str(ROOT / "src/main/java/kr/jsp/rpg/UiProtocol.java"),
@@ -43,6 +50,7 @@ def main():
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/SkillBar.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/CombatPanel.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/EffectTiming.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/MonsterBook.java"),
                         str(ROOT / "tools/UiProtocolCheck.java")], check=True)
         subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")

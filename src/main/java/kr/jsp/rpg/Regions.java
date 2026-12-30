@@ -346,6 +346,10 @@ final class Regions implements Listener {
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protect(EntityDamageByEntityEvent e){
         Player target=e.getEntity() instanceof Player pl?pl:null;
         Player attacker=e.getDamager() instanceof Player pl?pl:e.getDamager() instanceof Projectile pr&&pr.getShooter() instanceof Player shooter?shooter:null;
+        if(attacker!=null&&e.getEntity() instanceof Monster mob&&!Bestiary.belongs(p,mob,attacker)){
+            e.setCancelled(true);
+            return;
+        }
         Zone t=target==null?null:at(target.getLocation()),a=attacker==null?null:at(attacker.getLocation());
         if(p.town()!=null&&((target!=null&&p.town().isReadyTown(target.getWorld()))||(attacker!=null&&p.town().isReadyTown(attacker.getWorld())))){e.setCancelled(true);return;}
         long now=System.currentTimeMillis();if(target!=null)lastCombat.put(target.getUniqueId(),now);if(attacker!=null)lastCombat.put(attacker.getUniqueId(),now);
@@ -384,7 +388,7 @@ final class Regions implements Listener {
             if(p.creatures()!=null&&(z.id.equals("woods")||z.id.equals("ruins")||z.id.equals("abyss"))){
                 String model=boss?"treant":z.id.equals("woods")?(random.nextBoolean()?"sprout":"crab"):z.id.equals("ruins")?"hornbeast":(random.nextBoolean()?"hornbeast":"treant");
                 Monster custom=p.creatures().spawn(dest,model,boss,z.id.equals("woods")?1:2);
-                if(custom!=null){custom.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);break;}
+                if(custom!=null){Bestiary.mark(p,custom,boss?"forest_lord":model,null);custom.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);break;}
             }
             Monster m=(Monster)l.getWorld().spawnEntity(dest,kind);
             int tier=boss?3:z.id.equals("woods")?1:2;
@@ -393,6 +397,7 @@ final class Regions implements Listener {
             var damage=m.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);if(damage!=null)damage.setBaseValue(boss?9:z.id.equals("volcano")?7:tier==2?5:3);
             String label=switch(z.id){case "woods"->"§cLv.3 타락한 병사";case "ruins"->"§6Lv.7 저주받은 기사";case "abyss"->"§cLv.12 잿빛 정예병";case "frost"->"§bLv.15 서리 망령";case "dunes"->"§eLv.18 모래 약탈자";case "volcano"->"§6Lv.22 잿불 정령";default->"§c지역 정예병";};
             m.setCustomName(boss?(z.id.equals("volcano")?"§4◆ Lv.25 화산 군주":"§4◆ Lv.15 잿빛 수호자"):label);
+            if(Set.of("frost","dunes","volcano").contains(z.id))Bestiary.mark(p,m,boss?"volcano_lord":z.id,null);
             m.setCustomNameVisible(true);m.setRemoveWhenFarAway(true);
             m.getPersistentDataContainer().set(type,PersistentDataType.BYTE,(byte)tier);m.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);
             break;
