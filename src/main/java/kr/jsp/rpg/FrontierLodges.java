@@ -85,7 +85,10 @@ final class FrontierLodges {
                 };
                 boolean free=natural;
                 for(int h=base+1;free&&h<=y+10;h++)free=world.getBlockAt(x+i,h,z+j).getType().isAir();
-                if(!free){p.getLogger().warning("Occupied lodge preserved: "+zone);return;}
+                if(!free){
+                    p.getLogger().warning("Occupied lodge preserved: "+zone+" at "+(x+i)+","+(z+j)+" surface "+surface);
+                    return;
+                }
             }
             int deck=j<=5?y:Math.max(base+1,y-(j-5));
             for(int h=base+1;h<deck;h++)b.put(i,h-y,j,wall);

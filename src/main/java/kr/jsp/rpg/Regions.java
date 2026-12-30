@@ -114,7 +114,9 @@ final class Regions implements Listener {
             if(zone.id.equals("frost")&&Math.floorMod(x*13+z*7,37)==0)top=Material.PACKED_ICE;
             if(zone.id.equals("volcano")&&Math.floorMod(x*19-z*11,43)==0)top=Material.MAGMA_BLOCK;
             frontierWorld.getBlockAt(x,target,z).setType(top,false);
-            for(int y=target+1;y<=Math.max(target+8,oldTop+1);y++)frontierWorld.getBlockAt(x,y,z).setType(Material.AIR,false);
+            // Initial generation only. Clear overhanging leaf canopies above the lodge envelope.
+            int clearance=Math.abs(dx)<=6&&dz>=-47&&dz<=-32?15:8;
+            for(int y=target+1;y<=Math.max(target+clearance,oldTop+1);y++)frontierWorld.getBlockAt(x,y,z).setType(Material.AIR,false);
         }
     }
     private void buildFrontierRegion(Zone zone,Biome biome,Material floor,Material trim,Material accent,Material light){

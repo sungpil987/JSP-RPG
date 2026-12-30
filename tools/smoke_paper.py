@@ -359,6 +359,8 @@ def main():
                 print(text[-16000:])
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
+            for line in text.splitlines():
+                if "Frontier lodge readback:" in line: print(line)
             print("Paper startup, plugin, dungeon world/chamber generation, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
 
 
