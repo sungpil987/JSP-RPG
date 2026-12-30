@@ -155,13 +155,13 @@ final class Dungeon implements Listener {
         player.sendTitle("§5침묵의 지하성","§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
-        startWave(player,slot,0,hard,System.currentTimeMillis());
+        startWave(player,slot,0,hard,selected,System.currentTimeMillis());
     }
-    private void startWave(Player player,int slot,int wave,boolean hard,long startedAt){
-        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,startedAt));
+    private void startWave(Player player,int slot,int wave,boolean hard,String theme,long startedAt){
+        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,theme,startedAt));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
-        String waveName=switch(wave){case 0->"§c망각의 병사";case 1->"§6석실 파수병";case 2->"§b활 파수꾼";default->"§4봉인의 수호자";};
+        String waveName=switch(wave){case 0->theme.equals("grove")?"§a숲의 포자병":theme.equals("ember")?"§6잿불 보병":"§c망각의 병사";case 1->theme.equals("grove")?"§2이끼 사냥꾼":theme.equals("ember")?"§c용암 파수병":"§6석실 파수병";case 2->theme.equals("grove")?"§b서리 궁수":theme.equals("ember")?"§6화염 투척병":"§b활 파수꾼";default->"§4"+themeTitle(theme)+" 수호자";};
         player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f"+waveName+" · "+count+"마리",5,35,10);
         // Spawn the complete wave before death events can advance the encounter.
         for(int i=0;i<count;i++){
@@ -169,17 +169,25 @@ final class Dungeon implements Listener {
             boolean boss=wave==3;
             Monster mob;
             if(wave==2){
-                Skeleton archer=world.spawn(spawn,Skeleton.class);
-                archer.setPersistent(true);
-                archer.setCustomName("§bLv.9 활 파수꾼");
-                mob=archer;
+                mob=switch(theme){
+                    case "grove"->{Stray ranged=world.spawn(spawn,Stray.class);ranged.setCustomName("§bLv.9 서리 궁수");yield ranged;}
+                    case "ember"->{Blaze ranged=world.spawn(spawn,Blaze.class);ranged.setCustomName("§6Lv.9 화염 투척병");yield ranged;}
+                    default->{Skeleton ranged=world.spawn(spawn,Skeleton.class);ranged.setCustomName("§bLv.9 활 파수꾼");yield ranged;}
+                };
+            }else if(boss){
+                mob=switch(theme){
+                    case "grove"->{Ravager guard=world.spawn(spawn,Ravager.class);guard.setCustomName("§2◆ 숲의 고대 수호자");yield guard;}
+                    case "ember"->{Blaze guard=world.spawn(spawn,Blaze.class);guard.setCustomName("§6◆ 잿불 군주");yield guard;}
+                    default->{WitherSkeleton guard=world.spawn(spawn,WitherSkeleton.class);guard.setCustomName("§4◆ Lv.12 봉인 수호자");yield guard;}
+                };
             }else{
-                Zombie melee=world.spawn(spawn,Zombie.class);
-                melee.setAdult();
-                melee.setPersistent(true);
-                melee.setCustomName(boss?"§4◆ Lv.12 봉인 수호자":wave==1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사");
-                mob=melee;
+                mob=switch(theme){
+                    case "grove"->{if(wave==1){CaveSpider hunter=world.spawn(spawn,CaveSpider.class);hunter.setCustomName("§2Lv.7 이끼 사냥꾼");yield hunter;}Husk guard=world.spawn(spawn,Husk.class);guard.setCustomName("§aLv.4 숲의 포자병");yield guard;}
+                    case "ember"->{if(wave==1){MagmaCube guard=world.spawn(spawn,MagmaCube.class);guard.setCustomName("§cLv.7 용암 파수병");yield guard;}ZombifiedPiglin guard=world.spawn(spawn,ZombifiedPiglin.class);guard.setCustomName("§6Lv.4 잿불 보병");yield guard;}
+                    default->{Zombie guard=world.spawn(spawn,Zombie.class);guard.setAdult();guard.setCustomName(wave==1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사");yield guard;}
+                };
             }
+            mob.setPersistent(true);
             mob.setCustomNameVisible(true);
             double hp=(boss?180:wave==2?42:wave==1?55:35)*(hard?1.6:1.0);
             Objects.requireNonNull(mob.getAttribute(Attribute.GENERIC_MAX_HEALTH)).setBaseValue(hp);
@@ -271,7 +279,7 @@ final class Dungeon implements Listener {
             Bukkit.getScheduler().runTaskLater(plugin,()->{
                 Run current=runs.get(killer.getUniqueId());
                 if(killer.isOnline()&&current!=null&&current.slot()==run.slot()&&current.wave()==run.wave()&&current.startedAt()==run.startedAt())
-                    startWave(killer,run.slot(),next,run.hard(),run.startedAt());
+                    startWave(killer,run.slot(),next,run.hard(),run.theme(),run.startedAt());
             },60L);
             return;
         }
