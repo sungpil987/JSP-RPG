@@ -112,6 +112,11 @@ def main():
     bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
     if '"SYNC7".equals(request)' not in bridge_source or 'fields.add(equipped(plugin.equipment().accessoryForClient' not in bridge_source:
         raise SystemExit("Accessory SYNC7 contract regression")
+    screen_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
+    screen_contract = ['String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"}', 'for(int slot=0;slot<8;slot++)', 'item.equals("미장착")?MUTED:PALE']
+    missing_screen = [marker for marker in screen_contract if marker not in screen_source]
+    if missing_screen:
+        raise SystemExit("Accessory client screen regression: " + ", ".join(missing_screen))
     regions_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
     region_contract = ['new Zone("frost","서리 봉우리"', 'new Zone("dunes","붉은 모래바다"', 'new Zone("volcano","화염 분화구"', 'case "frost"->EntityType.STRAY', 'case "volcano"->EntityType.BLAZE', 'case 12->"frost"', 'case 47->"dunes"', 'case 16->"volcano"']
     missing_regions = [marker for marker in region_contract if marker not in regions_source]
