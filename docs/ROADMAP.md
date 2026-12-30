@@ -55,6 +55,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.28.0 장비 세트 효과 | CI 통과 | 희귀도 2 이상 방어구에 세트 이름 부여. 같은 세트 2부위 공격력 3%, 4부위 받는 피해 8% 감소. 아이템 설명과 장비 능력치 화면에 세트 현황 표시. 기존 장비에는 세트 태그를 소급해 쓰지 않음. Actions 52643226085에서 Java 테스트 8개와 Paper 기동, 던전 생성, 리소스팩, 마을 및 데이터 백업 확인 통과. 실제 장착 조합과 전투 피해는 실플레이 검증이 남음. |
 | 0.29.0 대륙형 월드맵 UI | CI 통과 | 지역 선택 화면을 54칸 지도형 GUI로 변경. 색으로 바다·숲·설원·사막·화산 권역을 구분하고, 기존 4개 지역만 실제 이동 가능하게 배치. 아직 미구현인 설원·사막·화산은 준비 중으로 표시해 허위 목적지를 막음. 기존 월드 지형 자체를 바꾸지는 않으며, Actions 52644449559에서 월드맵 슬롯 배치와 클릭 경계 검사, Java 테스트 8개 및 Paper 기동을 확인. 실제 월드 지형은 아직 교체하지 않았으며 본격 대륙 월드 제작은 후속 작업. |
 | 0.30.0 지역 발견 기록 | CI 통과 | 플레이어가 기존 지역에 처음 들어가면 발견 기록 저장, 탐험 경험치 75 지급. 지도에 현재 위치 이름과 발견 상태 표시. 저장은 플레이어별 config 키로 기록하며 기존 데이터와 충돌하지 않음. 재접속 후 발견 보존 및 보상 중복 방지를 검토. Actions 52645660131에서 월드맵 슬롯·클릭 검사, 발견 로직 회귀검사, Java 테스트 8개, Paper 기동 및 기존 데이터 백업 확인 통과. 실제 지역 최초 진입과 재접속 보존은 플레이 검증이 남음. |
+| 0.31.0 월드맵 탐험 진행도 | CI 검증 중 | 지도 상단에 현재 지역, 발견 지역 수/전체 수, 첫 발견 경험치를 함께 표시. 맵 노드별 발견 배지와 연결되어 탐험 기록 확인 가능. 기존 좌표/지역 데이터 사용. 실제 첫 진입 보상 및 재접속 이후 기록은 플레이 검증 필요. |
 
 ## Estimated completion by area
 
@@ -66,10 +67,10 @@ These conservative estimates are against the full requested game, not percentage
 | Combat and classes | 24% |
 | Equipment and economy | 16% |
 | Art, HUD, and client experience | 15% |
-| World, town, and travel | 16% |
+| World, town, and travel | 17% |
 | Story and quests | 10% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 8% |
-| **Overall** | **About 20%** |
+| **Overall** | **About 21%** |
 
 ## Next work
 

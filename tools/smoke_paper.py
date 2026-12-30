@@ -72,6 +72,10 @@ def main():
     missing_discovery = [marker for marker in discovery_contract if marker not in discovery_source]
     if missing_discovery:
         raise SystemExit("Region discovery regression guard failed: " + ", ".join(missing_discovery))
+    map_progress_contract = ["발견한 지역: ", "discovered(player,z.id)", "첫 발견은 탐험 경험치 +75"]
+    missing_progress = [marker for marker in map_progress_contract if marker not in discovery_source]
+    if missing_progress:
+        raise SystemExit("World map progress display regression: " + ", ".join(missing_progress))
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]

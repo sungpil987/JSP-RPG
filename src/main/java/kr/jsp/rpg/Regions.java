@@ -110,7 +110,12 @@ final class Regions implements Listener {
         mapFuture(inv,12,Material.SNOW_BLOCK,"설원 던전","북쪽 설산 · 준비 중");
         mapFuture(inv,16,Material.MAGMA_BLOCK,"화산 지대","동쪽 화산 · 준비 중");
         mapFuture(inv,47,Material.SAND,"사막 던전","남서쪽 사막 · 준비 중");
-        inv.setItem(4,tile(Material.MAP,"§b대륙 월드맵 · 현재 "+Z.stream().filter(z->z.id.equals(idAt(player.getLocation()))).map(Zone::name).findFirst().orElse("미탐험 지역")));
+        String current=Z.stream().filter(z->z.id.equals(idAt(player.getLocation()))).map(Zone::name).findFirst().orElse("미탐험 지역");
+        long found=Z.stream().filter(z->discovered(player,z.id)).count();
+        ItemStack map=tile(Material.MAP,"§b대륙 월드맵");
+        ItemMeta mapMeta=map.getItemMeta();
+        mapMeta.setLore(List.of("§f현재 위치: "+current,"§b발견한 지역: "+found+" / "+Z.size(),"§7첫 발견은 탐험 경험치 +75"));
+        map.setItemMeta(mapMeta);inv.setItem(4,map);
         inv.setItem(49,tile(Material.ARROW,"§e메뉴로 돌아가기"));
     }
     private void mapFuture(Inventory inv,int slot,Material icon,String name,String subtitle){
