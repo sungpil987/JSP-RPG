@@ -58,7 +58,13 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.31.0 월드맵 탐험 진행도 | CI 통과 | 지도 상단에 현재 지역, 발견 지역 수/전체 수, 첫 발견 경험치를 함께 표시. 맵 노드별 발견 배지와 연결되어 탐험 기록 확인 가능. 기존 좌표/지역 데이터 사용. 실제 첫 진입 보상 및 재접속 이후 기록은 플레이 검증 필요. |
 | 0.33.0 Fabric HUD·캐릭터·월드맵 기반 | CI 통과 | Fabric 1.20.1 클라이언트 모듈. J키 화면 전환, 서버 연결 HUD, 캐릭터 능력치와 대륙 지도 화면. Paper 플러그인 메시지로 실제 레벨·체력·마나·골드·직업·지역·발견 데이터를 전달. 서버 단독 플레이 호환. Actions 52650234587에서 Fabric Gradle 빌드와 Paper Maven/Paper smoke 모두 통과. 별도 서버·클라이언트 아티팩트 생성. 장비/퀘스트 UI, 실제 1.20.1 클라이언트 실행, 설치 편의는 남음. |
 
-| 0.34.0 다크 판타지 UI 리워크 | CI 통과 | Fabric J키 화면을 금색 이중 테두리·코너 리벳·탭·상태 패널로 재구성. 캐릭터 화면에 서버 동기화 체력/마나/경험치 게이지와 골드/지역/발견 현황을 추가하고, 월드맵은 4개 실제 지역을 대륙 위 노드·연결 경로와 생물군계 라벨로 표시. 데이터에 없는 지역별 발견 상태는 임의로 표시하지 않음. 공개 CC0 UI 키트를 조사했으나 배포 페이지에서 원본 아카이브 직접 확보가 되지 않아 외부 그래픽 파일을 가져왔다고 주장하지 않음. Actions 52651543959에서 Fabric 클라이언트와 서버 아티팩트 생성, Paper 1.20.1 기동/마을 가져오기 검사를 통과. 실제 Minecraft 클라이언트 화면/해상도·가독성 검증은 남음. |\n\n| 0.35.0 장착 장비 UI 연동 | CI 통과 | Paper의 기존 장비 인벤토리를 읽어 주무기·투구·갑옷·각반·장화를 전용 클라이언트에 전달. 캐릭터 화면에 슬롯별 실장착 이름을 표시하며 빈 슬롯은 미장착 처리. 기존 플레이어 데이터 형식과 장비 아이템은 변경하지 않음. Actions 52655652102에서 Fabric 클라이언트와 Paper 빌드, Paper 기동·마을 가져오기 검사를 통과. 장착/해제 실시간 반영과 실제 게임 화면 검증은 남음. |\n\n## Estimated completion by area
+| 0.34.0 다크 판타지 UI 리워크 | CI 통과 | Fabric J키 화면을 금색 이중 테두리·코너 리벳·탭·상태 패널로 재구성. 캐릭터 화면에 서버 동기화 체력/마나/경험치 게이지와 골드/지역/발견 현황을 추가하고, 월드맵은 4개 실제 지역을 대륙 위 노드·연결 경로와 생물군계 라벨로 표시. 데이터에 없는 지역별 발견 상태는 임의로 표시하지 않음. 공개 CC0 UI 키트를 조사했으나 배포 페이지에서 원본 아카이브 직접 확보가 되지 않아 외부 그래픽 파일을 가져왔다고 주장하지 않음. Actions 52651543959에서 Fabric 클라이언트와 서버 아티팩트 생성, Paper 1.20.1 기동/마을 가져오기 검사를 통과. 실제 Minecraft 클라이언트 화면/해상도·가독성 검증은 남음. |
+
+| 0.35.0 장착 장비 UI 연동 | CI 통과 | Paper의 기존 장비 인벤토리를 읽어 주무기·투구·갑옷·각반·장화를 전용 클라이언트에 전달. 캐릭터 화면에 슬롯별 실장착 이름을 표시하며 빈 슬롯은 미장착 처리. 기존 플레이어 데이터 형식과 장비 아이템은 변경하지 않음. Actions 52655652102에서 Fabric 클라이언트와 Paper 빌드, Paper 기동·마을 가져오기 검사를 통과. 장착/해제 실시간 반영과 실제 게임 화면 검증은 남음. |
+
+| 0.36.0 HUD 자원바·좁은 화면 대응 | CI 대기 | Fabric HUD에 체력·마나·경험치 바를 함께 표시하고 폭 460px 미만에서 상단 레벨/골드·지역 패널을 축소. 게이지 값은 서버 동기화 데이터를 사용하고 0/max 경계에서 안전하게 그리도록 처리. 실제 스케일별 가독성은 클라이언트 확인 필요. |
+
+## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.
 
@@ -79,6 +85,7 @@ These conservative estimates are against the full requested game, not percentage
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression and restart cleanup end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
-5. Continue with licensed UI texture integration once the source files are retrievable, then add equipment/quest pages and connect real inventory/quest data.\n6. Continue with differentiated advancement branches, equipment 2.0, and authored connected region maps.
+5. Continue with licensed UI texture integration once the source files are retrievable, then add equipment/quest pages and connect real inventory/quest data.
+6. Continue with differentiated advancement branches, equipment 2.0, and authored connected region maps.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
