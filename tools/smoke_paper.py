@@ -42,6 +42,7 @@ def main():
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/RpgData.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/SkillBar.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/CombatPanel.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/EffectTiming.java"),
                         str(ROOT / "tools/UiProtocolCheck.java")], check=True)
         subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")

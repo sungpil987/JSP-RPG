@@ -1,6 +1,12 @@
 package kr.jsp.rpg.client;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffectCategory;
+import net.minecraft.util.Identifier;
+import java.util.ArrayList;
+import java.util.Comparator;
 
 final class RpgHud {
     private RpgHud(){}
@@ -15,15 +21,18 @@ final class RpgHud {
         int bottom=H-(int)Math.ceil(66/scale);
         boolean skills=cfg.showSkills&&JspClient.bar!=null&&JspClient.bar.fresh(JspClient.now());
         int stripTop=bottom-(cfg.showVitals?40:0)-(skills?36:0);
-        boolean canLower=stripTop>=190;
+        var player=MinecraftClient.getInstance().player;
+        boolean effects=cfg.showEffects&&player!=null&&!player.getStatusEffects().isEmpty();
+        int panelFloor=stripTop-(effects?27:0);
+        boolean canLower=panelFloor>=190;
         if(cfg.showIdentity){
-            int panelW=W<460?132:150,y=cfg.statusBottom&&canLower?stripTop-46:12;
+            int panelW=W<460?132:150,y=cfg.statusBottom&&canLower?panelFloor-46:12;
             c.fill(12,y,12+panelW,y+38,0xB516120D);c.fill(12,y,12+panelW,y+1,0xFFE0BD78);
             c.drawTextWithShadow(font,"Lv."+d.level+"  "+d.job,21,y+7,0xFFFFD98D);
             c.drawTextWithShadow(font,String.format("%,d G",d.gold),21,y+22,0xFFE8DFCE);
         }
         if(cfg.showMap){
-            int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?stripTop-62:12;
+            int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?panelFloor-62:12;
             c.fill(mapX,mapY,mapX+mapW,mapY+54,0xB516120D);c.fill(mapX,mapY,mapX+mapW,mapY+1,0xFFE0BD78);
             drawMiniMap(c,mapX+7,mapY+9);
             c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
@@ -37,6 +46,7 @@ final class RpgHud {
             bar(c,x,y+13,barW,7,d.hp,Math.max(1,d.maxHp),0xFFE34C43);
             bar(c,x,y+23,barW,4,d.xp,100,0xFFE5BE60);bar(c,x,y+30,barW,5,d.mana,Math.max(1,d.maxMana),0xFF438DC4);
         }
+        if(effects)drawEffects(c,W,panelFloor);
         if(skills)drawSkills(c,W,stripTop,d,JspClient.bar);
         boolean fighting=cfg.showCombat&&drawCombat(c,W,cfg.questLeft,JspClient.combat,JspClient.now());
         if(cfg.showQuest&&!d.questTitle.isEmpty()&&(!fighting||W>=480)){
@@ -91,10 +101,69 @@ final class RpgHud {
         c.drawTextWithShadow(font,font.trimToWidth(text,110),x+5,y+5,color);
     }
 
+    private static boolean harmful(StatusEffectInstance effect){
+        return effect.getEffectType().getCategory()==StatusEffectCategory.HARMFUL;
+    }
+
+    private static final Comparator<StatusEffectInstance> EFFECT_ORDER=Comparator
+        .comparingInt((StatusEffectInstance e)->EffectTiming.priority(harmful(e),e.getDuration()))
+        .thenComparingInt(e->e.getDuration()<0?Integer.MAX_VALUE:e.getDuration())
+        .thenComparing(e->e.getEffectType().getTranslationKey());
+
+    private static void drawEffects(DrawContext c,int width,int y){
+        var client=MinecraftClient.getInstance();
+        var font=client.textRenderer;
+        var effects=new ArrayList<>(client.player.getStatusEffects());
+        effects.removeIf(e->!e.shouldShowIcon()||e.getDuration()==0);
+        effects.sort(EFFECT_ORDER);
+        int side=Math.min(3,Math.max(1,(width-56)/204));
+        int step=Math.min(116,(width-56)/(2*side));
+        int capacity=side*2;
+        for(int i=0;i<Math.min(capacity,effects.size());i++){
+            int x=i%2==0?width/2-18-(i/2+1)*step:width/2+18+(i/2)*step;
+            int end=x+step-4;
+            c.fill(x,y,end,y+23,0xED17130F);
+            if(i==capacity-1&&effects.size()>capacity){
+                c.drawCenteredTextWithShadow(font,"+"+(effects.size()-i)+" 효과",(x+end)/2,y+8,0xFFECD2A3);
+                break;
+            }
+            var effect=effects.get(i);
+            int ticks=effect.getDuration();
+            int color=harmful(effect)?0xFFFF8F89:effect.getEffectType().isBeneficial()?0xFF87DAB3:0xFFB6C9E8;
+            c.fill(x,y,x+2,y+23,color);
+            var sprite=client.getStatusEffectSpriteManager().getSprite(effect.getEffectType());
+            c.drawSprite(x+4,y+3,0,16,16,sprite);
+            String name=effect.getEffectType().getName().getString();
+            String rank=effect.getAmplifier()>0?" "+(effect.getAmplifier()+1):"";
+            c.drawTextWithShadow(font,font.trimToWidth(name,step-30-font.getWidth(rank))+rank,x+23,y+2,color);
+            c.drawTextWithShadow(font,EffectTiming.label(ticks),x+23,y+13,EffectTiming.urgent(ticks)?0xFFFFBF55:0xFFEADCCC);
+        }
+    }
+
+    private static final java.util.Map<String,Identifier[]> ICONS=java.util.Map.of(
+        "회전 검기",icons("warrior"),
+        "화염탄",icons("mage"),
+        "관통 사격",icons("archer"),
+        "그림자 베기",icons("assassin"),
+        "신성 참격",icons("paladin"),
+        "영혼 수확",icons("necromancer"),
+        "나선 찌르기",icons("lancer"),
+        "연환권",icons("monk")
+    );
+    private static Identifier[] icons(String job){
+        Identifier[] icons=new Identifier[4];
+        for(int i=0;i<4;i++){
+            String name=i==2?"dodge":job+"_"+i;
+            icons[i]=new Identifier("jsp_rpg","textures/skills/"+name+".png");
+        }
+        return icons;
+    }
+
     private static void drawSkills(DrawContext c,int width,int y,RpgData d,SkillBar bar){
         var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
         long now=JspClient.now();
-        int step=Math.min(102,(width-16)/4);
+        int step=Math.min(116,(width-16)/4);
+        Identifier[] textures=ICONS.get(d.primary);
         int start=(width-4*step)/2;
         for(int i=0;i<4;i++){
             int x=start+i*step,w=step-3;
@@ -106,9 +175,17 @@ final class RpgHud {
             String title=switch(i){case 0->d.primary;case 1->d.secondary;case 2->"회피";default->d.ultimate;};
             c.fill(x,y,x+w,y+32,0xEA17130F);
             c.fill(x,y,x+w,y+1,accent);
-            c.fill(x+3,y+4,x+21,y+16,0xFF433725);
-            c.drawCenteredTextWithShadow(font,font.trimToWidth(JspClient.keyName(i),16),x+12,y+6,0xFFFFE2AA);
-            c.drawTextWithShadow(font,font.trimToWidth(title,w-26),x+24,y+6,0xFFF3E7D3);
+            int labelX=x+4;
+            if(textures!=null&&MinecraftClient.getInstance().getResourceManager().getResource(textures[i]).isPresent()){
+                c.fill(x+3,y+3,x+19,y+17,0xFF31261D);
+                c.drawTexture(textures[i],x+4,y+3,0,0,14,14,14,14);
+                if(!ready)c.fill(x+4,y+3,x+18,y+17,0x77000000);
+                labelX=x+21;
+            }
+            String key=font.trimToWidth(JspClient.keyName(i),16);
+            c.drawTextWithShadow(font,key,labelX,y+6,0xFFFFE2AA);
+            labelX+=font.getWidth(key)+4;
+            c.drawTextWithShadow(font,font.trimToWidth(title,x+w-labelX-2),labelX,y+6,0xFFF3E7D3);
             int tenths=(int)((left+99L)/100);
             String status=left>0?(tenths/10)+"."+(tenths%10)+"s":ready?"준비":reason;
             String cost=slot.cost()+" MP";

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 
 final class RpgHudConfig {
     private static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    boolean showEffects=true;
     boolean showCombat=true;
     boolean showSkills=true;
     boolean showIdentity=true,showMap=true,showQuest=true,showVitals=true;

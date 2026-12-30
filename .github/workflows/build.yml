@@ -45,7 +45,7 @@ jobs:
       - name: Package server launcher
         run: |
           mkdir -p dist/plugins
-          cp target/jsp-rpg-0.71.0.jar dist/plugins/JSP-RPG.jar
+          cp target/jsp-rpg-0.72.0.jar dist/plugins/JSP-RPG.jar
           cp start.bat start.ps1 README.md install-mythic.bat install-mythic.ps1 apply-mythic-content.bat apply-mythic-content.ps1 setup-town.bat setup-town.ps1 dist/
           cp -r optional-mythic dist/
           cp src/main/resources/jsp-pack.zip dist/JSP-ResourcePack.zip
@@ -73,8 +73,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.6'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare licensed skill icons
+        run: |
+          git init -q vendor/icons
+          git -C vendor/icons fetch --depth=1 https://github.com/game-icons/icons.git 82d948812bfe3f269ef8f731dcdb07b08160edc4
+          git -C vendor/icons checkout --detach FETCH_HEAD
+          python -m pip install CairoSVG==2.7.1
+          python tools/skill_art.py
       - name: Build Fabric client
         run: gradle -p client build --no-daemon
+      - name: Check packaged icons and attribution
+        run: python tools/skill_art.py client/build/libs/jsp-rpg-client-0.1.0.jar
       - uses: actions/upload-artifact@v4
         with:
           name: jsp-rpg-fabric-client

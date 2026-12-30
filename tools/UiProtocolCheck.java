@@ -83,6 +83,11 @@ public final class UiProtocolCheck {
         check(SkillBar.parse(skills.replace("1250","3001"),1000)==null);
         check(SkillBar.parse(skills.replace("1250","-1"),1000)==null);
         check(SkillBar.parse(skills+"|0",1000)==null);
+        check(EffectTiming.label(-1).equals("∞")&&EffectTiming.label(1).equals("1s"));
+        check(EffectTiming.label(1200).equals("1:00")&&EffectTiming.label(72000).equals("1h0m"));
+        check(EffectTiming.priority(true,1200)<EffectTiming.priority(false,100));
+        check(EffectTiming.urgent(100)&&!EffectTiming.urgent(101)&&!EffectTiming.urgent(-1));
+        System.out.println("Effect timing passed: expiry threshold, debuff priority and durations");
         CombatPanel panel=new CombatPanel();
         panel.accept(read(UiProtocol.frame("TARGET1|4|80|100|8|1|숲의 군주")),100);
         check(panel.target(100).boss()&&panel.target(100).name().equals("숲의 군주"));

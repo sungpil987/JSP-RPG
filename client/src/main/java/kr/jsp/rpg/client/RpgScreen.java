@@ -297,6 +297,7 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"화면 배치와 표시",x+18,y+15,GOLD);
         c.drawTextWithShadow(textRenderer,"설정은 이 클라이언트에 저장됩니다.",x+18,y+31,MUTED);
         rule(c,x+18,y+49,w-36);
+        settingButton(c,x+w-150,y+13,134,cfg.showEffects?"상태 효과 표시 중":"상태 효과 숨김");
         int bx=x+w-104,by=y+60;
         settingButton(c,bx,by,38,"−");
         c.drawCenteredTextWithShadow(textRenderer,String.format("%.0f%%",cfg.scale*100),bx+52,by+7,PALE);
@@ -471,6 +472,11 @@ final class RpgScreen extends Screen {
         }
         if(page==4){
             int sx=x+40,sy=y+108,sw=w-80,bx=sx+sw-104;
+            if(mouseX>=sx+sw-150&&mouseX<sx+sw-16&&mouseY>=sy+13&&mouseY<sy+38){
+                JspClient.HUD.showEffects=!JspClient.HUD.showEffects;
+                JspClient.HUD.save();
+                return true;
+            }
             if(mouseY>=sy+60&&mouseY<=sy+85){
                 if(mouseX>=bx&&mouseX<bx+38){JspClient.HUD.scale=Math.max(.75f,JspClient.HUD.scale-.05f);JspClient.HUD.save();return true;}
                 if(mouseX>=bx+68&&mouseX<bx+106){JspClient.HUD.scale=Math.min(1.4f,JspClient.HUD.scale+.05f);JspClient.HUD.save();return true;}
