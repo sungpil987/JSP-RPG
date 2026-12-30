@@ -83,6 +83,16 @@ def main():
     if 'request.startsWith("UNEQUIP|")' not in bridge_source or "unequipSlot(player,Integer.parseInt(request.substring(8)))" not in bridge_source:
         raise SystemExit("Client equipment unequip bridge regression")
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
+    if "String clientGearDetail(ItemStack item)" not in equipment_source:
+        raise SystemExit("Equipment client detail regression")
+    if '"SYNC4".equals(request)' not in bridge_source or "version>=4?\"SYNC4\"" not in bridge_source or "clientGearDetail(item)" not in bridge_source:
+        raise SystemExit("SYNC4 equipment detail regression")
+    data_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgData.java").read_text(encoding="utf-8")
+    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or "inventoryInfo=info" not in data_source:
+        raise SystemExit("SYNC4 client parser regression")
+    client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
+    if 'newest.writeString("SYNC4")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main:
+        raise SystemExit("SYNC4 compatibility polling regression")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:
@@ -108,6 +118,10 @@ def main():
         "inventorySearch+=chr",
         "GLFW.GLFW_KEY_BACKSPACE",
         "int[] result=new int[36];java.util.Arrays.fill(result,-1)",
+        "RpgData.GearInfo info=selectedInventorySlot>=0?d.inventoryInfo[selectedInventorySlot]:null",
+        "info.requiredLevel()",
+        "info.attack()",
+        "jobName(info.job())",
     ]
     missing_client = [marker for marker in client_contract if marker not in client_source]
     if missing_client:
