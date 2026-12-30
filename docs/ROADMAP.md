@@ -83,6 +83,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.48.0 서버 연동 장비 상세 | CI 통과 | [Actions run 52691816679](https://github.com/sungpil987/JSP-RPG/actions/runs/52691816679)에서 Fabric 클라이언트 빌드, Java 17 Paper 플러그인 빌드, Paper 1.20.1 기동·마을 임포트 스모크가 통과. 기존 SYNC/SYNC2/SYNC3 메시지를 유지하면서 SYNC4로 가방 장비의 실제 부위·희귀도·강화·요구 레벨·공격/방어/치명타·직업 제한 정보를 Fabric에 전달. 선택 패널은 이름 문자열을 추측하지 않고 서버 아이템 PDC 값을 표시. 저장 형식 변경 없음. 실제 클라이언트의 상세 동기화와 화면 배치는 게임 검증 대기. |
 | 0.49.0 장비 잠금·분실 방지 | CI 통과 | [Actions run 52693838201](https://github.com/sungpil987/JSP-RPG/actions/runs/52693838201)에서 Fabric 클라이언트 빌드와 Java 17 플러그인 빌드, Paper 1.20.1 기동·던전 생성·마을 임포트·HTTP 리소스팩·무기 바인딩·플레이어 데이터 백업 검사를 통과. 장비 아이템 PDC에 서버 권위 잠금 상태를 저장하고, Fabric 가방의 잠금 필터·중클릭 토글·잠금 표식과 상세 정보를 연동. 잠긴 장비는 드롭 이벤트와 공방 분해에서 거부. 기존 저장 형식은 유지하고 구형 SYNC/SYNC2/SYNC3/SYNC4 파서 호환. 실제 중클릭 동작, 잠금 상태 재접속 유지, 드롭/분해 차단은 게임 내 검증 대기. |
 | 0.50.0 대륙 확장·제2막 퀘스트 | CI 통과 | [Actions run 52696520379](https://github.com/sungpil987/JSP-RPG/actions/runs/52696520379)에서 Fabric 빌드와 Java 17 Paper 빌드, Paper 1.20.1 기동·던전 생성·마을 임포트·리소스팩·48개 무기 바인딩·백업 smoke 통과. 서리 봉우리(Lv.15), 붉은 모래바다(Lv.18), 화염 분화구(Lv.22)를 서버 이동/레벨 해금/지역 탐험·몬스터 생성에 연결하고 Stray·Husk·Blaze 계열 지역 개체와 분화구 보스 출현을 추가. Paper 지도와 Fabric 대륙 지도에 7개 노드와 이동 상태 표시. 스토리에 메인 3장, 지역 서브 의뢰 3개, 위험 개체 일일 의뢰 1개 추가. 기존 월드 저장은 보존하고 목적지는 기존 월드의 지역 좌표를 사용. 실제 좌표의 지형 적합성·전투 밸런스·퀘스트 완료/저장과 지도 조작은 클라이언트 검증 대기. 이 세 지역은 현재 자연 지형 기반이며 전용 건축물/새 별도 대륙 월드는 아직 구현되지 않음. |
+| 0.51.0 비파괴 개척 대륙·지역 랜드마크 | CI 통과 | [Actions run 52698719840](https://github.com/sungpil987/JSP-RPG/actions/runs/52698719840)에서 Fabric 빌드, Java 17 플러그인 빌드, Paper 1.20.1 시작과 dungeon/town/resource-pack/player-backup smoke 통과. 신규 `jsp_rpg_frontier` 월드가 없을 때만 자동 생성하고, 같은 이름의 기존 폴더가 소유 표식 없이 있으면 건드리지 않고 새 지역을 비활성화. 독립 월드 안에 설원·사막·황무지형 화산 지형 패치, 서리 성소·모래 관문·화산 웨이스톤을 생성. Paper 시작 시 웨이스톤/바닥 블록을 검증하고 CI에서 frontier 월드 폴더와 성공 로그를 확인. 기존 월드와 플레이어 데이터는 수정하지 않음. 실제 클라이언트의 지형 품질·이동 도착점·랜드마크 시야/전투는 플레이 확인 대기. |
 
 ## Estimated completion by area
 
@@ -94,10 +95,10 @@ These conservative estimates are against the full requested game, not percentage
 | Combat and classes | 25% |
 | Equipment and economy | 18% |
 | Art, HUD, and client experience | 20% |
-| World, town, and travel | 20% |
+| World, town, and travel | 22% |
 | Story and quests | 15% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 8% |
-| **Overall** | **About 24%** |
+| **Overall** | **About 25%** |
 
 ## Next work
 
@@ -106,6 +107,6 @@ These conservative estimates are against the full requested game, not percentage
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression, five-wide chamber connections, and restart cleanup end-to-end. The current chamber art is authored in the plugin; only replace it with a third-party map when redistribution and modification terms are explicit.
 5. In a live client, verify unequip, sort toggle, right-click details, category filters, search typing/clear, sorted-slot mapping, full-bag rejection, SYNC4/SYNC5 detailed gear data, locked filter and middle-click toggle, lock persistence across reconnect, drop/dismantle prevention, and full-bag rejection; then add drag-and-drop after those interactions pass. Continue licensed UI texture integration when source files are retrievable.
-6. Verify all seven region nodes, level/story gates, local terrain and mob balance in a live client. The three new regions currently sit on existing natural terrain; next build protected, authored landmarks/connected maps without overwriting current worlds, then continue equipment 2.0 and differentiated advancement branches.
+6. Verify all seven region nodes, level/story gates, arrival points, terrain and mob balance in a live client. The new frost/desert/volcano landmarks are in a separate automatically generated frontier world; continue with larger authored settlements, dungeons and connected routes while keeping existing worlds untouched, then equipment 2.0 and differentiated advancement branches.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
