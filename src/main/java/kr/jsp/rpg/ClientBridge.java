@@ -28,6 +28,7 @@ final class ClientBridge implements PluginMessageListener {
         else if("SYNC4".equals(request))send(player,4);
         else if("SYNC5".equals(request))send(player,5);
         else if("SYNC6".equals(request))send(player,6);
+        else if("DUNGEON".equals(request))plugin.dungeon().open(player);
         else if(request.startsWith("LOCK|")){
             try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,5);}
             catch(NumberFormatException ignored){player.sendMessage("§c잠금 요청을 읽을 수 없습니다.");}
