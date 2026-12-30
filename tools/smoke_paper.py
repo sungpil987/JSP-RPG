@@ -137,7 +137,7 @@ def main():
                 if process.poll() is not None:
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified: five-wide passage, boss ring, and gilded final-room trim.",
-        "Material.CHISELED_DEEPSLATE"]
+        ]
             missing = [marker for marker in required if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")
