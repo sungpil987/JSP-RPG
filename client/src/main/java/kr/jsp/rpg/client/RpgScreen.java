@@ -7,6 +7,8 @@ import net.minecraft.text.Text;
 final class RpgScreen extends Screen {
     private int page=0;
     private boolean inventoryMode=false;
+    private boolean raritySort=false;
+    private int selectedInventorySlot=-1;
     private String selectedRegion="";
     private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정"};
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
@@ -170,31 +172,61 @@ final class RpgScreen extends Screen {
     private void inventoryGrid(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         c.drawTextWithShadow(textRenderer,"장비 가방",x+16,y+15,GOLD);
-        c.drawTextWithShadow(textRenderer,"착용 가능한 JSP-RPG 장비만 표시",x+16,y+31,MUTED);
-        int gx=x+14,gy=y+54,slot=54,step=59;
+        c.drawTextWithShadow(textRenderer,"좌클릭 장착 · 우클릭 상세 확인",x+16,y+31,MUTED);
+        int sortX=x+w-116,sortY=y+35;
+        settingButton(c,sortX,sortY,100,raritySort?"정렬: 희귀도":"정렬: 기본순");
+        int gx=x+14,gy=y+64,slot=54,step=59;
+        int[] order=inventoryOrder(d);
         for(int i=0;i<36;i++){
+            int actual=order[i];
             int sx=gx+(i%9)*step,sy=gy+(i/9)*58;
-            String name=d.inventoryGear[i];
+            String name=d.inventoryGear[actual];
             int color=rarityColor(name);
             c.fill(sx,sy,sx+slot,sy+53,0xFF211A14);
             c.fill(sx,sy,sx+slot,sy+2,color);
             c.fill(sx+2,sy+3,sx+slot-2,sy+48,name.isEmpty()?0xFF17130F:0xFF30271D);
-            c.drawTextWithShadow(textRenderer,String.format("%02d",i+1),sx+5,sy+5,0xFF8E806B);
+            c.drawTextWithShadow(textRenderer,String.format("%02d",actual+1),sx+5,sy+5,0xFF8E806B);
+            if(actual==selectedInventorySlot){c.fill(sx+1,sy+1,sx+slot-1,sy+3,GOLD);c.fill(sx+1,sy+48,sx+slot-1,sy+50,GOLD);}
             if(name.isEmpty())c.drawCenteredTextWithShadow(textRenderer,"·",sx+slot/2,sy+22,0xFF514637);
             else c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(name,slot-8),sx+4,sy+22,PALE);
             c.fill(sx+2,sy+50,sx+slot-2,sy+51,0xFF54432D);
         }
         int rx=gx+9*step+6,rw=Math.max(1,x+w-14-rx);
         panel(c,rx,gy,rw,236);
-        c.drawTextWithShadow(textRenderer,"빠른 장착",rx+12,gy+14,GOLD);
+        c.drawTextWithShadow(textRenderer,"선택 장비",rx+12,gy+14,GOLD);
         rule(c,rx+12,gy+34,rw-24);
-        c.drawTextWithShadow(textRenderer,"아이템을 누르면",rx+12,gy+51,PALE);
-        c.drawTextWithShadow(textRenderer,"서버가 직업·레벨과",rx+12,gy+68,PALE);
-        c.drawTextWithShadow(textRenderer,"슬롯을 확인한 뒤",rx+12,gy+85,PALE);
-        c.drawTextWithShadow(textRenderer,"현재 장비와 교체합니다.",rx+12,gy+102,PALE);
-        c.drawTextWithShadow(textRenderer,"일반 아이템은 이 목록에",rx+12,gy+135,MUTED);
-        c.drawTextWithShadow(textRenderer,"표시하지 않습니다.",rx+12,gy+152,MUTED);
-        c.drawTextWithShadow(textRenderer,"서버 연결 "+(d.connected?"완료":"대기"),rx+12,gy+190,d.connected?0xFF9FCB9B:0xFFD49C76);
+        String selected=selectedInventorySlot>=0?d.inventoryGear[selectedInventorySlot]:"";
+        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"장비를 선택하세요":textRenderer.trimToWidth(selected,Math.max(30,rw-24)),rx+12,gy+53,selected.isEmpty()?MUTED:PALE);
+        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"우클릭으로 상세 정보":"희귀도 · "+rarityName(selected),rx+12,gy+79,selected.isEmpty()?MUTED:rarityColor(selected));
+        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"좌클릭으로 서버 장착":"가방 슬롯 · "+(selectedInventorySlot+1),rx+12,gy+101,0xFFC6A567);
+        c.drawTextWithShadow(textRenderer,"희귀도 정렬은 빈 칸을",rx+12,gy+139,MUTED);
+        c.drawTextWithShadow(textRenderer,"뒤로 보내고 같은 등급은",rx+12,gy+156,MUTED);
+        c.drawTextWithShadow(textRenderer,"원래 슬롯 순서를 유지합니다.",rx+12,gy+173,MUTED);
+        c.drawTextWithShadow(textRenderer,"서버 연결 "+(d.connected?"완료":"대기"),rx+12,gy+202,d.connected?0xFF9FCB9B:0xFFD49C76);
+    }
+    private int[] inventoryOrder(RpgData data){
+        Integer[] order=new Integer[36];
+        for(int i=0;i<36;i++)order[i]=i;
+        if(raritySort)java.util.Arrays.sort(order,(a,b)->{
+            int rankA=data.inventoryGear[a].isEmpty()?0:rarityRank(data.inventoryGear[a]);
+            int rankB=data.inventoryGear[b].isEmpty()?0:rarityRank(data.inventoryGear[b]);
+            int byRarity=Integer.compare(rankB,rankA);
+            return byRarity!=0?byRarity:Integer.compare(a,b);
+        });
+        int[] result=new int[36];
+        for(int i=0;i<36;i++)result[i]=order[i];
+        return result;
+    }
+    private int rarityRank(String name){
+        if(name.contains("신화"))return 6;
+        if(name.contains("전설"))return 5;
+        if(name.contains("영웅"))return 4;
+        if(name.contains("희귀"))return 3;
+        if(name.contains("고급"))return 2;
+        return name.isEmpty()?0:1;
+    }
+    private String rarityName(String name){
+        return switch(rarityRank(name)){case 6->"신화";case 5->"전설";case 4->"영웅";case 3->"희귀";case 2->"고급";default->"일반";};
     }
     private int rarityColor(String name){
         if(name.contains("신화"))return 0xFFD95A63;
@@ -315,6 +347,9 @@ final class RpgScreen extends Screen {
                 if(mouseX>=sx+sw-176&&mouseX<sx+sw-104){inventoryMode=false;return true;}
                 if(mouseX>=sx+sw-96&&mouseX<sx+sw-16){inventoryMode=true;return true;}
             }
+            if(inventoryMode&&mouseY>=sy+35&&mouseY<=sy+60&&mouseX>=sx+sw-116&&mouseX<sx+sw-16){
+                raritySort=!raritySort;return true;
+            }
             if(!inventoryMode){
                 int bodyW=sw,bodyH=h-140;
                 int left=Math.min(300,(bodyW-18)*2/5);
@@ -327,13 +362,16 @@ final class RpgScreen extends Screen {
                 }
             }
             if(inventoryMode){
-                int gx=sx+14,gy=sy+54,step=59,rowStep=58;
+                int gx=sx+14,gy=sy+64,step=59,rowStep=58;
                 int col=(int)((mouseX-gx)/step),row=(int)((mouseY-gy)/rowStep);
                 int dx=(int)mouseX-gx-col*step,dy=(int)mouseY-gy-row*rowStep;
                 if(col>=0&&col<9&&row>=0&&row<4&&dx>=0&&dx<54&&dy>=0&&dy<53){
-                    int slot=row*9+col;
-                    if(JspClient.DATA.connected&&!JspClient.DATA.inventoryGear[slot].isEmpty()){
-                        JspClient.equipInventorySlot(slot);return true;
+                    int visualSlot=row*9+col;
+                    int slot=inventoryOrder(JspClient.DATA)[visualSlot];
+                    if(!JspClient.DATA.inventoryGear[slot].isEmpty()){
+                        selectedInventorySlot=slot;
+                        if(button==1)return true;
+                        if(button==0&&JspClient.DATA.connected){JspClient.equipInventorySlot(slot);return true;}
                     }
                     return true;
                 }
