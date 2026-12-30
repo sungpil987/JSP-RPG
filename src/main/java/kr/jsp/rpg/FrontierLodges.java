@@ -137,6 +137,7 @@ final class FrontierLodges {
     void report(RpgPlugin p){
         p.getLogger().info("Frontier lodge readback: "+hearts.size()+" lodges, "+restored+" restored, "+verified+" blocks");
     }
+    boolean installed(String region){return hearts.containsKey(region);}
     boolean inside(Location l){
         for(Block b:hearts.values())if(b.getWorld()==l.getWorld()&&Math.abs(l.getBlockX()-b.getX())<=6
                 &&Math.abs(l.getBlockZ()-b.getZ()-2)<=5)return true;

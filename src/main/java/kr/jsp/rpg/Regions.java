@@ -37,6 +37,15 @@ final class Regions implements Listener {
     private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
+    private final FrontierContracts contracts=new FrontierContracts();
+
+    void contractKill(Player player,Monster mob){
+        String id=mob.getPersistentDataContainer().get(region,PersistentDataType.STRING);
+        if(frontierWorld==null||id==null||!lodges.installed(id)||player.getWorld()!=frontierWorld||mob.getWorld()!=frontierWorld
+                ||!id.equals(idAt(mob.getLocation()))||!RuinGuardians.playing(player)||!available(player,id))return;
+        contracts.kill(p,player,id);
+    }
+
     private final FrontierLodges lodges=new FrontierLodges();
     String lodgePacket(Player player,String zone){return lodges.packet(player,zone);}
     private final FrontierTrails trails=new FrontierTrails();
@@ -178,7 +187,8 @@ final class Regions implements Listener {
             if(!RuinGuardians.playing(player)||!available(player,idAt(block.getLocation()))
                     ||player.isDead()||player.getWorld()!=block.getWorld()||block.getLocation().add(.5,.5,.5).distanceSquared(player.getLocation())>25)return;
             if(travelCooling(player)){player.sendMessage("§c전투 종료 10초 후 휴식할 수 있습니다.");return;}
-            p.restAtLodge(player);
+            if(player.isSneaking())contracts.interact(p,player,idAt(block.getLocation()));
+            else p.restAtLodge(player);
             return;
         }
         if(player.isSneaking()&&player.getInventory().getItemInMainHand().getType().isAir()){

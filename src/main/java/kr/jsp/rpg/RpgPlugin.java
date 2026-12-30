@@ -182,6 +182,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         Monster slain=(Monster)e.getEntity();
         if(!Bestiary.belongs(this,slain,p))return;
         Bestiary.death(this,p,slain);
+        if(regions!=null)regions.contractKill(p,slain);
         UUID id=e.getEntity().getUniqueId();
         Byte type=e.getEntity().getPersistentDataContainer().get(mobKey,PersistentDataType.BYTE);
         int tier=type==null?0:type==3?3:type==2?2:1;
