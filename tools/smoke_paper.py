@@ -40,7 +40,7 @@ def main():
     dungeon_contract = [
         "room(run.slot(),run.wave())",
         "boolean boss=wave==3",
-        'case "crypt"->{Skeleton ranged=world.spawn(spawn,Skeleton.class)',
+        'default->{Skeleton ranged=world.spawn(spawn,Skeleton.class)',
         "활 파수꾼",
         "private void cleanupSlot(int slot)",
         'path+".slot",slot',
