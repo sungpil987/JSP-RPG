@@ -88,7 +88,7 @@ def main():
     if '"SYNC4".equals(request)' not in bridge_source or "version>=4?\"SYNC4\"" not in bridge_source or "clientGearDetail(item)" not in bridge_source:
         raise SystemExit("SYNC4 equipment detail regression")
     data_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgData.java").read_text(encoding="utf-8")
-    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or "inventoryInfo=info" not in data_source:
+    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4)" not in data_source:
         raise SystemExit("SYNC4 client parser regression")
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
     if 'newest.writeString("SYNC4")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main:
