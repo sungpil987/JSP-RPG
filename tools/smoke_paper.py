@@ -40,13 +40,15 @@ def main():
     dungeon_contract = [
         "room(run.slot(),run.wave())",
         "boolean boss=wave==3",
-        "Skeleton archer=world.spawn(spawn,Skeleton.class)",
+        'case "crypt"->{Skeleton ranged=world.spawn(spawn,Skeleton.class)',
         "활 파수꾼",
         "private void cleanupSlot(int slot)",
         'path+".slot",slot',
-        "record Run(int slot, int wave, Location origin, boolean hard, long startedAt)",
-        "startWave(killer,run.slot(),next,run.hard(),run.startedAt())",
-        'silent-crypt-hard-clears',
+        "record Run(int slot, int wave, Location origin, boolean hard, String theme, long startedAt)",
+        "startWave(killer,run.slot(),next,run.hard(),run.theme(),run.startedAt())",
+        'themeKey(run.theme())',
+        'private String theme(Player player)',
+        'case "crypt"->"grove"',
         "dungeon_boss",
         "startBossPattern(player,slot,hard)",
         "followupPending=true",
@@ -61,6 +63,10 @@ def main():
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    dungeon_themes = ['"grove"->"망각의 숲 성소"', '"ember"->"잿불 요새"', 'Material.MOSS_BLOCK', 'Material.CRIMSON_PLANKS', 'case "grove"->{Ravager guard=world.spawn(spawn,Ravager.class)', 'case "ember"->{Blaze guard=world.spawn(spawn,Blaze.class)', '§d던전 테마: ', 'slot==22']
+    missing_themes = [marker for marker in dungeon_themes if marker not in dungeon_source]
+    if missing_themes:
+        raise SystemExit("Themed dungeon regression: " + ", ".join(missing_themes))
     creature_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Creatures.java").read_text(encoding="utf-8")
     creature_contract = ["String diagnostic(Player player)", "커스텀 몬스터=12블록 안에 없음", "판정폭×높이=", "표시파트="]
     missing_creature = [marker for marker in creature_contract if marker not in creature_source]
