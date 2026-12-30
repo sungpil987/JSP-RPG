@@ -19,7 +19,10 @@ final class Regions implements Listener {
         new Zone("haven","은빛 쉼터",1,0,0,35,0,"안전 지역 · 모험의 시작"),
         new Zone("woods","안개 숲",1,120,0,45,5,"타락한 병사 · 초보 모험가 사냥터"),
         new Zone("ruins","황혼 폐허",5,300,80,55,6,"저주받은 기사 · 해골 궁수"),
-        new Zone("abyss","잿빛 전장",12,480,-100,65,7,"폐허의 수호자 · 정예 몬스터"));
+        new Zone("abyss","잿빛 전장",12,480,-100,65,7,"폐허의 수호자 · 정예 몬스터"),
+        new Zone("frost","서리 봉우리",15,-220,-150,70,7,"서리 망령 · 설산 정찰대"),
+        new Zone("dunes","붉은 모래바다",18,-180,240,75,8,"모래 약탈자 · 고대 파수꾼"),
+        new Zone("volcano","화염 분화구",22,650,170,80,8,"잿불 정령 · 화산 군주"));
     private final RpgPlugin p;
     private final NamespacedKey type,region;
     private final Map<UUID,String> current=new HashMap<>();
@@ -94,7 +97,7 @@ final class Regions implements Listener {
         if(player.teleport(dest)){player.sendTitle("§6"+z.name,"§7"+z.description,10,45,15);player.playSound(player.getLocation(),Sound.BLOCK_PORTAL_TRAVEL,.35f,1.4f);}
     }
     String idAt(int slot){
-        return switch(slot){case 32->"haven";case 22->"woods";case 25->"ruins";case 42->"abyss";default->null;};
+        return switch(slot){case 32->"haven";case 22->"woods";case 25->"ruins";case 42->"abyss";case 12->"frost";case 47->"dunes";case 16->"volcano";default->null;};
     }
     private ItemStack atlas(Player player){
         String key=player.getWorld().getName();
@@ -160,7 +163,7 @@ final class Regions implements Listener {
         for(int slot:volcanic)inv.setItem(slot,tile(Material.RED_STAINED_GLASS_PANE,"§c화산"));
         // Gold route markers tie the existing travel destinations into one readable continent.
         for(int slot:new int[]{21,30,31,33,40,41})inv.setItem(slot,tile(Material.YELLOW_STAINED_GLASS_PANE,"§6대륙 길"));
-        int[] positions={32,22,25,42};
+        int[] positions={32,22,25,42,12,47,16};
         for(int a=0;a<Z.size();a++){
             Zone z=Z.get(a);int slot=positions[a];
             boolean unlocked=available(player,z.id);
@@ -170,9 +173,6 @@ final class Regions implements Listener {
             meta.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,discovered(player,z.id)?"§b✦ 발견 기록 있음":"§8미발견","§7"+(unlocked?"클릭하여 이동":z.id.equals("haven")?"마을 설치 확인 필요":"스토리 또는 레벨 미해금"),"§7전투 후 10초 이동 제한"));
             item.setItemMeta(meta);inv.setItem(slot,item);
         }
-        mapFuture(inv,12,Material.SNOW_BLOCK,"설원 던전","북쪽 설산 · 준비 중");
-        mapFuture(inv,16,Material.MAGMA_BLOCK,"화산 지대","동쪽 화산 · 준비 중");
-        mapFuture(inv,47,Material.SAND,"사막 던전","남서쪽 사막 · 준비 중");
         String current=Z.stream().filter(z->z.id.equals(idAt(player.getLocation()))).map(Zone::name).findFirst().orElse("미탐험 지역");
         long found=Z.stream().filter(z->discovered(player,z.id)).count();
         ItemStack map=atlas(player);
@@ -214,18 +214,26 @@ final class Regions implements Listener {
             int x=l.getBlockX()+(int)(Math.cos(theta)*dist),zz=l.getBlockZ()+(int)(Math.sin(theta)*dist);
             if(Math.hypot(a.getX()-x,a.getZ()-zz)>z.radius)continue;
             Location dest=safe(l.getWorld(),x,zz,false);if(dest==null||Math.abs(dest.getY()-l.getY())>12)continue;
-            boolean boss=z.id.equals("abyss")&&random.nextInt(8)==0&&a.getWorld().getNearbyEntities(l,48,35,48).stream().noneMatch(e->Byte.valueOf((byte)3).equals(e.getPersistentDataContainer().get(type,PersistentDataType.BYTE)));
-            EntityType kind=z.id.equals("woods")?EntityType.HUSK:z.id.equals("ruins")&&random.nextBoolean()?EntityType.SKELETON:EntityType.HUSK;
-            if(p.creatures()!=null){String model=boss?"treant":z.id.equals("woods")?(random.nextBoolean()?"sprout":"crab"):z.id.equals("ruins")?"hornbeast":(random.nextBoolean()?"hornbeast":"treant");
+            boolean boss=(z.id.equals("abyss")||z.id.equals("volcano"))&&random.nextInt(8)==0&&a.getWorld().getNearbyEntities(l,48,35,48).stream().noneMatch(e->Byte.valueOf((byte)3).equals(e.getPersistentDataContainer().get(type,PersistentDataType.BYTE)));
+            EntityType kind=switch(z.id){
+                case "woods","dunes"->EntityType.HUSK;
+                case "ruins"->random.nextBoolean()?EntityType.SKELETON:EntityType.HUSK;
+                case "frost"->EntityType.STRAY;
+                case "volcano"->EntityType.BLAZE;
+                default->EntityType.HUSK;
+            };
+            if(p.creatures()!=null&&(z.id.equals("woods")||z.id.equals("ruins")||z.id.equals("abyss"))){
+                String model=boss?"treant":z.id.equals("woods")?(random.nextBoolean()?"sprout":"crab"):z.id.equals("ruins")?"hornbeast":(random.nextBoolean()?"hornbeast":"treant");
                 Monster custom=p.creatures().spawn(dest,model,boss,z.id.equals("woods")?1:2);
                 if(custom!=null){custom.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);break;}
             }
             Monster m=(Monster)l.getWorld().spawnEntity(dest,kind);
             int tier=boss?3:z.id.equals("woods")?1:2;
-            double health=boss?180:z.id.equals("woods")?35:z.id.equals("ruins")?70:100;
+            double health=boss?190:switch(z.id){case "woods"->35;case "ruins"->70;case "frost"->95;case "dunes"->110;case "volcano"->130;default->100;};
             var hp=m.getAttribute(Attribute.GENERIC_MAX_HEALTH);if(hp!=null)hp.setBaseValue(health);m.setHealth(health);
-            var damage=m.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);if(damage!=null)damage.setBaseValue(boss?8:tier==2?5:3);
-            m.setCustomName(boss?"§4◆ Lv.15 잿빛 수호자":z.id.equals("woods")?"§cLv.3 타락한 병사":z.id.equals("ruins")?"§6Lv.7 저주받은 기사":"§cLv.12 잿빛 정예병");
+            var damage=m.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);if(damage!=null)damage.setBaseValue(boss?9:z.id.equals("volcano")?7:tier==2?5:3);
+            String label=switch(z.id){case "woods"->"§cLv.3 타락한 병사";case "ruins"->"§6Lv.7 저주받은 기사";case "abyss"->"§cLv.12 잿빛 정예병";case "frost"->"§bLv.15 서리 망령";case "dunes"->"§eLv.18 모래 약탈자";case "volcano"->"§6Lv.22 잿불 정령";default->"§c지역 정예병";};
+            m.setCustomName(boss?(z.id.equals("volcano")?"§4◆ Lv.25 화산 군주":"§4◆ Lv.15 잿빛 수호자"):label);
             m.setCustomNameVisible(true);m.setRemoveWhenFarAway(true);
             m.getPersistentDataContainer().set(type,PersistentDataType.BYTE,(byte)tier);m.getPersistentDataContainer().set(region,PersistentDataType.STRING,z.id);
             break;
