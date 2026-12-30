@@ -68,6 +68,25 @@ final class Regions implements Listener {
             frontierWorld=null;
         }
     }
+    private void shapeFrontierTerrain(Zone zone,Biome biome,int baseY){
+        Material sub=zone.id.equals("frost")?Material.STONE:zone.id.equals("dunes")?Material.SANDSTONE:Material.NETHERRACK;
+        int radius=56;
+        for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+            double distance=Math.hypot(dx,dz);if(distance>radius)continue;
+            double wave=Math.sin((dx+zone.x)*.11)*1.25+Math.cos((dz-zone.z)*.09)*1.35+Math.sin((dx+dz)*.045)*1.1;
+            int dunes=zone.id.equals("dunes")?(int)Math.round(Math.abs(Math.sin(dx*.07)+Math.cos(dz*.055))*1.6):0;
+            int target=baseY+(int)Math.round(wave)+(zone.id.equals("volcano")?(int)Math.max(0,3-Math.abs(wave)):0)+dunes;
+            int x=zone.x+dx,z=zone.z+dz;
+            int oldTop=frontierWorld.getHighestBlockYAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
+            int start=Math.max(frontierWorld.getMinHeight()+1,Math.min(oldTop,target)-4);
+            for(int y=start;y<target;y++)frontierWorld.getBlockAt(x,y,z).setType(sub,false);
+            Material top=zone.id.equals("frost")?Material.SNOW_BLOCK:zone.id.equals("dunes")?Material.SAND:(Math.floorMod(x*31+z*17,7)==0?Material.BLACKSTONE:Material.BASALT);
+            if(zone.id.equals("frost")&&Math.floorMod(x*13+z*7,37)==0)top=Material.PACKED_ICE;
+            if(zone.id.equals("volcano")&&Math.floorMod(x*19-z*11,43)==0)top=Material.MAGMA_BLOCK;
+            frontierWorld.getBlockAt(x,target,z).setType(top,false);
+            for(int y=target+1;y<=Math.max(target+8,oldTop+1);y++)frontierWorld.getBlockAt(x,y,z).setType(Material.AIR,false);
+        }
+    }
     private void buildFrontierRegion(Zone zone,Biome biome,Material floor,Material trim,Material accent,Material light){
         if(zone==null||frontierWorld==null)throw new IllegalStateException("Frontier zone or world missing");
         int cx=zone.x,cz=zone.z;
@@ -77,6 +96,7 @@ final class Regions implements Listener {
         Location surface=safe(frontierWorld,cx,cz,true);
         if(surface==null)throw new IllegalStateException("No safe landmark surface at "+zone.id);
         int baseY=surface.getBlockY()-1;
+        shapeFrontierTerrain(zone,biome,baseY);
         for(int dx=-8;dx<=8;dx++)for(int dz=-8;dz<=8;dz++){
             int edge=Math.max(Math.abs(dx),Math.abs(dz));
             Material tile=edge==8?trim:dx==0||dz==0?accent:floor;
@@ -97,6 +117,8 @@ final class Regions implements Listener {
         frontierWorld.getBlockAt(cx,baseY,cz).setType(floor,false);
         frontierWorld.getBlockAt(cx,baseY+1,cz).setType(Material.AIR,false);
         frontierWorld.getBlockAt(cx,baseY+2,cz).setType(Material.AIR,false);
+        if(frontierWorld.getBlockAt(cx+4,baseY+1,cz).getType()!=Material.LODESTONE||frontierWorld.getBlockAt(cx,baseY,cz).getType()!=floor)
+            throw new IllegalStateException("Frontier landmark block verification failed: "+zone.id);
     }
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){
