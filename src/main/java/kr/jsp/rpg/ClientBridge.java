@@ -27,6 +27,7 @@ final class ClientBridge implements PluginMessageListener {
         else if("SYNC3".equals(request))send(player,3);
         else if("SYNC4".equals(request))send(player,4);
         else if("SYNC5".equals(request))send(player,5);
+        else if("SYNC6".equals(request))send(player,6);
         else if(request.startsWith("LOCK|")){
             try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,5);}
             catch(NumberFormatException ignored){player.sendMessage("§c잠금 요청을 읽을 수 없습니다.");}
@@ -53,7 +54,7 @@ final class ClientBridge implements PluginMessageListener {
         String region=plugin.regions().idAt(p.getLocation());
         int found=plugin.regions().discoveredCount(p);
         String[] tracked=plugin.story().clientTrack(p);
-        List<String> fields=new ArrayList<>(List.of(version>=5?"SYNC5":version>=4?"SYNC4":version>=3?"SYNC3":extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
+        List<String> fields=new ArrayList<>(List.of(version>=6?"SYNC6":version>=5?"SYNC5":version>=4?"SYNC4":version>=3?"SYNC3":extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
             Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
@@ -68,7 +69,7 @@ final class ClientBridge implements PluginMessageListener {
             for(int i=0;i<4;i++)fields.add(Integer.toString(plugin.progression().rank(p,i)));
             if(version>=3){
                 for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
-                String[] ids={"haven","woods","ruins","abyss"};
+                String[] ids={"haven","woods","ruins","abyss","frost","dunes","volcano"};
                 for(String id:ids)fields.add(plugin.regions().available(p,id)?"1":"0");
                 for(String id:ids)fields.add(plugin.regions().clientDiscovered(p,id)?"1":"0");
                 for(String id:ids)fields.add(Integer.toString(plugin.regions().requiredLevel(id)));
