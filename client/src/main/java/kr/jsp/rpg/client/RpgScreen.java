@@ -176,11 +176,12 @@ final class RpgScreen extends Screen {
     private void inventoryGrid(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         c.drawTextWithShadow(textRenderer,"장비 가방",x+16,y+15,GOLD);
-        c.drawTextWithShadow(textRenderer,"좌클릭 장착 · 우클릭 상세 확인",x+16,y+31,MUTED);
+        c.drawTextWithShadow(textRenderer,"좌 장착 · 우 상세 · 중 잠금/해제",x+16,y+31,MUTED);
         filterChip(c,x+14,y+35,54,"전체",inventoryFilter==0);
         filterChip(c,x+74,y+35,54,"무기",inventoryFilter==1);
         filterChip(c,x+134,y+35,54,"방어구",inventoryFilter==2);
-        int searchX=x+194,searchW=Math.max(72,w-322),searchY=y+35;
+        filterChip(c,x+194,y+35,48,"잠금",inventoryFilter==3);
+        int searchX=x+250,searchW=Math.max(72,w-378),searchY=y+35;
         c.fill(searchX,searchY,searchX+searchW,searchY+25,0xFF17130F);
         c.fill(searchX,searchY,searchX+searchW,searchY+1,searchFocused?GOLD:0xFF6B5030);
         c.fill(searchX,searchY+24,searchX+searchW,searchY+25,0xFF6B5030);
@@ -203,6 +204,7 @@ final class RpgScreen extends Screen {
             if(actual>=0&&actual==selectedInventorySlot){c.fill(sx+1,sy+1,sx+slot-1,sy+3,GOLD);c.fill(sx+1,sy+48,sx+slot-1,sy+50,GOLD);}
             if(name.isEmpty())c.drawCenteredTextWithShadow(textRenderer,"·",sx+slot/2,sy+22,0xFF514637);
             else c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(name,slot-8),sx+4,sy+22,PALE);
+            if(actual>=0&&d.inventoryInfo[actual].locked())c.drawCenteredTextWithShadow(textRenderer,"L",sx+slot-9,sy+8,0xFFFFD77A);
             c.fill(sx+2,sy+50,sx+slot-2,sy+51,0xFF54432D);
         }
         int rx=gx+9*step+6,rw=Math.max(1,x+w-14-rx);
@@ -214,6 +216,7 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"장비를 선택하세요":textRenderer.trimToWidth(selected,Math.max(30,rw-24)),rx+12,gy+53,selected.isEmpty()?MUTED:PALE);
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"우클릭으로 상세 정보":"희귀도 · "+rarityName(selected),rx+12,gy+79,selected.isEmpty()?MUTED:rarityColor(selected));
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"좌클릭으로 서버 장착":"가방 슬롯 · "+(selectedInventorySlot+1),rx+12,gy+101,0xFFC6A567);
+        c.drawTextWithShadow(textRenderer,info!=null&&info.locked()?"잠금됨 · 드롭/분해 보호":"중클릭으로 잠금 설정/해제",rx+12,gy+122,info!=null&&info.locked()?0xFFFFD77A:MUTED);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"장비 옵션 동기화 대기":"부위 · "+info.slot(),rx+12,gy+139,info==null||info.slot().isEmpty()?MUTED:PALE);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"새 클라이언트 데이터 필요":"요구 레벨 · "+info.requiredLevel(),rx+12,gy+156,MUTED);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"강화 +"+info.upgrade()+"  ·  "+jobName(info.job()),rx+12,gy+173,0xFFC6A567);
@@ -227,15 +230,17 @@ final class RpgScreen extends Screen {
         c.fill(x,y+24,x+w,y+25,active?GOLD:0xFF6B5030);
         c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+8,active?PALE:MUTED);
     }
-    private boolean inventoryMatches(String name){
+    private boolean inventoryMatches(RpgData data,int slot){
+        String name=data.inventoryGear[slot];
         if(name.isEmpty())return inventoryFilter==0&&inventorySearch.isEmpty();
         if(inventoryFilter==1&&!name.contains("무기"))return false;
         if(inventoryFilter==2&&!(name.contains("투구")||name.contains("갑옷")||name.contains("각반")||name.contains("장화")))return false;
+        if(inventoryFilter==3&&!data.inventoryInfo[slot].locked())return false;
         return inventorySearch.isEmpty()||name.toLowerCase(java.util.Locale.ROOT).contains(inventorySearch.toLowerCase(java.util.Locale.ROOT));
     }
     private int[] inventoryOrder(RpgData data){
         java.util.ArrayList<Integer> matches=new java.util.ArrayList<>();
-        for(int i=0;i<36;i++)if(inventoryMatches(data.inventoryGear[i]))matches.add(i);
+        for(int i=0;i<36;i++)if(inventoryMatches(data,i))matches.add(i);
         if(raritySort)matches.sort((a,b)->{
             int rankA=data.inventoryGear[a].isEmpty()?0:rarityRank(data.inventoryGear[a]);
             int rankB=data.inventoryGear[b].isEmpty()?0:rarityRank(data.inventoryGear[b]);
@@ -384,7 +389,8 @@ final class RpgScreen extends Screen {
                 if(mouseX>=sx+14&&mouseX<sx+68){inventoryFilter=0;return true;}
                 if(mouseX>=sx+74&&mouseX<sx+128){inventoryFilter=1;return true;}
                 if(mouseX>=sx+134&&mouseX<sx+188){inventoryFilter=2;return true;}
-                int searchX=sx+194,searchW=Math.max(72,sw-322);
+                if(mouseX>=sx+194&&mouseX<sx+242){inventoryFilter=3;return true;}
+                int searchX=sx+250,searchW=Math.max(72,sw-378);
                 if(mouseX>=searchX&&mouseX<searchX+searchW){
                     if(mouseX>=searchX+searchW-24)inventorySearch="";else searchFocused=true;
                     return true;
@@ -412,6 +418,7 @@ final class RpgScreen extends Screen {
                     if(slot>=0&&!JspClient.DATA.inventoryGear[slot].isEmpty()){
                         selectedInventorySlot=slot;
                         if(button==1)return true;
+                        if(button==2&&JspClient.DATA.connected){JspClient.toggleGearLock(slot);return true;}
                         if(button==0&&JspClient.DATA.connected){JspClient.equipInventorySlot(slot);return true;}
                     }
                     return true;
