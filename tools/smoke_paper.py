@@ -202,10 +202,13 @@ def main():
                 if process.poll() is not None:
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified: five-wide passage, boss ring, and gilded final-room trim.",
+            "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",
         ]
             missing = [marker for marker in required if marker not in text]
             if "은빛 쉼터 가져오기 완료" not in text:
                 missing.append("successful town schematic import")
+            if not (server_dir / "jsp_rpg_frontier").is_dir():
+                missing.append("isolated frontier world folder")
             backups=plugins/"JSP-RPG"/"backups"
             if not backups.is_dir() or not list(backups.glob("config-*.yml")):
                 missing.append("player-data config snapshot")
