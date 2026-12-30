@@ -116,6 +116,10 @@ def main():
     missing_craft = [marker for marker in accessory_craft_contract if marker not in equipment_source]
     if missing_craft:
         raise SystemExit("Accessory crafting regression: " + ", ".join(missing_craft))
+    set_contract = ['private Map<String,Integer> activeSets(Player p)', 'sets.getOrDefault("석실 수호",0)>=2', 'sets.getOrDefault("황혼 감시자",0)>=2', 'sets.getOrDefault("봉인 파수",0)>=2', 'sets.getOrDefault("고대 수호",0)>=4', 'setDamageReduction(target)', 'setKey,PersistentDataType.STRING,switch(target)']
+    missing_set = [marker for marker in set_contract if marker not in equipment_source]
+    if missing_set:
+        raise SystemExit("Distinct set bonus regression: " + ", ".join(missing_set))
     screen_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
     screen_contract = ['String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"}', 'for(int slot=0;slot<8;slot++)', 'item.equals("미장착")?MUTED:PALE']
     missing_screen = [marker for marker in screen_contract if marker not in screen_source]

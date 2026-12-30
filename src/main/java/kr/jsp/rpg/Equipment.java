@@ -131,7 +131,7 @@ final class Equipment implements Listener {
         String part=str(i,slot),job=str(i,weapon);
         m.setDisplayName(C[rank]+R[rank]+" · "+part+(up>0?" §e+"+up:""));
         List<String> lore=new ArrayList<>(List.of("§7━━━━━━━━━━━━━━","§7필요 레벨 §f"+n(i,req),"§7직업 §f"+(job.isEmpty()?"공용":switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";case "ASSASSIN"->"암살자";case "PALADIN"->"성기사";case "NECROMANCER"->"강령술사";case "LANCER"->"창술사";case "MONK"->"무투가";default->job;})));
-        String set=str(i,setKey);if(!set.isEmpty()){lore.add("§d세트 · "+set);lore.add("§72부위 · 공격력 3% 증가");lore.add("§74부위 · 받는 피해 8% 감소");}
+        String set=str(i,setKey);if(!set.isEmpty()){lore.add("§d세트 · "+set);lore.add("§72부위 · "+setTwoBonus(set));lore.add("§74부위 · "+setFourBonus(set));}
         if(n(i,atk)>0)lore.add("§c공격력 +"+(n(i,atk)+up*2));
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
@@ -162,27 +162,65 @@ final class Equipment implements Listener {
         String path=plugin.playerPath(p)+".accessories."+key;
         plugin.getConfig().set(path,item==null?null:item.clone());plugin.changed();
     }
-    private int setPieces(Player p){
+    private Map<String,Integer> activeSets(Player p){
         Map<String,Integer> counts=new HashMap<>();
-        for(ItemStack item:p.getInventory().getArmorContents()){
+        for(ItemStack item:equipped(p)){
             String set=str(item,setKey);
-            if(!set.isEmpty()&&isGear(item)&&usable(p,item))counts.merge(set,1,Integer::sum);
+            if(!set.isEmpty())counts.merge(set,1,Integer::sum);
         }
-        int best=0;for(int count:counts.values())best=Math.max(best,count);return best;
+        return counts;
     }
+    private int setPieces(Player p){
+        int best=0;for(int count:activeSets(p).values())best=Math.max(best,count);return best;
+    }
+    private double setAttackMultiplier(Player p){
+        Map<String,Integer> sets=activeSets(p);double multiplier=1.0;
+        if(sets.getOrDefault("석실 수호",0)>=2)multiplier*=1.03;
+        if(sets.getOrDefault("황혼 감시자",0)>=4)multiplier*=1.05;
+        if(sets.getOrDefault("고대 수호",0)>=2)multiplier*=1.04;
+        return multiplier;
+    }
+    private double setDamageReduction(Player p){
+        Map<String,Integer> sets=activeSets(p);
+        return (sets.getOrDefault("석실 수호",0)>=4?.08:0)+(sets.getOrDefault("봉인 파수",0)>=4?.06:0);
+    }
+    private String setTwoBonus(String set){return switch(set){
+        case "석실 수호"->"공격력 3% 증가";case "황혼 감시자"->"치명타 +5%";
+        case "봉인 파수"->"방어력 +4";case "고대 수호"->"공격력 4% 증가";
+        default->"세트 효과 활성";
+    };}
+    private String setFourBonus(String set){return switch(set){
+        case "석실 수호"->"받는 피해 8% 감소";case "황혼 감시자"->"공격력 5% 증가";
+        case "봉인 파수"->"받는 피해 6% 감소";case "고대 수호"->"치명타 +8%";
+        default->"추가 세트 효과 활성";
+    };}
     private int stat(Player p,NamespacedKey key){
-        int value=0;for(ItemStack i:equipped(p))value+=n(i,key)+(key.equals(atk)&&n(i,atk)>0?n(i,upgrade)*2:key.equals(def)&&n(i,def)>0?n(i,upgrade):0);return value;
+        int value=0;
+        for(ItemStack i:equipped(p))value+=n(i,key)+(key.equals(atk)&&n(i,atk)>0?n(i,upgrade)*2:key.equals(def)&&n(i,def)>0?n(i,upgrade):0);
+        Map<String,Integer> sets=activeSets(p);
+        if(key.equals(crit)){
+            if(sets.getOrDefault("황혼 감시자",0)>=2)value+=5;
+            if(sets.getOrDefault("고대 수호",0)>=4)value+=8;
+        }
+        if(key.equals(def)&&sets.getOrDefault("봉인 파수",0)>=2)value+=4;
+        return value;
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void damage(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player a?a:e.getDamager() instanceof Projectile b&&b.getShooter() instanceof Player c?c:null;
         if(p!=null&&e.getEntity() instanceof Monster){
             if(!usable(p,p.getInventory().getItemInMainHand())){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
-            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p)*(setPieces(p)>=2?1.03:1.0);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
+            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p)*setAttackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
         }
-        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target)+(setPieces(target)>=4?.08:0))));
+        if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target)+setDamageReduction(target))));
     }
-    List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5세트 방어구 "+setPieces(p)+"/4");}
+    List<String> statsLines(Player p){
+        List<String> lines=new ArrayList<>(List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),
+            "§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%",
+            "§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5최고 세트 "+setPieces(p)+"/4"));
+        activeSets(p).forEach((name,pieces)->lines.add("§d"+name+" §f"+pieces+"/4 §7"+(pieces>=4?setFourBonus(name):pieces>=2?setTwoBonus(name):"세트 부품 수집 중")));
+        return lines;
+    }
     int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
     String clientGearDetail(ItemStack item){
         if(!isGear(item))return "";
@@ -337,6 +375,7 @@ final class Equipment implements Listener {
         ItemStack item=new ItemStack(material);ItemMeta meta=item.getItemMeta();var data=meta.getPersistentDataContainer();
         data.set(rarity,PersistentDataType.INTEGER,2);data.set(upgrade,PersistentDataType.INTEGER,0);
         data.set(req,PersistentDataType.INTEGER,5);data.set(slot,PersistentDataType.STRING,target);
+        data.set(setKey,PersistentDataType.STRING,switch(target){case "반지"->"석실 수호";case "목걸이"->"황혼 감시자";default->"봉인 파수";});
         data.set(gearUid,PersistentDataType.STRING,UUID.randomUUID().toString());
         switch(target){
             case "반지"->{data.set(atk,PersistentDataType.INTEGER,4);data.set(def,PersistentDataType.INTEGER,0);data.set(crit,PersistentDataType.INTEGER,9);}
