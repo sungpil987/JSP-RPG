@@ -274,7 +274,7 @@ final class RpgScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+9,enabled?PALE:MUTED);
     }
     private String regionLabel(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"지역";};}
-    private int regionIndex(String id){return switch(id){case "haven"->0;case "woods"->1;case "ruins"->2;case "abyss"->3;default->-1;}}
+    private int regionIndex(String id){return switch(id){case "haven"->0;case "woods"->1;case "ruins"->2;case "abyss"->3;default->-1;};}
     private void mapLabel(DrawContext c,String label,double x,double y){
         int px=(int)x,py=(int)y;c.fill(px-4,py-2,px+textRenderer.getWidth(label)+5,py+12,0x8D0E0B08);
         c.drawTextWithShadow(textRenderer,label,px,py,0xFFEDE1CA);

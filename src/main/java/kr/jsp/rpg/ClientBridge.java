@@ -61,7 +61,7 @@ final class ClientBridge implements PluginMessageListener {
                 for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
                 String[] ids={"haven","woods","ruins","abyss"};
                 for(String id:ids)fields.add(plugin.regions().available(p,id)?"1":"0");
-                for(String id:ids)fields.add(plugin.regions().discovered(p,id)?"1":"0");
+                for(String id:ids)fields.add(plugin.regions().clientDiscovered(p,id)?"1":"0");
                 for(String id:ids)fields.add(Integer.toString(plugin.regions().requiredLevel(id)));
                 fields.add(plugin.regions().travelCooling(p)?"1":"0");
             }

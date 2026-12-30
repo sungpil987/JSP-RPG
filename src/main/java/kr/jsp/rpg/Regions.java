@@ -51,10 +51,11 @@ final class Regions implements Listener {
         if(!floor.getType().isSolid()||floor.isLiquid()||floor.getType()==Material.MAGMA_BLOCK||floor.getType()==Material.CACTUS||!feet.isPassable()||!head.isPassable()||feet.isLiquid()||head.isLiquid())return null;
         return new Location(w,x+.5,y+1,z+.5);
     }
-    boolean discovered(Player player,String id){
+    private boolean discovered(Player player,String id){
         return p.getConfig().getBoolean(p.playerPath(player)+".regions.discovered."+id,false);
     }
     int discoveredCount(Player player){return (int)Z.stream().filter(z->discovered(player,z.id)).count();}
+    boolean clientDiscovered(Player player,String id){return discovered(player,id);}
     int requiredLevel(String id){Zone z=find(id);return z==null?Integer.MAX_VALUE:z.level;}
     boolean available(Player player,String id){
         Zone z=find(id);if(z==null||p.playerLevel(player)<z.level)return false;
