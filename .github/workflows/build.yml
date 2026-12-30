@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,6 +51,10 @@ jobs:
           cp src/main/resources/jsp-pack.zip dist/JSP-ResourcePack.zip
       - name: Obtain optional community map and WorldEdit
         run: python tools/fetch_town.py
+      - name: Confirm checked-out revision
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          python -c "from pathlib import Path; p=Path('tools/smoke_paper.py'); print('Paper smoke script bytes:', p.stat().st_size)"
       - name: Start Paper and verify plugin plus town import
         run: python tools/smoke_paper.py
       - uses: actions/upload-artifact@v4
