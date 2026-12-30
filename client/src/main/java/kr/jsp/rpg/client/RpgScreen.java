@@ -5,7 +5,8 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 final class RpgScreen extends Screen {
-    private int page=0;\n    private boolean inventoryMode=false;
+    private int page=0;
+    private boolean inventoryMode=false;
     private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정"};
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
