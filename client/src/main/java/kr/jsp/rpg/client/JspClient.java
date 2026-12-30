@@ -27,6 +27,13 @@ public final class JspClient implements ClientModInitializer {
         ClientPlayNetworking.send(CHANNEL,request);
     }
 
+    static void openDungeonMenu(){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(client.getNetworkHandler()==null)return;
+        PacketByteBuf request=PacketByteBufs.create();request.writeString("DUNGEON");
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
+
     static void equipInventorySlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
         if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
