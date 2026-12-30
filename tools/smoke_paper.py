@@ -112,6 +112,10 @@ def main():
     bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
     if '"SYNC7".equals(request)' not in bridge_source or 'fields.add(equipped(plugin.equipment().accessoryForClient' not in bridge_source:
         raise SystemExit("Accessory SYNC7 contract regression")
+    accessory_craft_contract = ['private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals)', 'trophyCount(p,theme)<1', 'gold(p)<cost||count(p)<crystals', 'p.getInventory().firstEmpty()<0', 'consumeTrophy(p,theme)', 'private ItemStack craftedAccessory(String target,String title)', 'UUID.randomUUID().toString()', 'inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작"', 'inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작"', 'inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작"', 'clicked==18||clicked==20||clicked==24']
+    missing_craft = [marker for marker in accessory_craft_contract if marker not in equipment_source]
+    if missing_craft:
+        raise SystemExit("Accessory crafting regression: " + ", ".join(missing_craft))
     screen_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
     screen_contract = ['String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"}', 'for(int slot=0;slot<8;slot++)', 'item.equals("미장착")?MUTED:PALE']
     missing_screen = [marker for marker in screen_contract if marker not in screen_source]

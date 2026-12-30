@@ -23,11 +23,11 @@ final class Equipment implements Listener {
         return criticalHits.remove(event);
     }
 
-    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey,locked;
+    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey,locked,gearUid,trophy;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
     Equipment(RpgPlugin p,NamespacedKey w){
-        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");
+        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");gearUid=k("gear_uid");trophy=k("dungeon_trophy");
     }
     private NamespacedKey k(String s){return new NamespacedKey(plugin,s);}
     private int n(ItemStack i,NamespacedKey key){
@@ -270,6 +270,9 @@ final class Equipment implements Listener {
         inv.setItem(12,button(Material.ENCHANTING_TABLE,"§b옵션 재련","§7비용: 60 골드 / 3 결정","§7등급과 강화 수치 유지, 옵션 무작위 변경"));
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
+        inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
+        inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7재료: 이끼 성소 증표 1개","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%"));
+        inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작","§7재료: 잿불 요새 증표 1개","§7골드 180 · 강화 결정 10개","§a공격 +2 · 방어 +4 · 치명타 +4%"));
         inv.setItem(22,button(Material.BOOK,"§f능력치 확인","§7클릭: 현재 장비 능력치"));
         inv.setItem(26,button(Material.ARROW,"§e뒤로 가기"));
         p.openInventory(inv);
@@ -279,6 +282,13 @@ final class Equipment implements Listener {
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
         int clicked=e.getRawSlot();if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
+        if(clicked==18||clicked==20||clicked==24){
+            String target=clicked==18?"반지":clicked==20?"목걸이":"망토";
+            String theme=clicked==18?"crypt":clicked==20?"grove":"ember";
+            String title=clicked==18?"봉인 반지":clicked==20?"이끼 목걸이":"잿불 망토";
+            long cost=clicked==18?120:clicked==20?150:180;int crystals=clicked==18?6:clicked==20?8:10;
+            craftAccessory(p,target,theme,title,cost,crystals);reopen(p);return;
+        }
         if(clicked!=10&&clicked!=12&&clicked!=14)return;
         ItemStack item=p.getInventory().getItemInMainHand();if(!isGear(item)){p.sendMessage("§cRPG 장비를 손에 들어주세요.");return;}
         int u=n(item,upgrade),rank=n(item,rarity);
@@ -296,6 +306,47 @@ final class Equipment implements Listener {
         else if(ThreadLocalRandom.current().nextInt(100)<Math.max(40,100-u*7)){m.getPersistentDataContainer().set(upgrade,PersistentDataType.INTEGER,u+1);p.sendMessage("§a강화 성공! +"+(u+1));p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.6f,1.4f);}
         else p.sendMessage("§c강화 실패. 장비와 강화 단계는 유지됩니다.");
         item.setItemMeta(m);refresh(item);reopen(p);
+    }
+    private int trophyCount(Player p,String theme){
+        int total=0;
+        for(ItemStack item:p.getInventory().getStorageContents())if(theme.equals(str(item,trophy)))total+=item==null?0:item.getAmount();
+        return total;
+    }
+    private boolean consumeTrophy(Player p,String theme){
+        for(int i=0;i<36;i++){
+            ItemStack item=p.getInventory().getItem(i);
+            if(!theme.equals(str(item,trophy)))continue;
+            if(item.getAmount()==1)p.getInventory().setItem(i,null);else item.setAmount(item.getAmount()-1);
+            return true;
+        }
+        return false;
+    }
+    private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals){
+        if(trophyCount(p,theme)<1){p.sendMessage("§c해당 테마 던전 증표가 필요합니다.");return;}
+        if(gold(p)<cost||count(p)<crystals){p.sendMessage("§c골드 또는 강화 결정이 부족합니다.");return;}
+        if(p.getInventory().firstEmpty()<0){p.sendMessage("§c제작 전에 가방에 빈 슬롯을 하나 확보하세요.");return;}
+        if(!consumeTrophy(p,theme)){p.sendMessage("§c던전 증표를 확인할 수 없습니다. 다시 시도하세요.");return;}
+        gold(p,-cost);spend(p,crystals);
+        ItemStack item=craftedAccessory(target,title);
+        p.getInventory().addItem(item);
+        p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.8f,1.25f);
+        p.sendMessage("§a[대장간] §f"+item.getItemMeta().getDisplayName()+"§f 제작 완료");
+    }
+    private ItemStack craftedAccessory(String target,String title){
+        Material material=switch(target){case "반지"->Material.GOLD_NUGGET;case "목걸이"->Material.AMETHYST_SHARD;default->Material.PHANTOM_MEMBRANE;};
+        ItemStack item=new ItemStack(material);ItemMeta meta=item.getItemMeta();var data=meta.getPersistentDataContainer();
+        data.set(rarity,PersistentDataType.INTEGER,2);data.set(upgrade,PersistentDataType.INTEGER,0);
+        data.set(req,PersistentDataType.INTEGER,5);data.set(slot,PersistentDataType.STRING,target);
+        data.set(gearUid,PersistentDataType.STRING,UUID.randomUUID().toString());
+        switch(target){
+            case "반지"->{data.set(atk,PersistentDataType.INTEGER,4);data.set(def,PersistentDataType.INTEGER,0);data.set(crit,PersistentDataType.INTEGER,9);}
+            case "목걸이"->{data.set(atk,PersistentDataType.INTEGER,0);data.set(def,PersistentDataType.INTEGER,5);data.set(crit,PersistentDataType.INTEGER,5);}
+            default->{data.set(atk,PersistentDataType.INTEGER,2);data.set(def,PersistentDataType.INTEGER,4);data.set(crit,PersistentDataType.INTEGER,4);}
+        }
+        meta.setUnbreakable(true);meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        item.setItemMeta(meta);refresh(item);
+        ItemMeta named=item.getItemMeta();named.setDisplayName("§9희귀 · "+title);item.setItemMeta(named);
+        return item;
     }
     private void reopen(Player p){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline()&&p.getOpenInventory().getTopInventory().getHolder() instanceof Menu)open(p);});}
     @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);}
