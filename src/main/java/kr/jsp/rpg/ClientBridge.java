@@ -94,6 +94,10 @@ final class ClientBridge implements PluginMessageListener {
         String payload=String.join("|",fields);
         byte[] frame=UiProtocol.frame(payload);
         if(frame!=null)p.sendPluginMessage(plugin,CHANNEL,frame);
-        if(version==7)sendSkills(p);
+        if(version==7){
+            sendSkills(p);
+            byte[] trail=UiProtocol.frame(plugin.regions().trailStatus(p));
+            if(trail!=null)p.sendPluginMessage(plugin,CHANNEL,trail);
+        }
     }
 }

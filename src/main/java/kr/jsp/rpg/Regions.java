@@ -37,7 +37,21 @@ final class Regions implements Listener {
     private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
-    void start(){ensureFrontier();Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private final FrontierTrails trails=new FrontierTrails();
+    String trailStatus(Player player){return trails.status(p,player);}
+    void start(){ensureFrontier();installTrails(trails);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private void installTrails(FrontierTrails trails){
+        if(frontierWorld==null||!p.getConfig().getBoolean("regions.frontier.landmarks-v1"))return;
+        int base=Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY());
+        for(String id:List.of("frost","dunes","volcano")){
+            Zone zone=find(id);
+            Location center=anchor(zone);
+            if(center==null||center.getWorld()!=frontierWorld||center.getBlockX()!=zone.x||center.getBlockZ()!=zone.z)continue;
+            if(frontierWorld.getBlockAt(zone.x+4,base+1,zone.z).getType()!=Material.LODESTONE)continue;
+            trails.build(p,frontierWorld,id,zone.x,zone.z,(x,z)->ground(zone,x-zone.x,z-zone.z,base),this::protect);
+        }
+        trails.verify(p);
+    }
     private void ensureFrontier(){
         String owner=p.getConfig().getString("regions.frontier.owner","");
         java.io.File folder=new java.io.File(Bukkit.getWorldContainer(),FRONTIER);
@@ -71,14 +85,17 @@ final class Regions implements Listener {
             frontierWorld=null;
         }
     }
+    private int ground(Zone zone,int dx,int dz,int baseY){
+        double wave=Math.sin((dx+zone.x)*.11)*1.25+Math.cos((dz-zone.z)*.09)*1.35+Math.sin((dx+dz)*.045)*1.1;
+        int dunes=zone.id.equals("dunes")?(int)Math.round(Math.abs(Math.sin(dx*.07)+Math.cos(dz*.055))*1.6):0;
+        return baseY+(int)Math.round(wave)+(zone.id.equals("volcano")?(int)Math.max(0,3-Math.abs(wave)):0)+dunes;
+    }
     private void shapeFrontierTerrain(Zone zone,Biome biome,int baseY){
         Material sub=zone.id.equals("frost")?Material.STONE:zone.id.equals("dunes")?Material.SANDSTONE:Material.NETHERRACK;
         int radius=56;
         for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
             double distance=Math.hypot(dx,dz);if(distance>radius)continue;
-            double wave=Math.sin((dx+zone.x)*.11)*1.25+Math.cos((dz-zone.z)*.09)*1.35+Math.sin((dx+dz)*.045)*1.1;
-            int dunes=zone.id.equals("dunes")?(int)Math.round(Math.abs(Math.sin(dx*.07)+Math.cos(dz*.055))*1.6):0;
-            int target=baseY+(int)Math.round(wave)+(zone.id.equals("volcano")?(int)Math.max(0,3-Math.abs(wave)):0)+dunes;
+            int target=ground(zone,dx,dz,baseY);
             int x=zone.x+dx,z=zone.z+dz;
             int oldTop=frontierWorld.getHighestBlockYAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
             int start=Math.max(frontierWorld.getMinHeight()+1,Math.min(oldTop,target)-4);
@@ -137,7 +154,7 @@ final class Regions implements Listener {
     private String blockKey(org.bukkit.block.Block block){return block.getWorld().getName()+":"+block.getX()+":"+block.getY()+":"+block.getZ();}
     private void protect(org.bukkit.block.Block block){protectedLandmarks.add(blockKey(block));}
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protectLandmark(BlockBreakEvent event){
-        if(protectedLandmarks.contains(blockKey(event.getBlock()))){event.setCancelled(true);event.getPlayer().sendMessage("§7대륙 웨이스톤 구조물은 파괴할 수 없습니다.");}
+        if(protectedLandmarks.contains(blockKey(event.getBlock()))){event.setCancelled(true);event.getPlayer().sendMessage("§7대륙 탐험 구조물은 파괴할 수 없습니다.");}
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void activateWaystone(PlayerInteractEvent event){
         if(event.getAction()!=Action.RIGHT_CLICK_BLOCK||event.getClickedBlock()==null||event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND)return;
@@ -319,6 +336,8 @@ final class Regions implements Listener {
             Zone z=at(player.getLocation());String id=z==null?"wild":z.id;String previous=current.put(player.getUniqueId(),id);
             if(!id.equals(previous)&&z!=null){player.sendTitle("§6"+z.name,"§7"+z.description,10,40,10);discover(player,z);}
             if(p.story()!=null&&z!=null)p.story().visit(player,z.id);
+            if(z!=null&&player.getWorld()==frontierWorld&&available(player,id))
+                trails.visit(p,player,id,!id.equals(previous));
             if(z!=null&&z.cap>0&&p.playerLevel(player)>=z.level&&player.getGameMode()==GameMode.SURVIVAL&&tick%3==0&&active.add(z.id))spawnNear(player,z);
         }
     }

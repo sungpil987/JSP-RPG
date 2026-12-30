@@ -361,7 +361,14 @@ final class RpgScreen extends Screen {
         mapButton(c,sx,sy+184,Math.max(100,sw-8),"선택 지역으로 이동",canTravel);
         mapButton(c,sx,sy+218,Math.max(100,sw-8),"던전 메뉴 열기",d.connected);
         c.drawTextWithShadow(textRenderer,"주요 위협: "+regionThreat(selectedRegion),sx,sy+252,0xFFC9B58C);
-        c.drawTextWithShadow(textRenderer,"지역 웨이스톤으로도 이동 가능",sx,sy+270,0xFF998A73);
+        if(idx>=4&&idx<=6&&d.connected&&JspClient.trails!=null){
+            c.drawTextWithShadow(textRenderer,"탐사 유적 · 4.5m 이내 접근",sx,sy+271,GOLD);
+            for(int i=0;i<3;i++){
+                String site=JspClient.trails[1+(idx-4)*3+i];
+                int color=site.endsWith("완료")?0xFF9FCB9B:site.endsWith("미설치")?MUTED:PALE;
+                c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(site,sw-8),sx,sy+287+i*17,color);
+            }
+        }else c.drawTextWithShadow(textRenderer,"지역 웨이스톤으로도 이동 가능",sx,sy+270,0xFF998A73);
     }
     private void mapButton(DrawContext c,int x,int y,int w,String label,boolean enabled){
         int bg=enabled?0xFF5B4728:0xFF28221B;
