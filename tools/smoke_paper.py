@@ -149,11 +149,11 @@ def main():
     if "gear_locked" not in equipment_source or "protectLockedDrop" not in equipment_source or "isLocked(item)" not in equipment_source:
         raise SystemExit("Server locked gear protection regression")
     data_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgData.java").read_text(encoding="utf-8")
-    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or 'p.length==125&&p[0].equals("SYNC6")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5||v6)" not in data_source:
-        raise SystemExit("SYNC4 client parser regression")
+    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or 'p.length==125&&p[0].equals("SYNC6")' not in data_source or 'p.length==128&&p[0].equals("SYNC7")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5||v6||v7)" not in data_source:
+        raise SystemExit("SYNC4-SYNC7 client parser regression")
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
-    if 'newest.writeString("SYNC6")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
-        raise SystemExit("SYNC4 compatibility polling regression")
+    if 'newest.writeString("SYNC7")' not in client_main or 'regions.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
+        raise SystemExit("SYNC4-SYNC7 compatibility polling regression")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:

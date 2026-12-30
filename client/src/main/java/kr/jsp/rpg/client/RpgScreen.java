@@ -93,7 +93,7 @@ final class RpgScreen extends Screen {
             c.drawTextWithShadow(textRenderer,slots[i],cx+5,cy+4,0xFFC6A567);
             String item=equippedName(d,i);int maxWidth=cw-10;
             while(textRenderer.getWidth(item)>maxWidth&&item.length()>4)item=item.substring(0,item.length()-2)+"…";
-            c.drawTextWithShadow(textRenderer,item,cx+5,cy+19,d.gear[i].equals("미장착")?MUTED:PALE);
+            c.drawTextWithShadow(textRenderer,item,cx+5,cy+19,itemName.equals("미장착")?MUTED:PALE);
         }
     }
     private void stat(DrawContext c,int x,int y,int w,String name,int value,int max,String text,int color){
