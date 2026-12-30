@@ -77,6 +77,8 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.44.0 현지 지형 미니맵 | CI 통과 | [Actions run 52677803532](https://github.com/sungpil987/JSP-RPG/actions/runs/52677803532)에서 Fabric 클라이언트 빌드, Java 17 Maven 테스트 8개, Paper 1.20.1 기동·던전 구조·마을 임포트·리소스팩 전달·48개 무기 바인딩·데이터 백업 검사를 통과. HUD 미니맵을 클라이언트에 로드된 지표 블록 종류/높이 기반의 지형 타일로 변경하고, 플레이어 방향표식·경사 음영·10틱 캐시 갱신을 추가. 서버 프로토콜 및 저장 데이터는 변경하지 않음. 실제 해상도, 지형 경계와 바이옴별 색감은 플레이 검증 대기. |
 | 0.44.0은 지도 그래픽 보강만으로 전체 진행률을 올리지 않음. |
 
+| 0.45.0 서버 검증 장비 해제 | CI 대기 | 장착 화면에서 주무기/방어구를 해제해 인벤토리로 옮기는 버튼 추가. 서버가 슬롯 범위·RPG 장비 여부·가방 빈 칸을 검사한 뒤 원본 장비를 가방에 이동하고 SYNC3로 화면을 갱신. 빈 인벤토리 상황과 빈 장비 슬롯은 안전하게 거부. 기존 아이템 NBT/장비 저장 형식은 보존. Java/Fabric/Paper 빌드 대기; 실제 버튼 클릭·가득 찬 가방 동작은 플레이 검증 필요. |
+
 ## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.

@@ -79,6 +79,9 @@ def main():
     missing_discovery = [marker for marker in discovery_contract if marker not in discovery_source]
     if missing_discovery:
         raise SystemExit("Region discovery regression guard failed: " + ", ".join(missing_discovery))
+    bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
+    if 'request.startsWith("UNEQUIP|")' not in bridge_source or "unequipSlot(player,Integer.parseInt(request.substring(8)))" not in bridge_source:
+        raise SystemExit("Client equipment unequip bridge regression")
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
@@ -89,6 +92,9 @@ def main():
     missing_minimap = [marker for marker in minimap_contract if marker not in hud_source]
     if missing_minimap:
         raise SystemExit("Terrain minimap regression guard failed: " + ", ".join(missing_minimap))
+    client_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
+    if 'drawCenteredTextWithShadow(textRenderer,"해제"' not in client_source or "unequipEquipmentSlot(slot)" not in client_source:
+        raise SystemExit("Client equipment unequip UI regression")
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",

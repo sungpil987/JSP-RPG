@@ -141,6 +141,31 @@ final class Equipment implements Listener {
         if(name.length()>72)name=name.substring(0,72);
         return name+(item.getAmount()>1?" ×"+item.getAmount():"");
     }
+    boolean unequipSlot(Player p,int equipmentSlot){
+        if(equipmentSlot<0||equipmentSlot>4){p.sendMessage("§c잘못된 장비 슬롯입니다.");return false;}
+        int storage=p.getInventory().firstEmpty();
+        if(storage<0){p.sendMessage("§c가방이 가득 차서 장비를 해제할 수 없습니다.");return false;}
+        ItemStack equipped=switch(equipmentSlot){
+            case 0->p.getInventory().getItemInMainHand();
+            case 1->p.getInventory().getHelmet();
+            case 2->p.getInventory().getChestplate();
+            case 3->p.getInventory().getLeggings();
+            case 4->p.getInventory().getBoots();
+            default->null;
+        };
+        if(!isGear(equipped)){p.sendMessage("§e해제할 RPG 장비가 없습니다.");return false;}
+        p.getInventory().setItem(storage,equipped.clone());
+        switch(equipmentSlot){
+            case 0->p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
+            case 1->p.getInventory().setHelmet(null);
+            case 2->p.getInventory().setChestplate(null);
+            case 3->p.getInventory().setLeggings(null);
+            case 4->p.getInventory().setBoots(null);
+            default->{return false;}
+        }
+        p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);
+        p.sendMessage("§a장비를 가방으로 옮겼습니다.");return true;
+    }
     boolean equipFromInventory(Player p,int index){
         if(index<0||index>=36){p.sendMessage("§c잘못된 인벤토리 슬롯입니다.");return false;}
         ItemStack incoming=p.getInventory().getItem(index);

@@ -140,6 +140,11 @@ final class RpgScreen extends Screen {
             c.drawTextWithShadow(textRenderer,slots[i],x+22,ry+7,0xFFC6A567);
             String item=textRenderer.trimToWidth(d.gear[i],Math.max(44,left-108));
             c.drawTextWithShadow(textRenderer,item,x+22,ry+22,d.gear[i].equals("미장착")?MUTED:PALE);
+            if(d.connected&&!d.gear[i].equals("미장착")){
+                c.fill(x+left-64,ry+9,x+left-14,ry+31,0xFF493923);
+                c.fill(x+left-64,ry+9,x+left-14,ry+10,GOLD);
+                c.drawCenteredTextWithShadow(textRenderer,"해제",x+left-39,ry+17,PALE);
+            }
         }
         panel(c,rightX,y,rightW,h);
         c.drawTextWithShadow(textRenderer,"전투 능력치",rightX+16,y+14,GOLD);
@@ -309,6 +314,17 @@ final class RpgScreen extends Screen {
             if(mouseY>=sy+4&&mouseY<=sy+29){
                 if(mouseX>=sx+sw-176&&mouseX<sx+sw-104){inventoryMode=false;return true;}
                 if(mouseX>=sx+sw-96&&mouseX<sx+sw-16){inventoryMode=true;return true;}
+            }
+            if(!inventoryMode){
+                int bodyW=sw,bodyH=h-140;
+                int left=Math.min(300,(bodyW-18)*2/5);
+                for(int slot=0;slot<5;slot++){
+                    int ry=sy+52+slot*49;
+                    if(mouseX>=sx+left-64&&mouseX<=sx+left-14&&mouseY>=ry+9&&mouseY<=ry+31
+                        &&JspClient.DATA.connected&&!JspClient.DATA.gear[slot].equals("미장착")){
+                        JspClient.unequipEquipmentSlot(slot);return true;
+                    }
+                }
             }
             if(inventoryMode){
                 int gx=sx+14,gy=sy+54,step=59,rowStep=58;
