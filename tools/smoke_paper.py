@@ -303,8 +303,10 @@ def main():
                             model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
                             matches = [entry for entry in model.get("overrides", [])
                                        if entry.get("predicate", {}).get("custom_model_data") == cmd]
-                            if len(matches) != 1 or matches[0].get("model") not in pack.namelist():
-                                raise ValueError(f"missing accessory model binding {base}:{cmd}")
+                            model_ref = matches[0].get("model", "") if len(matches) == 1 else ""
+                            model_path = "assets/" + model_ref.replace(":", "/") + ".json" if model_ref else ""
+                            if len(matches) != 1 or model_path not in pack.namelist():
+                                raise ValueError(f"missing accessory model binding {base}:{cmd} -> {model_path}")
                 except Exception as error:
                     missing.append(f"HTTP resource pack delivery ({error})")
             if process.poll() is None and process.stdin:
