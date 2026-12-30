@@ -63,12 +63,12 @@ def main():
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    story_contract_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Story.java").read_text(encoding="utf-8")
     dungeon_daily_ui_contract = ["dungeonQuestSummary(Player a,String theme)", "plugin.story().dungeonQuestSummary(player,selected)", "길드 일일 던전 의뢰", "plugin.story().open(player,\"daily\")"]
-    missing_daily_ui = [marker for marker in dungeon_daily_ui_contract if marker not in story_source + dungeon_source]
+    missing_daily_ui = [marker for marker in dungeon_daily_ui_contract if marker not in story_contract_source + dungeon_source]
     if missing_daily_ui:
         raise SystemExit("Dungeon daily quest menu regression: " + ", ".join(missing_daily_ui))
     dungeon_daily_contract = ["new Quest(\"d4\",\"daily\",\"침묵 석실의 봉인\"", "new Quest(\"d5\",\"daily\",\"이끼 성소의 정화\"", "new Quest(\"d6\",\"daily\",\"잿불 요새 토벌\"", "void dungeonClear(Player a,String theme)", "plugin.story().dungeonClear(player,run.theme())"]
-    story_contract_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Story.java").read_text(encoding="utf-8")
     missing_daily = [marker for marker in dungeon_daily_contract if marker not in story_contract_source + dungeon_source]
     if missing_daily:
         raise SystemExit("Dungeon daily quest integration regression: " + ", ".join(missing_daily))
