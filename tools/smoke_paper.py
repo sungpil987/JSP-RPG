@@ -169,6 +169,12 @@ def main():
     missing_map_ui = [marker for marker in map_ui_contract if marker not in map_ui]
     if missing_map_ui:
         raise SystemExit("Seven-region map detail regression: " + ", ".join(missing_map_ui))
+    client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
+    bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
+    dungeon_access = ['mapButton(c,sx,sy+218,Math.max(100,sw-8),"던전 메뉴 열기",d.connected)', 'JspClient.openDungeonMenu()', 'request.writeString("DUNGEON")', 'static void openDungeonMenu()', '"DUNGEON".equals(request)', 'plugin.dungeon().open(player)']
+    missing_dungeon_access = [marker for marker in dungeon_access if marker not in map_ui + client_main + bridge_source]
+    if missing_dungeon_access:
+        raise SystemExit("Client-to-server dungeon menu regression: " + ", ".join(missing_dungeon_access))
     if not PLUGIN.is_file():
         raise SystemExit(f"Missing built plugin: {PLUGIN}")
     if not MAP.is_file() or not WORLDEDIT.is_file():
