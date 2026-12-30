@@ -345,8 +345,9 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,status,sx,sy+164,d.travelCooling?0xFFD49C76:d.regionAvailable[idx]?0xFF9FCB9B:0xFFD49C76);
         boolean canTravel=d.connected&&d.regionAvailable[idx]&&!d.travelCooling&&!selectedRegion.equals(d.region);
         mapButton(c,sx,sy+184,Math.max(100,sw-8),"선택 지역으로 이동",canTravel);
-        c.drawTextWithShadow(textRenderer,"주요 위협: "+regionThreat(selectedRegion),sx,sy+224,0xFFC9B58C);
-        c.drawTextWithShadow(textRenderer,"도착 후 지역 웨이스톤에서 재이동 가능",sx,sy+246,0xFF998A73);
+        mapButton(c,sx,sy+218,Math.max(100,sw-8),"던전 메뉴 열기",d.connected);
+        c.drawTextWithShadow(textRenderer,"주요 위협: "+regionThreat(selectedRegion),sx,sy+252,0xFFC9B58C);
+        c.drawTextWithShadow(textRenderer,"지역 웨이스톤으로도 이동 가능",sx,sy+270,0xFF998A73);
     }
     private void mapButton(DrawContext c,int x,int y,int w,String label,boolean enabled){
         int bg=enabled?0xFF5B4728:0xFF28221B;
@@ -447,6 +448,9 @@ final class RpgScreen extends Screen {
             if(mouseX>=sideX&&mouseX<=sideX+sideW-8&&mouseY>=sideY+184&&mouseY<=sideY+212
                 &&d.connected&&d.regionAvailable[idx]&&!d.travelCooling&&!selectedRegion.equals(d.region)){
                 JspClient.travelRegion(selectedRegion);return true;
+            }
+            if(mouseX>=sideX&&mouseX<=sideX+sideW-8&&mouseY>=sideY+218&&mouseY<=sideY+246&&d.connected){
+                JspClient.openDungeonMenu();return true;
             }
         }
         if(page==4){
