@@ -4,12 +4,47 @@ package kr.jsp.rpg.client;
 final class CombatPanel {
     record Target(int id,double hp,double max,int distance,boolean boss,String name,long time){}
     record Hit(String amount,int count,int criticals,long time){}
+    record Summary(String amount,long hits,long crits){}
+    private static final class Window {
+        private final java.util.ArrayDeque<Hit> events=new java.util.ArrayDeque<>();
+        private Summary cached;
+        void clear(){events.clear();cached=null;}
+        void add(Hit hit){
+            if(events.size()>=128)events.removeFirst();
+            events.addLast(hit);
+            cached=null;
+        }
+        Summary read(long now){
+            while(!events.isEmpty()&&now-events.peekFirst().time()>=3000){
+                events.removeFirst();
+                cached=null;
+            }
+            if(events.isEmpty())return null;
+            if(cached==null){
+                long tenths=0,hits=0,crits=0;
+                boolean small=false;
+                for(Hit h:events){
+                    if(h.amount().startsWith("<"))small=true;
+                    else tenths+=Long.parseLong(h.amount().replace(".",""));
+                    hits+=h.count();
+                    crits+=h.criticals();
+                }
+                String total=tenths==0&&small?(events.size()==1?"<0.1":"미량"):
+                    tenths/10+"."+tenths%10+(small?"+":"");
+                cached=new Summary(total,hits,crits);
+            }
+            return cached;
+        }
+    }
+    private final Window outgoingWindow=new Window(),incomingWindow=new Window();
+    Summary summary(boolean outgoing,long now){return (outgoing?outgoingWindow:incomingWindow).read(now);}
+    static boolean danger(int hp,int max){return hp>0&&max>0&&4L*hp<=max;}
     private Target current;
     private Hit dealt,taken;
     private double previous;
     private long changed;
 
-    void clear(){current=null;dealt=taken=null;}
+    void clear(){current=null;dealt=taken=null;outgoingWindow.clear();incomingWindow.clear();}
 
     Target target(long now){return current!=null&&now-current.time()<650?current:null;}
     Hit hit(boolean outgoing,long now){
@@ -43,8 +78,8 @@ final class CombatPanel {
                 int count=Integer.parseInt(f[3]),crits=Integer.parseInt(f[4]);
                 if(count<1||crits<0||crits>count||!(f[2].equals("<0.1")||f[2].matches("[0-9]{1,12}[.][0-9]")))return;
                 Hit hit=new Hit(f[2],count,crits,now);
-                if(f[1].equals("O"))dealt=hit;
-                if(f[1].equals("I")&&crits==0)taken=hit;
+                if(f[1].equals("O")){dealt=hit;outgoingWindow.add(hit);}
+                if(f[1].equals("I")&&crits==0){taken=hit;incomingWindow.add(hit);}
             }
         }catch(NumberFormatException ignored){}
     }

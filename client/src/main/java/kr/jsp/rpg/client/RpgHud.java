@@ -10,6 +10,8 @@ import java.util.Comparator;
 
 final class RpgHud {
     private RpgHud(){}
+    private static Identifier art(String key){return new Identifier("jsp_rpg","textures/skills/hud_"+key+".png");}
+    private static final Identifier HEART=art("heart"),MANA=art("mana"),DEALT=art("dealt"),TAKEN=art("taken");
     static void render(DrawContext c,int width,int height,RpgData d,RpgHudConfig cfg){
         float scale=Math.min(cfg.scale,Math.min(width/340f,(height-66)/232f));
         if(scale<=0)return;
@@ -40,10 +42,20 @@ final class RpgHud {
         }
         if(cfg.showVitals){
             int barW=Math.min(W<460?260:300,Math.max(120,W-32)),x=(W-barW)/2,y=bottom-36;
-            c.drawTextWithShadow(font,"♥ "+d.hp+" / "+d.maxHp,x,y,0xFFFFF0DF);
-            int manaLabelW=font.getWidth("✦ "+d.mana+" / "+d.maxMana);
-            c.drawTextWithShadow(font,"✦ "+d.mana+" / "+d.maxMana,x+barW-manaLabelW,y,0xFFB7D8F1);
-            bar(c,x,y+13,barW,7,d.hp,Math.max(1,d.maxHp),0xFFE34C43);
+            boolean low=CombatPanel.danger(d.hp,d.maxHp);
+            int accent=low?0xFFFF7964:0xFFD9B879;
+            c.fill(x-4,y-3,x+barW+4,y+36,0xCE120E0B);
+            c.fill(x-4,y-3,x+barW+4,y-2,accent);
+            c.drawTexture(HEART,x,y-1,0,0,13,13,13,13);
+            c.drawTexture(MANA,x+barW-13,y-1,0,0,13,13,13,13);
+            String hp=d.hp+" / "+d.maxHp,mp=d.mana+" / "+d.maxMana;
+            c.drawTextWithShadow(font,hp,x+16,y+1,low?accent:0xFFFFF0DF);
+            c.drawTextWithShadow(font,mp,x+barW-16-font.getWidth(mp),y+1,0xFFB7D8F1);
+            String center=low?"체력 위험":"EXP "+d.xp+"%";
+            if(Math.max(font.getWidth(hp),font.getWidth(mp))+21+font.getWidth(center)/2<barW/2)
+                c.drawCenteredTextWithShadow(font,center,x+barW/2,y+1,accent);
+            bar(c,x,y+13,barW,7,d.hp,Math.max(1,d.maxHp),low?0xFFFF6349:0xFFC53840);
+            c.fill(x+barW/4,y+13,x+barW/4+1,y+20,0xBFFFF0CA);
             bar(c,x,y+23,barW,4,d.xp,100,0xFFE5BE60);bar(c,x,y+30,barW,5,d.mana,Math.max(1,d.maxMana),0xFF438DC4);
         }
         if(effects)drawEffects(c,W,panelFloor);
@@ -61,8 +73,8 @@ final class RpgHud {
     }
     private static boolean drawCombat(DrawContext c,int width,boolean questLeft,CombatPanel panel,long now){
         var target=panel.target(now);
-        var dealt=panel.hit(true,now);
-        var taken=panel.hit(false,now);
+        var dealt=panel.summary(true,now);
+        var taken=panel.summary(false,now);
         if(target==null&&dealt==null&&taken==null)return false;
         var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
         int w=240,x=(width-w)/2,y=72;
@@ -86,19 +98,22 @@ final class RpgHud {
             c.fill(x+6,y+17,x+6+fill,y+18,0xFFFA9490);
             y+=30;
         }
-        if(dealt!=null)hitCard(c,x,y,dealt,true);
-        if(taken!=null)hitCard(c,x+122,y,taken,false);
+        if(dealt!=null)hitCard(c,x,y,dealt,panel.hit(true,now),true);
+        if(taken!=null)hitCard(c,x+122,y,taken,panel.hit(false,now),false);
         return true;
     }
 
-    private static void hitCard(DrawContext c,int x,int y,CombatPanel.Hit hit,boolean outgoing){
-        var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
-        int color=!outgoing?0xFFFF8A86:hit.criticals()>0?0xFFFFCE61:0xFFA3E2D0;
-        String text=(outgoing?"준 ":"받은 ")+hit.amount()+(hit.count()>1?" · "+hit.count()+"회":"")
-            +(hit.criticals()>0?" ✦"+hit.criticals():"");
-        c.fill(x,y,x+118,y+17,0xE6131011);
-        c.fill(x,y,x+2,y+17,color);
-        c.drawTextWithShadow(font,font.trimToWidth(text,110),x+5,y+5,color);
+    private static void hitCard(DrawContext c,int x,int y,CombatPanel.Summary sum,CombatPanel.Hit last,boolean outgoing){
+        var font=MinecraftClient.getInstance().textRenderer;
+        int color=!outgoing?0xFFFF8A86:sum.crits()>0?0xFFFFCE61:0xFFA3E2D0;
+        String total=(outgoing?"준 ":"받은 ")+sum.amount()+" · 3초";
+        String detail=sum.hits()+"회"+(sum.crits()>0?"  치명 "+sum.crits():"");
+        if(last!=null)detail+="  최근 "+last.amount();
+        c.fill(x,y,x+118,y+26,0xE6131011);
+        c.fill(x,y,x+2,y+26,color);
+        c.drawTexture(outgoing?DEALT:TAKEN,x+5,y+4,0,0,17,17,17,17);
+        c.drawTextWithShadow(font,font.trimToWidth(total,91),x+24,y+3,color);
+        c.drawTextWithShadow(font,font.trimToWidth(detail,91),x+24,y+15,0xFFE7DCCE);
     }
 
     private static boolean harmful(StatusEffectInstance effect){
