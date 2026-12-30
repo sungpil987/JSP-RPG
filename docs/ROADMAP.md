@@ -68,7 +68,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.38.0 퀘스트 일지 탭 | CI 통과 | Actions run 52660546226에서 Fabric client build, Maven plugin package, Paper 1.20.1 startup/town import smoke가 모두 통과. J키 메뉴에 활성 추적 의뢰 이름과 서버 목표를 표시하고 연결 전/추적 없음 상태를 구분. 실제 플레이 화면 입력·가독성은 사용자 클라이언트 확인 대기. |
 | 0.39.0 HUD 개인화 | CI 통과 | Actions run 52663759111에서 Fabric 클라이언트 빌드, Java 17 서버 JAR 패키징, Paper 1.20.1 기동·마을 임포트 스모크가 통과. J키 메뉴에서 HUD 크기(75–140%), 표시 여부, 상태 패널·미니맵·퀘스트 카드 위치를 바꾸고 클라이언트 JSON에 저장. 게임 화면 배치와 조작은 실제 플레이 검증 대기. |
-| 0.40.0 서버 연동 장비 탭 | CI 대기 | 새 SYNC2 메시지에 실제 장비 계산 능력치, 세트/강화 결정 수와 스킬 이름·랭크·포인트를 추가해 장비 화면에 읽기 전용 표시. 기존 SYNC 요청은 이전 클라이언트용으로 유지. 플레이어 인벤토리 조작, 장비 교체/동기화와 화면 확인은 다음 단계 및 실플레이 검증 대기. |
+| 0.40.0 서버 연동 장비 탭 | CI 통과 | Actions run 52665408507에서 Fabric 클라이언트, Java 17 서버 JAR, Paper 기동·마을 임포트 스모크 통과. SYNC2로 서버가 계산한 공격·방어·치명타, 세트/강화 결정 수, 스킬 이름·랭크·포인트를 읽기 전용 장비 화면에 전달. 레거시 SYNC 요청은 계속 지원. 가방 전체 탐색·교체 행동과 실게임 화면은 아직 미검증. |
 
 ## Estimated completion by area
 
