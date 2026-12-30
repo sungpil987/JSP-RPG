@@ -15,7 +15,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class Story implements Listener {
     // A repeatable uses a new counter only after a claim; daily state is keyed by Seoul date.
     private record Quest(String id,String group,String name,String npc,int level,String prerequisite,String region,int tier,int kills,boolean visit,int xp,int gold,int shards,String[] dialogue){}
-    private static final List<Quest> Q=List.of(
+    private static final List<Quest> DEFAULT_QUESTS=List.of(
         new Quest("m1","main","I. 안개 너머의 소리","엘린",1,"","woods",1,5,true,150,100,3,new String[]{"숲의 새들이 더 이상 노래하지 않아.","안개 속에서 나무가 움직인다는 소문이 있어.","안개 숲을 조사하고 살아 돌아와 줘."}),
         new Quest("m2","main","II. 잊힌 문장","브람",5,"m1","ruins",2,3,true,250,180,5,new String[]{"네가 본 것들은 오래된 왕국의 흔적이다.","황혼 폐허에는 아직도 그 문장을 지키는 괴물들이 있다.","정예를 처치하고 폐허의 진실을 확인해 다오."}),
         new Quest("m3","main","III. 두 갈래의 맹세","로웬",7,"m2","woods",1,8,false,350,240,7,new String[]{"마을을 지킬 것인가, 재앙의 근원을 추적할 것인가?","어느 쪽도 쉬운 길은 아니다.","네 선택이 길드의 기록에 남을 것이다."}),
@@ -23,8 +23,6 @@ final class Story implements Listener {
         new Quest("s1","side","숲길의 수호자","미라",1,"","woods",1,8,false,120,120,3,new String[]{"상인들이 안개 숲을 지나지 못하고 있어.","길을 위협하는 괴물들을 정리해 줘."}),
         new Quest("s2","side","폐허의 잔향","브람",5,"","ruins",2,5,false,200,220,5,new String[]{"오래된 갑옷에서 아직 마력이 느껴진다.","황혼 폐허의 정예를 처치해 줘."}),
         new Quest("s3","side","잿빛 전장의 생존자","엘린",12,"","abyss",2,7,false,350,300,8,new String[]{"전장에서 돌아오는 이들이 점점 줄고 있어.","정예 몬스터를 처치해 길을 열어 줘."}),
-        new Quest("d1","daily","오늘의 토벌","로웬",1,"","any",1,10,false,100,150,4,new String[]{"오늘도 길드가 사냥 의뢰를 접수한다."}),
-        new Quest("d2","daily","정예 추적","로웬",5,"","any",2,4,false,180,200,5,new String[]{"정예급 위협을 제거하는 특별 의뢰다."}),
         new Quest("m5","main","V. 얼어붙은 봉인","엘린",15,"m4","frost",2,5,true,800,650,12,new String[]{"전장의 어둠이 북쪽 설산까지 번지고 있어.","서리 봉우리의 봉인석을 확인하고 망령을 물리쳐 줘.","돌아오면 다음 길을 열어 주마."}),
         new Quest("m6","main","VI. 모래 아래의 왕관","미라",18,"m5","dunes",2,7,true,1050,850,16,new String[]{"사막 상단이 고대 왕관의 흔적을 찾았어.","붉은 모래바다에서 유적을 조사하고 약탈자를 막아 줘.","왕관의 문장이 마지막 단서를 가리킨다."}),
         new Quest("m7","main","VII. 불꽃의 심장","브람",22,"m6","volcano",3,1,true,1500,1300,24,new String[]{"화염 분화구에서 봉인의 심장박동이 들린다.","화산 군주를 쓰러뜨리고 재앙의 근원을 끊어라.","돌아오면 제2막의 기록을 길드에 남기겠다."}),
@@ -42,7 +40,26 @@ final class Story implements Listener {
     );
     private final RpgPlugin p;
     private final Map<UUID,BossBar> bars=new HashMap<>();
-    Story(RpgPlugin p){this.p=p;}
+    private final List<Quest> Q;
+    Story(RpgPlugin p){
+        this.p=p;
+        Q=DEFAULT_QUESTS.stream().map(this::applyText).toList();
+    }
+    private Quest applyText(Quest q){
+        var config=p.getConfig();
+        String key="story.text."+q.id;
+        List<String> lines=config.getStringList(key+".dialogue").stream()
+            .filter(line->!line.isBlank()).limit(8).map(line->safeText(line,112)).toList();
+        return new Quest(q.id,q.group,
+            safeText(config.getString(key+".title",q.name),54),
+            safeText(config.getString(key+".speaker",q.npc),30),
+            q.level,q.prerequisite,q.region,q.tier,q.kills,q.visit,q.xp,q.gold,q.shards,
+            lines.isEmpty()?q.dialogue:lines.toArray(String[]::new));
+    }
+    private static String safeText(String text,int length){
+        String cleaned=text.replace('|','/').replace('\n',' ').replace('\r',' ').strip();
+        return cleaned.length()>length?cleaned.substring(0,length):cleaned;
+    }
     private Quest find(String id){return Q.stream().filter(q->q.id.equals(id)).findFirst().orElse(null);}
     private String root(Player a){return p.playerPath(a)+".story";}
     private String base(Player a,Quest q){return root(a)+".quests."+q.id;}

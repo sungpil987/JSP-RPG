@@ -64,7 +64,7 @@ final class Regions implements Listener {
         installTrails(trails,lodges);
         installKeepers();
         Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);
-        if(Boolean.getBoolean("jsp.rpg.verify-trails")){
+        if(Boolean.getBoolean("jsp.rpg.verify-trails")&&frontierWorld!=null){
             installTrails(new FrontierTrails(),new FrontierLodges());
             installKeepers();
             int count=0;
@@ -95,6 +95,13 @@ final class Regions implements Listener {
         lodges.report(p);
     }
     private void ensureFrontier(){
+        for(Zone zone:Z){
+            String name=p.getConfig().getString("regions."+zone.id+".world","");
+            if(!name.isBlank()&&Bukkit.getWorld(name)==null
+                    &&new java.io.File(Bukkit.getWorldContainer(),name+"/level.dat").isFile())
+                Bukkit.createWorld(new WorldCreator(name));
+        }
+        if(!p.getConfig().getBoolean("regions.frontier.generate",true))return;
         String owner=p.getConfig().getString("regions.frontier.owner","");
         java.io.File folder=new java.io.File(Bukkit.getWorldContainer(),FRONTIER);
         if(!owner.equals("JSP-RPG")&&folder.exists()){

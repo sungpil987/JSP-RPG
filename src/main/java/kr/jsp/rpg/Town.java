@@ -18,24 +18,45 @@ import org.bukkit.plugin.Plugin;
 
 final class Town implements Listener {
     private static final String WORLD="jsp_haven";
-    private String worldName(){return p.getConfig().getString("town.world",WORLD);}
+    private boolean custom(){return p.getConfig().getBoolean("town.custom.enabled",false);}
+    private String worldName(){return custom()?p.getConfig().getString("town.custom.world",""):p.getConfig().getString("town.world",WORLD);}
+    private String spawnPath(){return custom()?"town.custom.spawn":"town";}
+    private String npcPath(String role){return (custom()?"town.custom.npcs.":"town.npcs.")+role;}
+    private boolean ready(){return custom()?arrival()!=null:status().equals("ready");}
     private static final String[] ROLES={"guide","smith","merchant","guild"};
     private static final String[] NAMES={"엘린 · 마을 안내인","브람 · 대장장이","미라 · 상인","로웬 · 모험가 길드"};
     private static final Villager.Profession[] JOBS={Villager.Profession.LIBRARIAN,Villager.Profession.TOOLSMITH,Villager.Profession.FARMER,Villager.Profession.CARTOGRAPHER};
     private final RpgPlugin p;private final NamespacedKey npc;
     Town(RpgPlugin plugin){p=plugin;npc=new NamespacedKey(p,"town_npc");}
     boolean isTown(World w){return w!=null&&w.getName().equals(worldName());}
-    boolean isReadyTown(World w){return isTown(w)&&status().equals("ready");}
+    boolean isReadyTown(World w){return isTown(w)&&ready();}
     String diagnostic(){Plugin we=Bukkit.getPluginManager().getPlugin("WorldEdit");return "마을 상태="+status()+" / 월드="+worldName()+" / schem="+schematic().isFile()+" / WorldEdit="+(we!=null&&we.isEnabled());}
     private String status(){return p.getConfig().getString("town.status","new");}
     private void status(String s){p.getConfig().set("town.status",s);p.saveConfig();}
     private File schematic(){File verified=new File(p.getDataFolder(),"maps/haven-compat.schem");return verified.isFile()?verified:new File(p.getDataFolder(),"maps/haven.schem");}
     Location arrival(){
-        World w=Bukkit.getWorld(worldName());if(w==null||!status().equals("ready"))return null;
-        return new Location(w,p.getConfig().getDouble("town.x"),p.getConfig().getDouble("town.y"),p.getConfig().getDouble("town.z"),p.getConfig().getInt("town.yaw",0),0);
+                String name=worldName();
+        if(name.isBlank())return null;
+        World w=Bukkit.getWorld(name);
+        if(w==null||!custom()&&!status().equals("ready"))return null;
+        String path=spawnPath();
+        if(custom()&&(!p.getConfig().contains(path+".x")||!p.getConfig().contains(path+".y")
+            ||!p.getConfig().contains(path+".z")))return w.getSpawnLocation();
+        return new Location(w,p.getConfig().getDouble(path+".x"),p.getConfig().getDouble(path+".y"),p.getConfig().getDouble(path+".z"),p.getConfig().getInt(path+".yaw",0),0);
     }
     void start(){
         Bukkit.getScheduler().runTask(p,()->{
+            if(custom()){
+                String name=worldName();
+                if(name.isBlank()||!new File(Bukkit.getWorldContainer(),name+"/level.dat").isFile()){
+                    p.getLogger().warning("Custom town world is missing level.dat: "+name);
+                    return;
+                }
+                World w=Bukkit.getWorld(name);
+                if(w==null)w=Bukkit.createWorld(new WorldCreator(name));
+                if(w!=null)ensureNpcs(w);
+                return;
+            }
             if(status().equals("ready")){
                 World w=Bukkit.getWorld(worldName());
                 if(w==null&&new File(Bukkit.getWorldContainer(),worldName()+"/level.dat").isFile())w=Bukkit.createWorld(new WorldCreator(worldName()));
@@ -49,12 +70,14 @@ final class Town implements Listener {
     }
     private void report(Player player,String message){p.getLogger().info(message);if(player!=null)player.sendMessage("§6[JSP] §f"+message);}
     void retry(Player player){
+        if(custom()){report(player,"커스텀 마을 모드에서는 자동 가져오기를 사용하지 않습니다.");return;}
         if(status().equals("ready")){report(player,"마을이 이미 준비되어 있습니다. 재가져오지 않습니다.");return;}
         if(!schematic().isFile()){report(player,"마을 파일 없음. setup-town.bat을 실행하세요.");return;}
         String name="jsp_haven_retry_"+System.currentTimeMillis();
         p.getConfig().set("town.world",name);p.getConfig().set("town.npcs",null);status("new");importMap(player);
     }
     void importMap(Player player){
+        if(custom()){report(player,"커스텀 마을 모드에서는 자동 가져오기를 사용하지 않습니다.");return;}
         if(!status().equals("new")||new File(Bukkit.getWorldContainer(),worldName()).exists()||Bukkit.getWorld(worldName())!=null){report(player,"기존 마을 또는 가져오기 기록이 있습니다. 덮어쓰지 않습니다.");return;}
         Plugin we=Bukkit.getPluginManager().getPlugin("WorldEdit");
         if(we==null||!we.isEnabled()||!schematic().isFile()){report(player,"WorldEdit와 maps/haven.schem이 필요합니다. setup-town.bat을 실행하세요.");return;}
@@ -158,11 +181,21 @@ final class Town implements Listener {
         Location a=arrival();if(a==null)return;
         int[][] offsets={{3,0},{-3,0},{0,3},{0,-3}};
         for(int i=0;i<ROLES.length;i++){
-            String key="town.npcs."+ROLES[i];String uuid=p.getConfig().getString(key+".uuid","");
+            String key=npcPath(ROLES[i]);String uuid=p.getConfig().getString(key+".uuid","");
             Location loc=p.getConfig().contains(key+".x")?new Location(w,p.getConfig().getDouble(key+".x"),p.getConfig().getDouble(key+".y"),p.getConfig().getDouble(key+".z")):near(a,offsets[i][0],offsets[i][1]);
             if(loc==null)continue;
+            if(custom()&&!clear(w,loc.getBlockX(),loc.getBlockY(),loc.getBlockZ())){
+                p.getLogger().warning("Invalid custom town NPC position: "+ROLES[i]);
+                continue;
+            }
+            if(custom()&&p.getConfig().contains(key+".placed-x"))
+                w.getChunkAt(p.getConfig().getInt(key+".placed-x")>>4,p.getConfig().getInt(key+".placed-z")>>4).load();
             loc.getChunk().load();
-            try{Entity existing=Bukkit.getEntity(UUID.fromString(uuid));if(existing instanceof Villager&&ROLES[i].equals(existing.getPersistentDataContainer().get(npc,PersistentDataType.STRING)))continue;}catch(IllegalArgumentException ignored){}
+            try{Entity existing=Bukkit.getEntity(UUID.fromString(uuid));if(existing instanceof Villager&&w.equals(existing.getWorld())&&ROLES[i].equals(existing.getPersistentDataContainer().get(npc,PersistentDataType.STRING))){
+                if(custom()&&existing.getLocation().distanceSquared(loc)>.01&&!existing.teleport(loc))continue;
+                rememberNpcPosition(key,loc);
+                continue;
+            }}catch(IllegalArgumentException ignored){}
             spawnNpc(loc,i);
         }
         p.saveConfig();
@@ -172,12 +205,17 @@ final class Town implements Listener {
             n.setAI(false);n.setInvulnerable(true);n.setSilent(true);n.setPersistent(true);n.setRemoveWhenFarAway(false);n.setAdult();n.setCollidable(false);
             n.setProfession(JOBS[i]);n.setCustomName("§6◆ "+NAMES[i]);n.setCustomNameVisible(true);n.getPersistentDataContainer().set(npc,PersistentDataType.STRING,ROLES[i]);
         });
-        String k="town.npcs."+ROLES[i];p.getConfig().set(k+".uuid",vill.getUniqueId().toString());p.getConfig().set(k+".x",loc.getX());p.getConfig().set(k+".y",loc.getY());p.getConfig().set(k+".z",loc.getZ());
+        String k=npcPath(ROLES[i]);p.getConfig().set(k+".uuid",vill.getUniqueId().toString());p.getConfig().set(k+".x",loc.getX());p.getConfig().set(k+".y",loc.getY());p.getConfig().set(k+".z",loc.getZ());rememberNpcPosition(k,loc);
+    }
+    private void rememberNpcPosition(String key,Location loc){
+        if(!custom())return;
+        p.getConfig().set(key+".placed-x",loc.getBlockX());
+        p.getConfig().set(key+".placed-z",loc.getBlockZ());
     }
     void place(Player player,String role){
         int i=index(role);
-        if(i<0||!isTown(player.getWorld())||!status().equals("ready")){player.sendMessage("§c마을 월드에서 guide|smith|merchant|guild를 지정하세요.");return;}
-        String k="town.npcs."+role;String uuid=p.getConfig().getString(k+".uuid","");
+        if(i<0||!isTown(player.getWorld())||!ready()){player.sendMessage("§c마을 월드에서 guide|smith|merchant|guild를 지정하세요.");return;}
+        String k=npcPath(role);String uuid=p.getConfig().getString(k+".uuid","");
         if(p.getConfig().contains(k+".x"))player.getWorld().getChunkAt((int)Math.floor(p.getConfig().getDouble(k+".x"))>>4,(int)Math.floor(p.getConfig().getDouble(k+".z"))>>4).load();
         try{Entity old=Bukkit.getEntity(UUID.fromString(uuid));if(old!=null&&role.equals(old.getPersistentDataContainer().get(npc,PersistentDataType.STRING)))old.remove();}catch(IllegalArgumentException ignored){}
         spawnNpc(player.getLocation(),i);p.saveConfig();player.sendMessage("§aNPC 위치 저장");
@@ -185,7 +223,7 @@ final class Town implements Listener {
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void interact(PlayerInteractEntityEvent e){
         if(e.getHand()!=EquipmentSlot.HAND)return;
         String role=e.getRightClicked().getPersistentDataContainer().get(npc,PersistentDataType.STRING);
-        if(role==null||index(role)<0)return;e.setCancelled(true);open(e.getPlayer(),role);
+        if(role==null||index(role)<0||!isReadyTown(e.getRightClicked().getWorld()))return;e.setCancelled(true);open(e.getPlayer(),role);
     }
     @EventHandler(ignoreCancelled=true) public void protect(BlockBreakEvent e){if(isReadyTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}
     @EventHandler(ignoreCancelled=true) public void protect(BlockPlaceEvent e){if(isReadyTown(e.getBlock().getWorld())&&e.getPlayer().getGameMode()!=GameMode.CREATIVE)e.setCancelled(true);}

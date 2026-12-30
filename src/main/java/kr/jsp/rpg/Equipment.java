@@ -46,7 +46,7 @@ final class Equipment implements Listener {
         ItemMeta meta=item.getItemMeta();boolean next=!isLocked(item);
         meta.getPersistentDataContainer().set(locked,PersistentDataType.BYTE,(byte)(next?1:0));item.setItemMeta(meta);refresh(item);
         p.updateInventory();p.playSound(p.getLocation(),next?Sound.BLOCK_IRON_DOOR_CLOSE:Sound.BLOCK_IRON_DOOR_OPEN,.65f,1.25f);
-        p.sendMessage(next?"§e장비를 잠갔습니다. 드롭과 분해가 보호됩니다.":"§7장비 잠금을 해제했습니다.");
+        p.sendMessage(next?"§e장비를 잠갔습니다. 드롭·분해·판매가 보호됩니다.":"§7장비 잠금을 해제했습니다.");
         return true;
     }
     @EventHandler public void protectLockedDrop(PlayerDropItemEvent event){
@@ -270,7 +270,7 @@ final class Equipment implements Listener {
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
-        if(isLocked(i))lore.add("§c잠금 · 드롭/분해 보호");
+        if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){
@@ -440,15 +440,54 @@ final class Equipment implements Listener {
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {
-        Inventory inventory;public Inventory getInventory(){return inventory;}
+        Inventory inventory;
+        ItemStack saleItem;
+        int saleSlot;
+        public Inventory getInventory(){return inventory;}
     }
     private ItemStack button(Material mat,String title,String... lore){ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));i.setItemMeta(m);return i;}
+    static int salePrice(int rank,int upgrade){
+        if(rank<0||rank>5||upgrade<0||upgrade>10)return 0;
+        return 10+rank*rank*8+upgrade*(4+rank*2);
+    }
+
+    private void sell(Player player,Menu menu,InventoryClickEvent event){
+        if(event.getClick()!=ClickType.SHIFT_LEFT)return;
+        if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
+        ItemStack item=player.getInventory().getItemInMainHand();
+        if(menu.saleItem==null||!menu.saleItem.equals(item)||menu.saleSlot!=player.getInventory().getHeldItemSlot()){
+            player.sendMessage("§c판매할 장비가 바뀌었습니다. 공방을 다시 열어주세요.");
+            return;
+        }
+        if(isLocked(item)){player.sendMessage("§c잠금 장비는 판매할 수 없습니다.");return;}
+        int price=salePrice(n(item,rarity),n(item,upgrade));
+        if(price<=0||gold(player)>1000000000L-price){
+            player.sendMessage("§c판매할 수 없거나 골드 보유 한도에 도달했습니다.");
+            return;
+        }
+        menu.saleItem=null;
+        player.getInventory().setItemInMainHand(null);
+        awardGold(player,price);
+        plugin.saveConfig();
+        player.playSound(player.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.65f,1.1f);
+        player.sendMessage("§a장비 판매 완료 §e+"+price+" G");
+        reopen(player);
+    }
+
     void open(Player p){
         Menu h=new Menu();Inventory inv=Bukkit.createInventory(h,27,"§8◆ JSP 장비 공방");h.inventory=inv;
         ItemStack pane=button(Material.GRAY_STAINED_GLASS_PANE," ");for(int i=0;i<27;i++)inv.setItem(i,pane);
         ItemStack hand=p.getInventory().getItemInMainHand();
         inv.setItem(4,isGear(hand)?hand.clone():button(Material.BARRIER,"§cRPG 장비를 손에 들어주세요"));
         int u=n(hand,upgrade);
+        if(isGear(hand)&&hand.getAmount()==1){
+            h.saleItem=hand.clone();
+            h.saleSlot=p.getInventory().getHeldItemSlot();
+            int price=salePrice(n(hand,rarity),u);
+            inv.setItem(15,button(Material.GOLD_NUGGET,"§6장비 판매",
+                isLocked(hand)?"§c잠금 장비":"§7Shift+좌클릭으로 판매",
+                "§e받을 골드: "+price+" G"));
+        }
         inv.setItem(10,button(Material.ANVIL,"§e장비 강화","§7성공률 "+Math.max(40,100-u*7)+"%","§7비용: "+(30+u*20)+" 골드 / "+(2+u)+" 결정","§7실패 시 비용만 소모"));
         inv.setItem(12,button(Material.ENCHANTING_TABLE,"§b옵션 재련","§7비용: 60 골드 / 3 결정","§7등급과 강화 수치 유지, 옵션 무작위 변경"));
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
@@ -461,10 +500,11 @@ final class Equipment implements Listener {
         p.openInventory(inv);
     }
     @EventHandler public void click(InventoryClickEvent e){
-        if(!(e.getView().getTopInventory().getHolder() instanceof Menu))return;
+        if(!(e.getView().getTopInventory().getHolder() instanceof Menu menu))return;
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
         int clicked=e.getRawSlot();if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
+        if(clicked==15){sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
             String target=clicked==18?"반지":clicked==20?"목걸이":"망토";
             String theme=clicked==18?"crypt":clicked==20?"grove":"ember";
