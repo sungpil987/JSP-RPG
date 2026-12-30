@@ -101,6 +101,13 @@ def main():
         "int slot=inventoryOrder(JspClient.DATA)[visualSlot]",
         "button==1",
         "희귀도 정렬은 빈 칸을",
+        "filterChip(c,x+14,y+35,54,\"전체\"",
+        "filterChip(c,x+74,y+35,54,\"무기\"",
+        "filterChip(c,x+134,y+35,54,\"방어구\"",
+        "inventoryMatches(data.inventoryGear[i])",
+        "inventorySearch+=chr",
+        "GLFW.GLFW_KEY_BACKSPACE",
+        "int[] result=new int[36];java.util.Arrays.fill(result,-1)",
     ]
     missing_client = [marker for marker in client_contract if marker not in client_source]
     if missing_client:
