@@ -57,7 +57,7 @@ final class RpgData {
                 GearInfo[] info=new GearInfo[36];
                 for(int i=0;i<info.length;i++){
                     String encoded=p[80+i];
-                    if(encoded.isEmpty()){info[i]=new GearInfo("",0,0,0,0,0,0,"");continue;}
+                    if(encoded.isEmpty()){info[i]=new GearInfo("",0,0,0,0,0,0,"",false);continue;}
                     String[] fields=new String(Base64.getUrlDecoder().decode(encoded),StandardCharsets.UTF_8).split("~",-1);
                     if(fields.length!=(v5?9:8))throw new IllegalArgumentException("bad gear detail");
                     info[i]=new GearInfo(fields[0],Integer.parseInt(fields[1]),Integer.parseInt(fields[2]),Integer.parseInt(fields[3]),Integer.parseInt(fields[4]),Integer.parseInt(fields[5]),Integer.parseInt(fields[6]),fields[7],v5&&"1".equals(fields[8]));
