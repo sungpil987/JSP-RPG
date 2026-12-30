@@ -2,8 +2,8 @@ package kr.jsp.rpg;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Base64;
+import java.util.List;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -22,11 +22,14 @@ final class ClientBridge implements PluginMessageListener {
     @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
         if(!CHANNEL.equals(channel)||bytes.length>64)return;
         String request=new String(bytes,StandardCharsets.UTF_8);
-        if("SYNC".equals(request))send(player,false);
-        else if("SYNC2".equals(request))send(player,true);
+        if("SYNC".equals(request))send(player,1);
+        else if("SYNC2".equals(request))send(player,2);
+        else if("SYNC3".equals(request))send(player,3);
         else if(request.startsWith("EQUIP|")){
-            try{if(plugin.equipment().equipFromInventory(player,Integer.parseInt(request.substring(6))))send(player,true);}
+            try{if(plugin.equipment().equipFromInventory(player,Integer.parseInt(request.substring(6))))send(player,3);}
             catch(NumberFormatException ignored){player.sendMessage("§c장비 요청을 읽을 수 없습니다.");}
+        }else if(request.startsWith("TRAVEL|")){
+            plugin.regions().travel(player,request.substring(7));send(player,3);
         }
     }
     private String equipped(org.bukkit.inventory.ItemStack item){
@@ -34,13 +37,14 @@ final class ClientBridge implements PluginMessageListener {
         String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
         return name.replaceAll("§[0-9a-fk-or]","").replace('|','/');
     }
-    void send(Player p){send(p,false);}
-    private void send(Player p,boolean extended){
+    void send(Player p){send(p,1);}
+    private void send(Player p,int version){
+        boolean extended=version>=2;
         double max=plugin.getMaxHealth(p);
         String region=plugin.regions().idAt(p.getLocation());
         int found=plugin.regions().discoveredCount(p);
         String[] tracked=plugin.story().clientTrack(p);
-        List<String> fields=new ArrayList<>(List.of(extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
+        List<String> fields=new ArrayList<>(List.of(version>=3?"SYNC3":extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
             Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
@@ -53,7 +57,14 @@ final class ClientBridge implements PluginMessageListener {
             fields.add(plugin.primary(p));fields.add(plugin.secondary(p));fields.add(plugin.progression().ultimate(p));
             fields.add(Integer.toString(plugin.progression().points(p)));
             for(int i=0;i<4;i++)fields.add(Integer.toString(plugin.progression().rank(p,i)));
-            for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
+            if(version>=3){
+                for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
+                String[] ids={"haven","woods","ruins","abyss"};
+                for(String id:ids)fields.add(plugin.regions().available(p,id)?"1":"0");
+                for(String id:ids)fields.add(plugin.regions().discovered(p,id)?"1":"0");
+                for(String id:ids)fields.add(Integer.toString(plugin.regions().requiredLevel(id)));
+                fields.add(plugin.regions().travelCooling(p)?"1":"0");
+            }
         }
         String payload=String.join("|",fields);
         plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));

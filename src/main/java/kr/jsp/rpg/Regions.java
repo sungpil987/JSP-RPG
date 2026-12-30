@@ -51,10 +51,18 @@ final class Regions implements Listener {
         if(!floor.getType().isSolid()||floor.isLiquid()||floor.getType()==Material.MAGMA_BLOCK||floor.getType()==Material.CACTUS||!feet.isPassable()||!head.isPassable()||feet.isLiquid()||head.isLiquid())return null;
         return new Location(w,x+.5,y+1,z+.5);
     }
-    private boolean discovered(Player player,String id){
+    boolean discovered(Player player,String id){
         return p.getConfig().getBoolean(p.playerPath(player)+".regions.discovered."+id,false);
     }
     int discoveredCount(Player player){return (int)Z.stream().filter(z->discovered(player,z.id)).count();}
+    int requiredLevel(String id){Zone z=find(id);return z==null?Integer.MAX_VALUE:z.level;}
+    boolean available(Player player,String id){
+        Zone z=find(id);if(z==null||p.playerLevel(player)<z.level)return false;
+        if(p.story()!=null&&!p.story().regionUnlocked(player,z.id))return false;
+        return z.id.equals("haven")?p.town()!=null&&p.town().arrival()!=null:anchor(z)!=null;
+    }
+    boolean travelCooling(Player player){return System.currentTimeMillis()-lastCombat.getOrDefault(player.getUniqueId(),0L)<10000;}
+
     private void discover(Player player,Zone zone){
         if(discovered(player,zone.id))return;
         p.getConfig().set(p.playerPath(player)+".regions.discovered."+zone.id,true);
@@ -154,7 +162,7 @@ final class Regions implements Listener {
         int[] positions={32,22,25,42};
         for(int a=0;a<Z.size();a++){
             Zone z=Z.get(a);int slot=positions[a];
-            boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id))&&(!z.id.equals("haven")||p.town()!=null&&p.town().arrival()!=null);
+            boolean unlocked=available(player,z.id);
             Material icon=switch(z.id){case "haven"->Material.OAK_DOOR;case "woods"->Material.OAK_SAPLING;case "ruins"->Material.COBWEB;default->Material.WITHER_SKELETON_SKULL;};
             ItemStack item=new ItemStack(icon);ItemMeta meta=item.getItemMeta();
             meta.setDisplayName((unlocked?"§6":"§8")+"✦ "+z.name);

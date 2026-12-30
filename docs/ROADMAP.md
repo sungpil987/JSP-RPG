@@ -70,6 +70,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.39.0 HUD 개인화 | CI 통과 | Actions run 52663759111에서 Fabric 클라이언트 빌드, Java 17 서버 JAR 패키징, Paper 1.20.1 기동·마을 임포트 스모크가 통과. J키 메뉴에서 HUD 크기(75–140%), 표시 여부, 상태 패널·미니맵·퀘스트 카드 위치를 바꾸고 클라이언트 JSON에 저장. 게임 화면 배치와 조작은 실제 플레이 검증 대기. |
 | 0.40.0 서버 연동 장비 탭 | CI 통과 | Actions run 52665408507에서 Fabric 클라이언트, Java 17 서버 JAR, Paper 기동·마을 임포트 스모크 통과. SYNC2로 서버가 계산한 공격·방어·치명타, 세트/강화 결정 수, 스킬 이름·랭크·포인트를 읽기 전용 장비 화면에 전달. 레거시 SYNC 요청은 계속 지원. 가방 전체 탐색·교체 행동과 실게임 화면은 아직 미검증. |
 | 0.41.0 장비 가방·빠른 장착 | CI 통과 | Actions run 52667208858에서 Fabric 클라이언트 빌드, Java 17 서버 JAR, Paper 기동·마을 임포트 스모크 통과. 기존 인벤토리 중 RPG 장비만 화면에 표시하고, 선택 시 서버가 슬롯·직업·레벨을 검사해 장착 후 능력치/인벤토리를 다시 전송. 악성/범위 밖 클릭은 서버에서 거부. 실제 UI 조작과 장착 후 플레이 확인은 대기. |
+| 0.42.0 서버 연동 월드맵 이동 | CI 대기 | 네 지역의 서버 기준 레벨·스토리·마을 설치·발견 상태와 전투 후 이동 제한을 새 SYNC3 프로토콜로 보내고, 지도 노드 선택 후 서버 `Regions.travel`을 호출. 기존 SYNC/SYNC2와 Paper 월드·플레이어 데이터는 유지. 실제 맵 위치·잠금 조건·이동 화면은 클라이언트 확인 대기. |
 | 0.41.0 장비 가방·빠른 장착 | CI 대기 | 기존 인벤토리의 RPG 장비만 J키 장비 탭에서 표시하고, 선택 시 서버가 인벤토리 슬롯·직업·필요 레벨을 검증한 뒤 적합한 장비 슬롯과 교체. 결과 인벤토리와 능력치를 즉시 재동기화. 악성/오래된 클릭은 서버에서 거부. 실플레이 상호작용·수치 확인은 대기. |
 
 ## Estimated completion by area
@@ -94,6 +95,6 @@ These conservative estimates are against the full requested game, not percentage
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression and restart cleanup end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
 5. Verify the inventory click-to-equip flow and old/new protocol versions in a live client, then add unequip and inventory management. Continue licensed UI texture integration when source files are retrievable.
-6. Continue with differentiated advancement branches, equipment 2.0, and authored connected region maps.
+6. Verify the clickable region map and travel gates in a live client, then implement authored connected region maps, equipment 2.0, and differentiated advancement branches.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.

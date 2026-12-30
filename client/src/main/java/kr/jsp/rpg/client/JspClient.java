@@ -20,6 +20,13 @@ public final class JspClient implements ClientModInitializer {
     private static KeyBinding menuKey;
     private static int ticks;
 
+    static void travelRegion(String id){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(client.getNetworkHandler()==null)return;
+        PacketByteBuf request=PacketByteBufs.create();request.writeString("TRAVEL|"+id);
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
+
     static void equipInventorySlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
         if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
@@ -36,6 +43,8 @@ public final class JspClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(client.getNetworkHandler()!=null&&++ticks%40==0){
+                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC3");
+                ClientPlayNetworking.send(CHANNEL,newest);
                 PacketByteBuf request=PacketByteBufs.create();request.writeString("SYNC2");
                 ClientPlayNetworking.send(CHANNEL,request);
                 PacketByteBuf legacy=PacketByteBufs.create();legacy.writeString("SYNC");
