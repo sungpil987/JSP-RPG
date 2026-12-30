@@ -287,7 +287,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
-            "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
+            "Frontier guardians and modeled relics verified: 9", "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
             "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",
         ]
             missing = [marker for marker in required if marker not in text]

@@ -129,7 +129,8 @@ final class Equipment implements Listener {
     private void refresh(ItemStack i){
         ItemMeta m=i.getItemMeta();int rank=n(i,rarity),up=n(i,upgrade);
         String part=str(i,slot),job=str(i,weapon);
-        m.setDisplayName(C[rank]+R[rank]+" · "+part+(up>0?" §e+"+up:""));
+        String named=str(i,new NamespacedKey(plugin,"relic_name"));
+        m.setDisplayName(C[rank]+R[rank]+" · "+(named.isEmpty()?part:named)+(up>0?" §e+"+up:""));
         List<String> lore=new ArrayList<>(List.of("§7━━━━━━━━━━━━━━","§7필요 레벨 §f"+n(i,req),"§7직업 §f"+(job.isEmpty()?"공용":switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";case "ASSASSIN"->"암살자";case "PALADIN"->"성기사";case "NECROMANCER"->"강령술사";case "LANCER"->"창술사";case "MONK"->"무투가";default->job;})));
         String set=str(i,setKey);if(!set.isEmpty()){lore.add("§d세트 · "+set);lore.add("§72부위 · "+setTwoBonus(set));lore.add("§74부위 · "+setFourBonus(set));}
         if(n(i,atk)>0)lore.add("§c공격력 +"+(n(i,atk)+up*2));
@@ -380,6 +381,21 @@ final class Equipment implements Listener {
         p.getInventory().addItem(item);
         p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.8f,1.25f);
         p.sendMessage("§a[대장간] §f"+item.getItemMeta().getDisplayName()+"§f 제작 완료");
+    }
+    ItemStack frontierRelic(String zone){
+        String part=RuinGuardians.part(zone);
+        String name=RuinGuardians.relic(zone);
+        ItemStack item=craftedAccessory(part,name);
+        ItemMeta meta=item.getItemMeta();
+        var data=meta.getPersistentDataContainer();
+        data.set(new NamespacedKey(plugin,"relic_name"),PersistentDataType.STRING,name);
+        data.set(rarity,PersistentDataType.INTEGER,3);
+        data.set(req,PersistentDataType.INTEGER,plugin.regions().requiredLevel(zone));
+        data.set(atk,PersistentDataType.INTEGER,n(item,atk)+2);
+        data.set(def,PersistentDataType.INTEGER,n(item,def)+2);
+        item.setItemMeta(meta);
+        refresh(item);
+        return item;
     }
     private ItemStack craftedAccessory(String target,String title){
         Material material=switch(target){case "반지"->Material.GOLD_NUGGET;case "목걸이"->Material.AMETHYST_SHARD;default->Material.PHANTOM_MEMBRANE;};

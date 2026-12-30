@@ -362,7 +362,8 @@ final class RpgScreen extends Screen {
         mapButton(c,sx,sy+218,Math.max(100,sw-8),"던전 메뉴 열기",d.connected);
         c.drawTextWithShadow(textRenderer,"주요 위협: "+regionThreat(selectedRegion),sx,sy+252,0xFFC9B58C);
         if(idx>=4&&idx<=6&&d.connected&&JspClient.trails!=null){
-            c.drawTextWithShadow(textRenderer,"탐사 유적 · 4.5m 이내 접근",sx,sy+271,GOLD);
+            c.drawTextWithShadow(textRenderer,"탐사 4.5m · 빈손 Shift+우클릭으로 도전",sx,sy+271,GOLD);
+            c.drawTextWithShadow(textRenderer,"인장 3개 · 웨이스톤에서 같은 조작으로 교환",sx,sy+339,GOLD);
             for(int i=0;i<3;i++){
                 String site=JspClient.trails[1+(idx-4)*3+i];
                 int color=site.endsWith("완료")?0xFF9FCB9B:site.endsWith("미설치")?MUTED:PALE;

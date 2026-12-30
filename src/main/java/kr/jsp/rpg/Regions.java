@@ -38,8 +38,13 @@ final class Regions implements Listener {
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
     private final FrontierTrails trails=new FrontierTrails();
-    String trailStatus(Player player){return trails.status(p,player);}
-    void start(){ensureFrontier();installTrails(trails);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private final RuinGuardians guardians=new RuinGuardians();
+    void stop(){guardians.stop();}
+    void verifyGuardians(){guardians.verify(p,trails);}
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void guardianDeath(EntityDeathEvent event){guardians.defeated(p,event.getEntity());}
+    String trailStatus(Player player){return trails.status(p,player,guardians);}
+    void start(){ensureFrontier();installTrails(trails);Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
     private void installTrails(FrontierTrails trails){
         if(frontierWorld==null||!p.getConfig().getBoolean("regions.frontier.landmarks-v1"))return;
         int base=Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY());
@@ -159,7 +164,24 @@ final class Regions implements Listener {
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void activateWaystone(PlayerInteractEvent event){
         if(event.getAction()!=Action.RIGHT_CLICK_BLOCK||event.getClickedBlock()==null||event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND)return;
         org.bukkit.block.Block block=event.getClickedBlock();
-        if(block.getType()!=Material.LODESTONE||!protectedLandmarks.contains(blockKey(block)))return;
+        if(block.getWorld()!=frontierWorld||!protectedLandmarks.contains(blockKey(block)))return;
+        Player player=event.getPlayer();
+        if(player.isSneaking()&&player.getInventory().getItemInMainHand().getType().isAir()){
+            String zone=idAt(player.getLocation());
+            if(!available(player,zone)||!RuinGuardians.playing(player))return;
+            if(block.getType()==Material.LODESTONE){
+                event.setCancelled(true);
+                guardians.exchange(p,player,zone);
+                return;
+            }
+            FrontierTrails.Site site=trails.floor(block,zone);
+            if(site==null)return;
+            event.setCancelled(true);
+            if(!trails.found(p,player,site)){player.sendMessage("§7유적 중심에 다가가 탐사 기록을 먼저 남기세요.");return;}
+            guardians.challenge(p,player,site,trails.center(site));
+            return;
+        }
+        if(block.getType()!=Material.LODESTONE)return;
         event.setCancelled(true);
         event.getPlayer().playSound(block.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,.65f,1.3f);
         event.getPlayer().sendMessage("§6대륙 웨이스톤 §7· 발견한 지역을 선택해 이동하세요.");

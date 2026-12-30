@@ -149,7 +149,17 @@ final class FrontierTrails {
     private String path(RpgPlugin p,Player player,Site site){
         return p.playerPath(player)+".trails.v1."+site.key;
     }
-    private boolean found(RpgPlugin p,Player player,Site site){
+    Set<Site> sites(){return Collections.unmodifiableSet(centers.keySet());}
+    Location center(Site site){return centers.get(site).clone();}
+    Site floor(Block block,String zone){
+        for(var entry:centers.entrySet()){
+            Location c=entry.getValue();
+            if(entry.getKey().zone.equals(zone)&&block.getWorld()==c.getWorld()&&block.getY()==c.getBlockY()-1
+                    &&Math.abs(block.getX()-c.getBlockX())<=4&&Math.abs(block.getZ()-c.getBlockZ())<=4)return entry.getKey();
+        }
+        return null;
+    }
+    boolean found(RpgPlugin p,Player player,Site site){
         return p.getConfig().getBoolean(path(p,player,site));
     }
 
@@ -186,6 +196,7 @@ final class FrontierTrails {
         p.awardExperience(player,xp);
         p.saveConfig();
         player.sendMessage("§6✦ "+nearest.name+" §f· 탐사 "+local+"/3 · 대륙 "+total+"/9 · §e+"+gold+" G");
+        player.sendMessage("§e빈손으로 웅크려 유적 바닥 우클릭 · 수호자 도전 / 웨이스톤 우클릭 · 인장 3개 교환");
         if(local==3)player.sendMessage("§a권역 탐사 완료 · 보너스 120 G / 경험치 30 포함");
         if(total==9)player.sendMessage("§6대륙의 길잡이 · 9곳 완주 보너스 300 G 포함");
         player.playSound(here,Sound.UI_TOAST_CHALLENGE_COMPLETE,.6f,local==3?1.5f:1.1f);
@@ -196,13 +207,14 @@ final class FrontierTrails {
         int sector=Math.floorMod((int)Math.round(Math.atan2(dx,-dz)*4/Math.PI),8);
         return new String[]{"북","북동","동","남동","남","남서","서","북서"}[sector]+" "+Math.round(Math.hypot(dx,dz))+"m";
     }
-    String status(RpgPlugin p,Player player){
+    String status(RpgPlugin p,Player player,RuinGuardians guardians){
         StringBuilder out=new StringBuilder("TRAIL1");
         Location here=player.getLocation();
         for(Site site:SITES){
             Location dest=centers.get(site);
             boolean done=found(p,player,site);
-            String label=done?"완료":dest==null?"미설치":here.getWorld()==dest.getWorld()?bearing(here,dest):"미발견";
+            String label=dest==null?"미설치":here.getWorld()==dest.getWorld()?bearing(here,dest):"미발견";
+            if(done&&dest!=null)label=guardians.state(p,player,site)+" · "+(here.getWorld()==dest.getWorld()?label+" · ":"")+"완료";
             out.append('|').append(site.name).append(" · ").append(label);
         }
         return out.toString();
