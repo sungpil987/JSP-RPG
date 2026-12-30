@@ -10,6 +10,7 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.map.*;
 
 final class Regions implements Listener {
     private record Zone(String id,String name,int level,int x,int z,int radius,int cap,String description){}
@@ -23,6 +24,8 @@ final class Regions implements Listener {
     private final Map<UUID,String> current=new HashMap<>();
     private final Map<UUID,Long> lastCombat=new HashMap<>();
     private int tick;
+    private final Map<String,MapView> atlasViews=new HashMap<>();
+    private final Set<UUID> paintedAtlas=new HashSet<>();
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
     void start(){Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
@@ -82,6 +85,55 @@ final class Regions implements Listener {
     String idAt(int slot){
         return switch(slot){case 32->"haven";case 22->"woods";case 25->"ruins";case 42->"abyss";default->null;};
     }
+    private ItemStack atlas(Player player){
+        String key=player.getWorld().getName();
+        MapView view=atlasViews.computeIfAbsent(key,name->{
+            MapView created=Bukkit.createMap(player.getWorld());
+            for(MapRenderer renderer:new ArrayList<>(created.getRenderers()))created.removeRenderer(renderer);
+            created.setScale(MapView.Scale.CLOSEST);created.setTrackingPosition(false);created.setUnlimitedTracking(false);created.setLocked(true);
+            created.addRenderer(new AtlasRenderer());return created;
+        });
+        ItemStack item=new ItemStack(Material.FILLED_MAP);MapMeta meta=(MapMeta)item.getItemMeta();meta.setMapView(view);meta.setDisplayName("§b대륙 지도");item.setItemMeta(meta);return item;
+    }
+    private Color rgb(int value){return Color.fromRGB(value);}
+    private void ellipse(MapCanvas canvas,int cx,int cy,int rx,int ry,Color color){
+        for(int y=Math.max(0,cy-ry);y<=Math.min(127,cy+ry);y++)for(int x=Math.max(0,cx-rx);x<=Math.min(127,cx+rx);x++){
+            double dx=(x-cx)/(double)rx,dy=(y-cy)/(double)ry;if(dx*dx+dy*dy<=1)canvas.setPixelColor(x,y,color);
+        }
+    }
+    private void polygon(MapCanvas canvas,int[][] points,Color color){
+        int minX=127,maxX=0,minY=127,maxY=0;
+        for(int[] point:points){minX=Math.min(minX,point[0]);maxX=Math.max(maxX,point[0]);minY=Math.min(minY,point[1]);maxY=Math.max(maxY,point[1]);}
+        for(int y=minY;y<=maxY;y++)for(int x=minX;x<=maxX;x++){
+            boolean inside=false;
+            for(int i=0,j=points.length-1;i<points.length;j=i++){
+                int[] a=points[i],b=points[j];
+                if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(double)(b[1]-a[1])+a[0])inside=!inside;
+            }
+            if(inside)canvas.setPixelColor(x,y,color);
+        }
+    }
+    private void path(MapCanvas c,int x0,int y0,int x1,int y1,Color color){
+        int dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+        while(true){ellipse(c,x0,y0,1,1,color);if(x0==x1&&y0==y1)break;int twice=2*err;if(twice>=dy){err+=dy;x0+=sx;}if(twice<=dx){err+=dx;y0+=sy;}}
+    }
+    private final class AtlasRenderer extends MapRenderer {
+        AtlasRenderer(){super(true);}
+        @Override public void render(MapView view,MapCanvas canvas,Player player){
+            if(!paintedAtlas.add(player.getUniqueId()))return;
+            Color sea=rgb(0x2561ad),deep=rgb(0x174586),land=rgb(0x62834d),forest=rgb(0x285f3e),snow=rgb(0xd9e5e8),sand=rgb(0xd5bd79),lava=rgb(0x774d42),road=rgb(0xd6b75e);
+            for(int y=0;y<128;y++)for(int x=0;x<128;x++)canvas.setPixelColor(x,y,sea);
+            int[][] mainland={{15,43},{24,24},{41,18},{55,24},{67,14},{81,20},{94,14},{107,28},{112,45},{105,56},{113,72},{102,91},{91,104},{75,111},{63,101},{48,112},{37,99},{27,90},{19,74},{12,59}};
+            polygon(canvas,mainland,land);
+            ellipse(canvas,48,46,20,19,forest);ellipse(canvas,75,47,18,21,forest);ellipse(canvas,64,70,21,16,forest);ellipse(canvas,94,74,9,12,forest);
+            ellipse(canvas,29,34,15,16,snow);ellipse(canvas,35,91,16,12,sand);ellipse(canvas,97,35,9,13,lava);
+            // Rivers and overland routes visually connect the active travel regions.
+            path(canvas,31,36,58,55,rgb(0x4b94c6));path(canvas,58,55,76,50,rgb(0x4b94c6));
+            path(canvas,76,50,89,74,road);path(canvas,58,55,62,76,road);path(canvas,62,76,42,94,road);
+            int[] xs={62,58,76,89},ys={76,55,50,74};
+            for(int i=0;i<xs.length;i++){ellipse(canvas,xs[i],ys[i],4,4,rgb(0xf4d76b));ellipse(canvas,xs[i],ys[i],2,2,rgb(0x563d27));}
+        }
+    }
     private ItemStack tile(Material material,String name){
         ItemStack item=new ItemStack(material);ItemMeta meta=item.getItemMeta();meta.setDisplayName(name);item.setItemMeta(meta);return item;
     }
@@ -112,7 +164,7 @@ final class Regions implements Listener {
         mapFuture(inv,47,Material.SAND,"사막 던전","남서쪽 사막 · 준비 중");
         String current=Z.stream().filter(z->z.id.equals(idAt(player.getLocation()))).map(Zone::name).findFirst().orElse("미탐험 지역");
         long found=Z.stream().filter(z->discovered(player,z.id)).count();
-        ItemStack map=tile(Material.MAP,"§b대륙 월드맵");
+        ItemStack map=atlas(player);
         ItemMeta mapMeta=map.getItemMeta();
         mapMeta.setLore(List.of("§f현재 위치: "+current,"§b발견한 지역: "+found+" / "+Z.size(),"§7첫 발견은 탐험 경험치 +75"));
         map.setItemMeta(mapMeta);inv.setItem(4,map);
@@ -130,7 +182,7 @@ final class Regions implements Listener {
         if(p.town()!=null&&((target!=null&&p.town().isReadyTown(target.getWorld()))||(attacker!=null&&p.town().isReadyTown(attacker.getWorld())))){e.setCancelled(true);return;}
         long now=System.currentTimeMillis();if(target!=null)lastCombat.put(target.getUniqueId(),now);if(attacker!=null)lastCombat.put(attacker.getUniqueId(),now);
     }
-    @EventHandler public void quit(PlayerQuitEvent e){current.remove(e.getPlayer().getUniqueId());lastCombat.remove(e.getPlayer().getUniqueId());}
+    @EventHandler public void quit(PlayerQuitEvent e){current.remove(e.getPlayer().getUniqueId());lastCombat.remove(e.getPlayer().getUniqueId());paintedAtlas.remove(e.getPlayer().getUniqueId());}
     private void update(){
         tick++;
         Set<String> active=new HashSet<>();

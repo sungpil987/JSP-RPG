@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.31.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.30.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.31.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.30.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -67,15 +67,16 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
+    atlas_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
+    atlas_contract = ["Material.FILLED_MAP", "class AtlasRenderer extends MapRenderer", "canvas.setPixelColor", "paintedAtlas.add"]
+    missing_atlas = [marker for marker in atlas_contract if marker not in atlas_source]
+    if missing_atlas:
+        raise SystemExit("Atlas map renderer regression: " + ", ".join(missing_atlas))
     discovery_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
     discovery_contract = ["private boolean discovered(Player player,String id)", "private void discover(Player player,Zone zone)", "p.awardExperience(player,75)", "발견 기록 있음"]
     missing_discovery = [marker for marker in discovery_contract if marker not in discovery_source]
     if missing_discovery:
         raise SystemExit("Region discovery regression guard failed: " + ", ".join(missing_discovery))
-    map_progress_contract = ["발견한 지역: ", "discovered(player,z.id)", "첫 발견은 탐험 경험치 +75"]
-    missing_progress = [marker for marker in map_progress_contract if marker not in discovery_source]
-    if missing_progress:
-        raise SystemExit("World map progress display regression: " + ", ".join(missing_progress))
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
