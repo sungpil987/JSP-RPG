@@ -64,6 +64,10 @@ def main():
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
     story_contract_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Story.java").read_text(encoding="utf-8")
+    dungeon_weekly_contract = ["new Quest(\"w1\",\"weekly\",\"삼중 봉인의 정복\"", "WeekFields.ISO.weekBasedYear()", 'q.group.equals("weekly")', 'key(a,weekly)+".themes."+theme', 'new String[]{"main","side","daily","weekly","repeat"}', "서로 다른 테마 던전 정복"]
+    missing_weekly = [marker for marker in dungeon_weekly_contract if marker not in story_contract_source]
+    if missing_weekly:
+        raise SystemExit("Weekly dungeon quest regression: " + ", ".join(missing_weekly))
     dungeon_daily_status_contract = ["case \"active\"->done(a,q)?\"보상 수령 가능\":\"진행 중 \"", "dungeonQuestSummary(Player a,String theme)"]
     missing_status = [marker for marker in dungeon_daily_status_contract if marker not in story_contract_source]
     if missing_status:

@@ -36,6 +36,7 @@ final class Story implements Listener {
         new Quest("d4","daily","침묵 석실의 봉인","로웬",1,"","any",1,1,false,180,220,6,new String[]{"침묵하는 석실의 봉인을 한 번 정화하라."}),
         new Quest("d5","daily","이끼 성소의 정화","로웬",1,"","any",1,1,false,220,250,7,new String[]{"이끼 성소의 수호자를 쓰러뜨려 성소를 정화하라."}),
         new Quest("d6","daily","잿불 요새 토벌","로웬",1,"","any",1,1,false,260,300,8,new String[]{"잿불 요새의 군주를 쓰러뜨리고 돌아와라."}),
+        new Quest("w1","weekly","삼중 봉인의 정복","로웬",1,"","any",1,3,false,900,1200,30,new String[]{"침묵 석실, 이끼 성소, 잿불 요새의 봉인을 각각 한 번씩 정복하라.","세 테마를 모두 공략해야 주간 보상을 받을 수 있다."}),
         new Quest("r1","repeat","끝없는 경계","로웬",1,"","any",1,15,false,80,100,2,new String[]{"경계를 늦출 수는 없다. 언제든 다시 의뢰를 받아라."})
     );
     private final RpgPlugin p;
@@ -45,7 +46,11 @@ final class Story implements Listener {
     private String root(Player a){return p.playerPath(a)+".story";}
     private String base(Player a,Quest q){return root(a)+".quests."+q.id;}
     private String date(){return LocalDate.now(ZoneId.of("Asia/Seoul")).toString();}
-    private String key(Player a,Quest q){return base(a,q)+(q.group.equals("daily")?"."+date():"");}
+    private String week(){
+        LocalDate today=LocalDate.now(ZoneId.of("Asia/Seoul"));
+        return today.get(WeekFields.ISO.weekBasedYear())+"-W"+String.format(Locale.ROOT,"%02d",today.get(WeekFields.ISO.weekOfWeekBasedYear()));
+    }
+    private String key(Player a,Quest q){return base(a,q)+(q.group.equals("daily")?"."+date():q.group.equals("weekly")?"."+week():"");}
     private String state(Player a,Quest q){return p.getConfig().getString(key(a,q)+".state","new");}
     private boolean claimed(Player a,String id){Quest q=find(id);return q!=null&&state(a,q).equals("claimed");}
     private boolean available(Player a,Quest q){return p.playerLevel(a)>=q.level&&(q.prerequisite.isEmpty()||claimed(a,q.prerequisite));}
@@ -58,13 +63,20 @@ final class Story implements Listener {
     private String region(Player a,Quest q){return investigation(a,q)?"ruins":q.region;}
     private int tier(Player a,Quest q){return investigation(a,q)?2:q.tier;}
     private int needed(Player a,Quest q){return investigation(a,q)?4:q.kills;}
-    private int count(Player a,Quest q){return Math.max(0,Math.min(needed(a,q),p.getConfig().getInt(key(a,q)+".kills",0)));}
+    private int count(Player a,Quest q){
+        if(q.id.equals("w1")){
+            int themes=0;for(String id:List.of("crypt","grove","ember"))if(p.getConfig().getBoolean(key(a,q)+".themes."+id,false))themes++;
+            return themes;
+        }
+        return Math.max(0,Math.min(needed(a,q),p.getConfig().getInt(key(a,q)+".kills",0)));
+    }
     private boolean visited(Player a,Quest q){return !q.visit||p.getConfig().getBoolean(key(a,q)+".visited",false);}
     private boolean done(Player a,Quest q){return state(a,q).equals("active")&&visited(a,q)&&count(a,q)>=needed(a,q);}
     private String regionName(String id){return switch(id){case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"모든 지역";};}
     private String goal(Player a,Quest q){
         String dungeon=switch(q.id){case "d4"->"침묵 석실";case "d5"->"이끼 성소";case "d6"->"잿불 요새";default->null;};
         if(dungeon!=null)return dungeon+" 던전 클리어 "+count(a,q)+"/"+needed(a,q);
+        if(q.id.equals("w1"))return "서로 다른 테마 던전 정복 "+count(a,q)+"/3";
         return regionName(region(a,q))+" "+(tier(a,q)==3?"보스":tier(a,q)==2?"정예 이상":"RPG 몬스터")+" "+count(a,q)+"/"+needed(a,q);
     }
     private String summary(Player a,Quest q){return done(a,q)?"§a보상 수령 가능":switch(state(a,q)){case "active"->"§b진행 중";case "claimed"->"§8완료";default->available(a,q)?"§e수락 가능":"§c잠김";};}
@@ -95,10 +107,16 @@ final class Story implements Listener {
         if(!playing(a))return;
         String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
         Quest q=find(id);
-        if(q==null||!state(a,q).equals("active")||done(a,q)||count(a,q)>=needed(a,q))return;
-        p.getConfig().set(key(a,q)+".kills",count(a,q)+1);p.changed();
-        a.sendMessage("§6[던전 의뢰 완료] "+q.name+" · 일지에서 보상을 수령하세요.");
-        a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.65f,1.25f);
+        if(q!=null&&state(a,q).equals("active")&&!done(a,q)&&count(a,q)<needed(a,q)){
+            p.getConfig().set(key(a,q)+".kills",count(a,q)+1);p.changed();
+            a.sendMessage("§6[던전 의뢰 완료] "+q.name+" · 일지에서 보상을 수령하세요.");
+            a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.65f,1.25f);
+        }
+        Quest weekly=find("w1");
+        if(weekly!=null&&state(a,weekly).equals("active")&&!done(a,weekly)){
+            String path=key(a,weekly)+".themes."+theme;
+            if(!p.getConfig().getBoolean(path,false)){p.getConfig().set(path,true);p.changed();a.sendMessage("§d[주간 의뢰] "+goal(a,weekly));if(done(a,weekly))a.sendMessage("§6[주간 의뢰 완료] 보상을 일지에서 수령하세요.");}
+        }
     }
     void visit(Player a,String id){
         if(!playing(a))return;
@@ -162,7 +180,7 @@ final class Story implements Listener {
     void open(Player a,String page){
         Menu h=new Menu(page,"");Inventory inv=menu(h,"§8JSP ◆ 퀘스트 일지");
         inv.setItem(4,icon(9113,"§6메인 스토리 · 제1·2막","§7"+group("main").stream().filter(q->claimed(a,q.id)).count()+"/7 챕터 완료"));
-        String[] groups={"main","side","daily","repeat"};String[] names={"메인 스토리","서브 퀘스트","일일 의뢰","반복 의뢰"};
+        String[] groups={"main","side","daily","weekly","repeat"};String[] names={"메인 스토리","서브 퀘스트","일일 의뢰","주간 의뢰","반복 의뢰"};
         for(int j=0;j<4;j++)inv.setItem(10+j*2,icon(9113+j,(page.equals(groups[j])?"§e":"§7")+names[j],groups[j].equals("daily")?"§7매일 00:00 한국 시간 갱신":"§7클릭하여 목록 보기"));
         List<Quest> list=group(page);
         for(int j=0;j<list.size();j++){
@@ -210,7 +228,7 @@ final class Story implements Listener {
             if(slot==45){p.visuals().open(a,"main");return;}
             if(slot==49){p.town().open(a,"guild");return;}
             if(slot==40){p.getConfig().set(root(a)+".hud",!p.getConfig().getBoolean(root(a)+".hud",true));p.changed();open(a,h.page);return;}
-            if(slot>=10&&slot<=16&&(slot-10)%2==0){open(a,new String[]{"main","side","daily","repeat"}[(slot-10)/2]);return;}
+            if(slot>=10&&slot<=18&&(slot-10)%2==0){open(a,new String[]{"main","side","daily","weekly","repeat"}[(slot-10)/2]);return;}
             List<Quest> list=group(h.page);int n=(slot-19)/2;
             if(slot>=19&&(slot-19)%2==0&&n<list.size())detail(a,list.get(n));
         });
