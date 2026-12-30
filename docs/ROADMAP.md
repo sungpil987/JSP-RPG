@@ -89,6 +89,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.52.0 개척 대륙 웨이스톤 연결 | CI 통과 | [Actions run 52699918757](https://github.com/sungpil987/JSP-RPG/actions/runs/52699918757)에서 Java 17 플러그인 빌드, Fabric 클라이언트, Paper 1.20.1 기동·던전 생성·마을 임포트·리소스팩 전달·48개 무기 바인딩·플레이어 데이터 백업 smoke 통과. 서리 성소·모래 관문·화산 웨이스톤의 lodestone 우클릭을 기존 대륙 지도 GUI에 연결해 명령어 없이 목적지를 고를 수 있게 하고, 플랫폼·기둥·아치 블록 파괴를 막음. 서버 재시작 시 보호 좌표 인덱스를 복원하도록 보강. CI는 코드 계약과 서버 부팅까지 확인했으며 실제 유저 클릭·텔레포트·블록 보호 플레이는 미검증. |
 | 0.51.0 비파괴 개척 대륙·지역 랜드마크 | CI 통과 | [Actions run 52698719840](https://github.com/sungpil987/JSP-RPG/actions/runs/52698719840)에서 Fabric 빌드, Java 17 플러그인 빌드, Paper 1.20.1 시작과 dungeon/town/resource-pack/player-backup smoke 통과. 신규 `jsp_rpg_frontier` 월드가 없을 때만 자동 생성하고, 같은 이름의 기존 폴더가 소유 표식 없이 있으면 건드리지 않고 새 지역을 비활성화. 독립 월드 안에 설원·사막·황무지형 화산 지형 패치, 서리 성소·모래 관문·화산 웨이스톤을 생성. Paper 시작 시 웨이스톤/바닥 블록을 검증하고 CI에서 frontier 월드 폴더와 성공 로그를 확인. 기존 월드와 플레이어 데이터는 수정하지 않음. 실제 클라이언트의 지형 품질·이동 도착점·랜드마크 시야/전투는 플레이 확인 대기. |
 | 0.56.0 던전 테마 Paper 런타임 검증 | CI 통과 | [Actions run 52708276035](https://github.com/sungpil987/JSP-RPG/actions/runs/52708276035)에서 Java 17 Paper 패키지와 Fabric 클라이언트 빌드 통과. CI 전용 JVM 옵션으로 임시 검증 월드를 만들어 침묵의 지하성·이끼 성소·잿불 요새를 각각 생성하고 5개 방의 테마 바닥/벽, 4개 출입구, 통로 바닥/천장, 보스 링과 최종실 마감 블록을 실제 Paper 블록 상태로 검사. 기존 운영 월드와 플레이어 데이터에는 검증 월드를 만들지 않음. 실제 유저 선택·전투·보상·재접속 확인은 아직 필요하며, 이번 항목은 검증 보강이므로 전체 진행률은 올리지 않음. |
+| 0.57.0 테마별 던전 공략 증표 | CI 통과 | [Actions run 52710155926](https://github.com/sungpil987/JSP-RPG/actions/runs/52710155926)에서 Java 17 Paper 빌드, Fabric 빌드와 Paper 1.20.1 기동·던전 테마 런타임 검사·마을/리소스팩/48개 무기/백업 smoke 통과. 던전 클리어 시 테마별 이름과 PDC 식별자를 가진 증표(침묵 석실 파편·이끼 성소 심장·잿불 요새 핵)를 1개 지급하고, 가방이 가득 차면 바닥 드롭으로 보존. 실제 보상 획득·재접속/보관 확인은 클라이언트 플레이 대기. |
 
 ## Estimated completion by area
 
@@ -102,8 +103,8 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 22% |
 | World, town, and travel | 23% |
 | Story and quests | 15% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 9% |
-| **Overall** | **About 29%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 10% |
+| **Overall** | **About 30%** |
 
 ## Next work
 
