@@ -69,13 +69,44 @@ final class Regions implements Listener {
         if(dest==null){player.sendMessage("§c안전한 이동 지점이 없습니다. 관리자 /rpg region set "+id);return;}
         if(player.teleport(dest)){player.sendTitle("§6"+z.name,"§7"+z.description,10,45,15);player.playSound(player.getLocation(),Sound.BLOCK_PORTAL_TRAVEL,.35f,1.4f);}
     }
-    String idAt(int slot){return slot>=10&&slot<=16&&slot%2==0?Z.get((slot-10)/2).id:null;}
+    String idAt(int slot){
+        return switch(slot){case 32->"haven";case 22->"woods";case 25->"ruins";case 42->"abyss";default->null;};
+    }
+    private ItemStack tile(Material material,String name){
+        ItemStack item=new ItemStack(material);ItemMeta meta=item.getItemMeta();meta.setDisplayName(name);item.setItemMeta(meta);return item;
+    }
     void fill(Inventory inv,Player player){
+        for(int slot=0;slot<54;slot++)inv.setItem(slot,tile(Material.BLUE_STAINED_GLASS_PANE,"§9바다"));
+        int[] forest={19,20,21,22,23,28,29,30,31,32,33,34,37,38,39,40,41,43};
+        int[] snow={10,11,12,13,18,19,20};
+        int[] desert={37,38,39,46,47};
+        int[] volcanic={16,17,25,26,34,35};
+        for(int slot:forest)inv.setItem(slot,tile(Material.GREEN_STAINED_GLASS_PANE,"§2대륙 · 숲"));
+        for(int slot:snow)inv.setItem(slot,tile(Material.WHITE_STAINED_GLASS_PANE,"§f설원"));
+        for(int slot:desert)inv.setItem(slot,tile(Material.YELLOW_STAINED_GLASS_PANE,"§e사막"));
+        for(int slot:volcanic)inv.setItem(slot,tile(Material.RED_STAINED_GLASS_PANE,"§c화산"));
+        // Gold route markers tie the existing travel destinations into one readable continent.
+        for(int slot:new int[]{21,30,31,33,40,41})inv.setItem(slot,tile(Material.YELLOW_STAINED_GLASS_PANE,"§6대륙 길"));
+        int[] positions={32,22,25,42};
         for(int a=0;a<Z.size();a++){
-            Zone z=Z.get(a);ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id))&&(!z.id.equals("haven")||p.town()!=null&&p.town().arrival()!=null);
-            m.setDisplayName((unlocked?"§6":"§8")+z.name);m.setCustomModelData(a==0?9111:9112);
-            m.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":z.id.equals("haven")?"§c마을 미설치 · /rpg diagnose":"§c미해금","§7전투 후 10초 이동 제한"));i.setItemMeta(m);inv.setItem(10+a*2,i);
+            Zone z=Z.get(a);int slot=positions[a];
+            boolean unlocked=p.playerLevel(player)>=z.level&&(p.story()==null||p.story().regionUnlocked(player,z.id))&&(!z.id.equals("haven")||p.town()!=null&&p.town().arrival()!=null);
+            Material icon=switch(z.id){case "haven"->Material.OAK_DOOR;case "woods"->Material.OAK_SAPLING;case "ruins"->Material.COBWEB;default->Material.WITHER_SKELETON_SKULL;};
+            ItemStack item=new ItemStack(icon);ItemMeta meta=item.getItemMeta();
+            meta.setDisplayName((unlocked?"§6":"§8")+"✦ "+z.name);
+            meta.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":z.id.equals("haven")?"§c마을 설치 확인 필요":"§c스토리 또는 레벨 미해금","§7전투 후 10초 이동 제한"));
+            item.setItemMeta(meta);inv.setItem(slot,item);
         }
+        mapFuture(inv,12,Material.SNOW_BLOCK,"설원 던전","북쪽 설산 · 준비 중");
+        mapFuture(inv,16,Material.MAGMA_BLOCK,"화산 지대","동쪽 화산 · 준비 중");
+        mapFuture(inv,47,Material.SAND,"사막 던전","남서쪽 사막 · 준비 중");
+        inv.setItem(4,tile(Material.MAP,"§b대륙 월드맵 · 항로와 지역"));
+        inv.setItem(49,tile(Material.ARROW,"§e메뉴로 돌아가기"));
+    }
+    private void mapFuture(Inventory inv,int slot,Material icon,String name,String subtitle){
+        ItemStack item=new ItemStack(icon);ItemMeta meta=item.getItemMeta();
+        meta.setDisplayName("§8"+name);meta.setLore(List.of("§7"+subtitle,"§8지역 맵과 콘텐츠 제작 예정"));
+        item.setItemMeta(meta);inv.setItem(slot,item);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST) public void protect(EntityDamageByEntityEvent e){
         Player target=e.getEntity() instanceof Player pl?pl:null;

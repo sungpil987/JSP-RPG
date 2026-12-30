@@ -188,9 +188,9 @@ final class Visuals implements Listener {
     }
     private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
     void open(Player player,String page){
-        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,45,"§8JSP §6◆ §0"+switch(page){case "world"->"지역 지도";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
-        ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<45;a++)i.setItem(a,pane);
-        for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
+        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,page.equals("world")?54:45,"§8JSP §6◆ §0"+switch(page){case "world"->"대륙 월드맵";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
+        ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<i.getSize();a++)i.setItem(a,pane);
+        if(!page.equals("world"))for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
         if(page.equals("main")){
             i.setItem(4,button(0,"§6"+player.getName()+" §fLv."+p.playerLevel(player),"§7"+p.jobLabel(player),"§eEXP "+p.experience(player)%100+"%"));
             i.setItem(11,button(1,"§b캐릭터","§7능력치, 재화, 장비"));
@@ -205,7 +205,7 @@ final class Visuals implements Listener {
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
             i.setItem(40,button(7,"§c닫기"));
         }else{
-            i.setItem(40,button(7,"§e뒤로 가기"));
+            i.setItem(page.equals("world")?49:40,button(7,"§e뒤로 가기"));
             if(page.equals("world"))p.regions().fill(i,player);
             if(page.equals("class"))for(int a=0;a<8;a++)i.setItem((a<4?10:19)+(a%4)*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
             if(page.equals("character")){
@@ -226,10 +226,10 @@ final class Visuals implements Listener {
     }
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;
-        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=45)return;
+        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=(e.getView().getTopInventory().getHolder() instanceof Menu menu&&menu.page.equals("world")?54:45))return;
         int slot=e.getRawSlot();boolean shift=e.isShiftClick();Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
-            if(slot==40){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
+            if(slot==(h.page.equals("world")?49:40)){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
                 case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}

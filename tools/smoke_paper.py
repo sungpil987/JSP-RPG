@@ -67,6 +67,14 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
+    map_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
+    map_contract = ['case 32->"haven"', 'case 22->"woods"', 'case 25->"ruins"', 'case 42->"abyss"', "Material.BLUE_STAINED_GLASS_PANE", "mapFuture(inv,12", "mapFuture(inv,16", "mapFuture(inv,47"]
+    missing_map = [marker for marker in map_contract if marker not in map_source]
+    if missing_map:
+        raise SystemExit("World map regression guard failed: " + ", ".join(missing_map))
+    visual_map = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
+    if 'page.equals("world")?54:45' not in visual_map or 'h.page.equals("world")?54:45' not in visual_map:
+        raise SystemExit("World map inventory size or click bounds regression")
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
