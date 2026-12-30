@@ -19,7 +19,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 final class Visuals implements Listener {
     private final RpgPlugin p;
-    private final NamespacedKey weapon,rarity,menuKey;
+    private final NamespacedKey weapon,rarity,menuKey,gearSlot;
     private final NamespacedKey creatureBoss;
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Map<UUID,BossBar> targetBars=new HashMap<>();
@@ -34,7 +34,7 @@ final class Visuals implements Listener {
     private final Material[] materials={Material.IRON_SWORD,Material.BLAZE_ROD,Material.BOW,Material.IRON_SWORD,Material.IRON_SWORD,Material.BLAZE_ROD,Material.IRON_SWORD,Material.IRON_SWORD};
     private final String[] primary={"회전 검기","화염탄","관통 사격","그림자 베기","신성 참격","영혼 수확","나선 찌르기","연환권"};
     private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
-    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");menuKey=new NamespacedKey(p,"menu_compass");creatureBoss=new NamespacedKey(p,"creature_boss");}
+    Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");gearSlot=new NamespacedKey(p,"gear_slot");menuKey=new NamespacedKey(p,"menu_compass");creatureBoss=new NamespacedKey(p,"creature_boss");}
     void start(){
         try(InputStream in=p.getResource("jsp-pack.zip")){
             if(in==null)throw new IOException("Missing bundled resource pack");
@@ -93,9 +93,19 @@ final class Visuals implements Listener {
     }
     boolean skin(ItemStack i){
         if(i==null||!i.hasItemMeta())return false;ItemMeta m=i.getItemMeta();
-        String id=m.getPersistentDataContainer().get(weapon,PersistentDataType.STRING);int index=Arrays.asList(jobs).indexOf(id);
+        var data=m.getPersistentDataContainer();
+        String part=data.getOrDefault(gearSlot,PersistentDataType.STRING,"");
+        int accessory=switch(part){case "반지"->0;case "목걸이"->1;case "망토"->2;default->-1;};
+        if(accessory>=0){
+            Material expected=switch(accessory){case 0->Material.GOLD_NUGGET;case 1->Material.AMETHYST_SHARD;default->Material.PHANTOM_MEMBRANE;};
+            if(i.getType()!=expected)return false;
+            int cmd=9301+accessory;
+            if(m.hasCustomModelData()&&m.getCustomModelData()==cmd)return false;
+            m.setCustomModelData(cmd);i.setItemMeta(m);return true;
+        }
+        String id=data.get(weapon,PersistentDataType.STRING);int index=Arrays.asList(jobs).indexOf(id);
         if(index<0||i.getType()!=materials[index])return false;
-        int rank=Math.max(0,Math.min(5,m.getPersistentDataContainer().getOrDefault(rarity,PersistentDataType.INTEGER,0)));
+        int rank=Math.max(0,Math.min(5,data.getOrDefault(rarity,PersistentDataType.INTEGER,0)));
         int cmd=1000+index*10+rank;
         if(m.hasCustomModelData()&&m.getCustomModelData()==cmd)return false;
         m.setCustomModelData(cmd);i.setItemMeta(m);return true;

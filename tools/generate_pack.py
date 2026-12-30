@@ -139,13 +139,13 @@ sets=[
     ([spear,lance,horse_lance,horse_axe,axe,mace],'iron_sword'),
     ([fightstick,nunchaku,ninja_claw,sai,baton,ninja_baton],'iron_sword'),
 ]
-overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass')}
+overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass','gold_nugget','amethyst_shard','phantom_membrane')}
 for job,(models,base) in enumerate(sets):
     for rank,model in enumerate(models):
         overrides[base].append({'predicate':{'custom_model_data':1000+job*10+rank},'model':model})
 art=[
 ('delapouite/person','dfba72'),('delapouite/strong-man','6cc8db'),('lorc/crossed-swords','e4bc63'),('lorc/fireball','ce8ef1'),('lorc/anvil','e6b66a'),('lorc/cog','82cda4'),('lorc/crystal-ball','7bb6f1'),('delapouite/exit-door','df8d85'),('lorc/fire-wave','bc87e3'),('delapouite/running-shoe','83d7df'),('lorc/compass','f0cb80'),('lorc/castle','dfba72'),('delapouite/castle-ruins','82cda4'),
-('lorc/open-book','dfba72'),('lorc/conversation','8ed5ef'),('lorc/scroll-unfurled','e8c879'),('lorc/hourglass','a8d5b1')]
+('lorc/open-book','dfba72'),('lorc/conversation','8ed5ef'),('lorc/scroll-unfurled','e8c879'),('lorc/hourglass','a8d5b1'),('lorc/engagement-ring','f0cb80'),('lorc/gem-necklace','8ed5ef'),('lorc/wing-cloak','df8d85')]
 for idx,(source,color) in enumerate(art):
     name='menu_compass' if idx==10 else 'menu_'+str(idx)
     svg=(icons/(source+'.svg')).read_text(encoding='utf-8')
@@ -155,8 +155,13 @@ for idx,(source,color) in enumerate(art):
     files[tex]=cairosvg.svg2png(bytestring=svg.encode(),output_width=64,output_height=64)
     model='jsp:item/'+name
     put('assets/jsp/models/item/'+name+'.json',{'parent':'minecraft:item/generated','textures':{'layer0':model}})
-    base='compass' if idx==10 else 'paper'
-    overrides[base].append({'predicate':{'custom_model_data':9000 if idx==10 else 9100+idx},'model':model})
+    if idx==10:
+        base='compass';cmd=9000
+    elif idx>=17:
+        base=('gold_nugget','amethyst_shard','phantom_membrane')[idx-17];cmd=9301+(idx-17)
+    else:
+        base='paper';cmd=9100+idx
+    overrides[base].append({'predicate':{'custom_model_data':cmd},'model':model})
 for base,ov in overrides.items():
     model={'parent':'minecraft:item/handheld' if base in ('iron_sword','blaze_rod') else 'minecraft:item/generated','textures':{'layer0':'minecraft:item/'+('compass_16' if base=='compass' else base)},'overrides':ov}
     if base=='bow':
@@ -192,7 +197,10 @@ for job,(models,base) in enumerate(sets):
         cmd=1000+job*10+rank
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
         validate_model(ref)
-print('Verified all 48 class/rank model bindings and non-vanilla texture references')
+for base,cmd,ref in [('gold_nugget',9301,'jsp:item/menu_17'),('amethyst_shard',9302,'jsp:item/menu_18'),('phantom_membrane',9303,'jsp:item/menu_19')]:
+    assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base]),(base,cmd)
+    validate_model(ref)
+print('Verified all 48 class/rank weapon bindings, three accessory model bindings, and non-vanilla texture references')
 put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.9.6'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:

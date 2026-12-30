@@ -298,6 +298,13 @@ def main():
                                          for override in model.get("overrides", []))
                         if bound != 48:
                             raise ValueError(f"expected 48 weapon bindings, found {bound}")
+                        accessories = (("gold_nugget", 9301), ("amethyst_shard", 9302), ("phantom_membrane", 9303))
+                        for base, cmd in accessories:
+                            model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
+                            matches = [entry for entry in model.get("overrides", [])
+                                       if entry.get("predicate", {}).get("custom_model_data") == cmd]
+                            if len(matches) != 1 or matches[0].get("model") not in pack.namelist():
+                                raise ValueError(f"missing accessory model binding {base}:{cmd}")
                 except Exception as error:
                     missing.append(f"HTTP resource pack delivery ({error})")
             if process.poll() is None and process.stdin:
