@@ -22,11 +22,11 @@ final class Equipment implements Listener {
         return criticalHits.remove(event);
     }
 
-    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey;
+    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey,locked;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
     Equipment(RpgPlugin p,NamespacedKey w){
-        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");
+        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");
     }
     private NamespacedKey k(String s){return new NamespacedKey(plugin,s);}
     private int n(ItemStack i,NamespacedKey key){
@@ -37,6 +37,23 @@ final class Equipment implements Listener {
         return i==null||!i.hasItemMeta()?"":i.getItemMeta().getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
     }
     private boolean isGear(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().has(rarity,PersistentDataType.INTEGER);}
+    boolean isLocked(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().getOrDefault(locked,PersistentDataType.BYTE,(byte)0)==(byte)1;}
+    boolean toggleLock(Player p,int inventorySlot){
+        if(inventorySlot<0||inventorySlot>=36){p.sendMessage("§c가방 슬롯이 올바르지 않습니다.");return false;}
+        ItemStack item=p.getInventory().getItem(inventorySlot);
+        if(!isGear(item)){p.sendMessage("§c잠금은 JSP-RPG 장비에만 설정할 수 있습니다.");return false;}
+        ItemMeta meta=item.getItemMeta();boolean next=!isLocked(item);
+        meta.getPersistentDataContainer().set(locked,PersistentDataType.BYTE,(byte)(next?1:0));item.setItemMeta(meta);refresh(item);
+        p.updateInventory();p.playSound(p.getLocation(),next?Sound.BLOCK_IRON_DOOR_CLOSE:Sound.BLOCK_IRON_DOOR_OPEN,.65f,1.25f);
+        p.sendMessage(next?"§e장비를 잠갔습니다. 드롭과 분해가 보호됩니다.":"§7장비 잠금을 해제했습니다.");
+        return true;
+    }
+    @EventHandler public void protectLockedDrop(PlayerDropItemEvent event){
+        if(isLocked(event.getItemDrop().getItemStack())){
+            event.setCancelled(true);
+            event.getPlayer().sendMessage("§c잠금 장비는 버릴 수 없습니다. 가방에서 잠금을 해제하세요.");
+        }
+    }
     boolean usable(Player p,ItemStack i){
         if(!isGear(i))return true;
         String j=str(i,weapon);
@@ -103,6 +120,7 @@ final class Equipment implements Listener {
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
+        if(isLocked(i))lore.add("§c잠금 · 드롭/분해 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){
@@ -136,7 +154,7 @@ final class Equipment implements Listener {
     int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
     String clientGearDetail(ItemStack item){
         if(!isGear(item))return "";
-        String raw=String.join("~",str(item,slot),Integer.toString(n(item,rarity)),Integer.toString(n(item,upgrade)),Integer.toString(n(item,req)),Integer.toString(n(item,atk)),Integer.toString(n(item,def)),Integer.toString(n(item,crit)),str(item,weapon));
+        String raw=String.join("~",str(item,slot),Integer.toString(n(item,rarity)),Integer.toString(n(item,upgrade)),Integer.toString(n(item,req)),Integer.toString(n(item,atk)),Integer.toString(n(item,def)),Integer.toString(n(item,crit)),str(item,weapon),isLocked(item)?"1":"0");
         return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     String clientGearName(ItemStack item){
@@ -223,6 +241,7 @@ final class Equipment implements Listener {
         ItemStack item=p.getInventory().getItemInMainHand();if(!isGear(item)){p.sendMessage("§cRPG 장비를 손에 들어주세요.");return;}
         int u=n(item,upgrade),rank=n(item,rarity);
         if(clicked==14){
+            if(isLocked(item)){p.sendMessage("§c잠금 장비는 분해할 수 없습니다. 먼저 잠금을 해제하세요.");return;}
             if(!e.isShiftClick()){p.sendMessage("§c분해는 Shift+클릭으로 확인하세요.");return;}
             p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");reopen(p);return;
         }
