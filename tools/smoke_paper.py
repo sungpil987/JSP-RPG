@@ -167,7 +167,7 @@ def main():
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
     if 'newest.writeString("SYNC7")' not in client_main or 'regions.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
         raise SystemExit("SYNC4-SYNC7 compatibility polling regression")
-    equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
+    equipment_contract = ["gear_set", "private int setPieces(Player p)", "setAttackMultiplier(p)", "setDamageReduction(target)", "setTwoBonus(set)", "setFourBonus(set)", 'sets.getOrDefault("석실 수호",0)>=2', 'sets.getOrDefault("황혼 감시자",0)>=2', 'sets.getOrDefault("봉인 파수",0)>=2', 'sets.getOrDefault("고대 수호",0)>=4', "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:
         raise SystemExit("Equipment set bonus regression guard failed: " + ", ".join(missing_equipment))
