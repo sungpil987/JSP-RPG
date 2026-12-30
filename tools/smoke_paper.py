@@ -74,7 +74,7 @@ def main():
     missing_regions = [marker for marker in region_contract if marker not in regions_source]
     if missing_regions:
         raise SystemExit("Seven-region world regression: " + ", ".join(missing_regions))
-    frontier_contract = ['private static final String FRONTIER="jsp_rpg_frontier"', 'regions.frontier.owner', 'folder.exists()', 'shapeFrontierTerrain(zone,biome,baseY)', 'Material.LODESTONE', 'landmarks-v1', 'existing worlds were not touched', 'activateWaystone(PlayerInteractEvent event)', 'protectLandmark(BlockBreakEvent event)', 'protectedLandmarks.contains(blockKey(block))', 'p.visuals().open(event.getPlayer(),"world")']
+    frontier_contract = ['private static final String FRONTIER="jsp_rpg_frontier"', 'regions.frontier.owner', 'folder.exists()', 'shapeFrontierTerrain(zone,biome,baseY)', 'Material.LODESTONE', 'landmarks-v1', 'existing worlds were not touched', 'activateWaystone(PlayerInteractEvent event)', 'indexFrontierProtection()', 'else indexFrontierProtection()', 'protectLandmark(BlockBreakEvent event)', 'protectedLandmarks.contains(blockKey(block))', 'p.visuals().open(event.getPlayer(),"world")']
     missing_frontier = [marker for marker in frontier_contract if marker not in regions_source]
     if missing_frontier:
         raise SystemExit("Non-destructive frontier generation regression: " + ", ".join(missing_frontier))
