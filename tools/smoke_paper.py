@@ -85,13 +85,17 @@ def main():
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     if "String clientGearDetail(ItemStack item)" not in equipment_source:
         raise SystemExit("Equipment client detail regression")
-    if '"SYNC4".equals(request)' not in bridge_source or "version>=4?\"SYNC4\"" not in bridge_source or "clientGearDetail(item)" not in bridge_source:
+    if '"SYNC4".equals(request)' not in bridge_source or "clientGearDetail(item)" not in bridge_source:
         raise SystemExit("SYNC4 equipment detail regression")
+    if '"SYNC5".equals(request)' not in bridge_source or 'request.startsWith("LOCK|")' not in bridge_source or "toggleLock(player,Integer.parseInt(request.substring(5)))" not in bridge_source:
+        raise SystemExit("SYNC5 equipment lock bridge regression")
+    if "gear_locked" not in equipment_source or "protectLockedDrop" not in equipment_source or "isLocked(item)" not in equipment_source:
+        raise SystemExit("Server locked gear protection regression")
     data_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgData.java").read_text(encoding="utf-8")
-    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4)" not in data_source:
+    if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5)" not in data_source:
         raise SystemExit("SYNC4 client parser regression")
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
-    if 'newest.writeString("SYNC4")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main:
+    if 'newest.writeString("SYNC5")' not in client_main or 'compatible.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
         raise SystemExit("SYNC4 compatibility polling regression")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
@@ -114,7 +118,7 @@ def main():
         "filterChip(c,x+14,y+35,54,\"전체\"",
         "filterChip(c,x+74,y+35,54,\"무기\"",
         "filterChip(c,x+134,y+35,54,\"방어구\"",
-        "inventoryMatches(data.inventoryGear[i])",
+        "inventoryMatches(data,i)",
         "inventorySearch+=chr",
         "GLFW.GLFW_KEY_BACKSPACE",
         "int[] result=new int[36];java.util.Arrays.fill(result,-1)",
@@ -122,10 +126,16 @@ def main():
         "info.requiredLevel()",
         "info.attack()",
         "jobName(info.job())",
+        'filterChip(c,x+194,y+35,48,"잠금"',
+        "info.locked()",
+        "button==2&&JspClient.DATA.connected",
+        "toggleGearLock(slot)",
     ]
     missing_client = [marker for marker in client_contract if marker not in client_source]
     if missing_client:
         raise SystemExit("Client inventory management regression: " + ", ".join(missing_client))
+    if "boolean locked" not in data_source:
+        raise SystemExit("SYNC5 gear lock field regression")
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
