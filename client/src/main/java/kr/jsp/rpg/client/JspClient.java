@@ -29,8 +29,10 @@ public final class JspClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(client.getNetworkHandler()!=null&&++ticks%40==0){
-                PacketByteBuf request=PacketByteBufs.create();request.writeString("SYNC");
+                PacketByteBuf request=PacketByteBufs.create();request.writeString("SYNC2");
                 ClientPlayNetworking.send(CHANNEL,request);
+                PacketByteBuf legacy=PacketByteBufs.create();legacy.writeString("SYNC");
+                ClientPlayNetworking.send(CHANNEL,legacy);
             }
         });
         HudRenderCallback.EVENT.register((context,tickDelta)->{

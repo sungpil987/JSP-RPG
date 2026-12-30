@@ -133,6 +133,7 @@ final class Equipment implements Listener {
         if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target)+(setPieces(target)>=4?.08:0))));
     }
     List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5세트 방어구 "+setPieces(p)+"/4");}
+    int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {

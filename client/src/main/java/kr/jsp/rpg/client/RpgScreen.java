@@ -6,7 +6,7 @@ import net.minecraft.text.Text;
 
 final class RpgScreen extends Screen {
     private int page=0;
-    private static final String[] TABS={"캐릭터","월드맵","퀘스트","HUD 설정"};
+    private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정"};
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
     @Override public boolean shouldPause(){return false;}
@@ -16,15 +16,16 @@ final class RpgScreen extends Screen {
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
-        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"대륙 탐험도":page==2?"퀘스트 일지":"HUD 설정",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":"HUD 설정",x+24,y+34,PALE);
         c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/4),tabStep=tabW+12;
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/5),tabStep=tabW+12;
         for(int i=0;i<TABS.length;i++)tab(c,tabX+i*tabStep,tabY,TABS[i],page==i,tabW);
         c.fill(x+22,y+97,x+w-22,y+h-23,0xC90B0907);
         c.fill(x+23,y+98,x+w-23,y+99,0xFF5C492F);
         if(page==0)character(c,x+40,y+113,w-80,h-150);
-        else if(page==1)world(c,x+40,y+108,w-80,h-140);
-        else if(page==2)quest(c,x+40,y+108,w-80,h-140);
+        else if(page==1)equipment(c,x+40,y+108,w-80,h-140);
+        else if(page==2)world(c,x+40,y+108,w-80,h-140);
+        else if(page==3)quest(c,x+40,y+108,w-80,h-140);
         else hudSettings(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
         super.render(c,mouseX,mouseY,delta);
@@ -120,6 +121,47 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"진행 상태는 서버에서 갱신됩니다.",bx+14,by+bh-13,MUTED);
     }
 
+    private void equipment(DrawContext c,int x,int y,int w,int h){
+        RpgData d=JspClient.DATA;
+        int left=Math.min(300,(w-18)*2/5),rightX=x+left+18,rightW=w-left-18;
+        panel(c,x,y,left,h);
+        c.drawTextWithShadow(textRenderer,"현재 장착",x+16,y+14,GOLD);
+        c.drawTextWithShadow(textRenderer,"서버 실제 착용 슬롯",x+16,y+31,MUTED);
+        String[] slots={"주무기","투구","갑옷","각반","장화"};
+        for(int i=0;i<slots.length;i++){
+            int ry=y+52+i*49;
+            c.fill(x+12,ry,x+left-12,ry+42,0xFF211A14);c.fill(x+12,ry,x+left-12,ry+1,0xFF6C5533);
+            c.drawTextWithShadow(textRenderer,slots[i],x+22,ry+7,0xFFC6A567);
+            String item=textRenderer.trimToWidth(d.gear[i],Math.max(44,left-108));
+            c.drawTextWithShadow(textRenderer,item,x+22,ry+22,d.gear[i].equals("미장착")?MUTED:PALE);
+        }
+        c.drawTextWithShadow(textRenderer,"가방 장비와 교체는 다음 단계에서 연결",x+16,y+h-25,MUTED);
+        panel(c,rightX,y,rightW,h);
+        c.drawTextWithShadow(textRenderer,"전투 능력치",rightX+16,y+14,GOLD);
+        rule(c,rightX+16,y+34,rightW-32);
+        int colW=(rightW-42)/2;
+        metricCard(c,rightX+16,y+48,colW,"공격력","+"+d.attack,0xFFE25549);
+        metricCard(c,rightX+26+colW,y+48,colW,"방어력","+"+d.defense,0xFF69A9CE);
+        metricCard(c,rightX+16,y+103,colW,"치명타 확률",d.critical+"%",0xFFE5BF66);
+        metricCard(c,rightX+26+colW,y+103,colW,"강화 결정",d.shards+"개",0xFFB982CE);
+        c.drawTextWithShadow(textRenderer,"방어구 세트",rightX+16,y+164,PALE);
+        c.drawTextWithShadow(textRenderer,d.setPieces+" / 4 부위",rightX+rightW-82,y+164,GOLD);
+        rule(c,rightX+16,y+184,rightW-32);
+        c.drawTextWithShadow(textRenderer,"스킬 성장",rightX+16,y+199,GOLD);
+        c.drawTextWithShadow(textRenderer,"미사용 포인트  "+d.skillPoints,rightX+rightW-150,y+199,0xFFE5BF66);
+        String[] skills={d.primary,d.secondary,d.ultimate,"직업 숙련"};
+        for(int i=0;i<skills.length;i++){
+            int ry=y+224+i*31;
+            c.fill(rightX+16,ry,rightX+rightW-16,ry+26,0xFF211A14);
+            c.drawTextWithShadow(textRenderer,skills[i].isEmpty()?new String[]{"주력기","보조기","궁극기","패시브"}[i]:skills[i],rightX+26,ry+8,PALE);
+            c.drawTextWithShadow(textRenderer,i<3?"랭크 "+d.skillRanks[i]+"/5":"숙련 "+d.skillRanks[3]+"/5",rightX+rightW-91,ry+8,0xFFC6A567);
+        }
+    }
+    private void metricCard(DrawContext c,int x,int y,int w,String label,String value,int color){
+        c.fill(x,y,x+w,y+46,0xFF211A14);c.fill(x,y,x+w,y+2,color);
+        c.drawTextWithShadow(textRenderer,label,x+10,y+10,MUTED);
+        c.drawTextWithShadow(textRenderer,value,x+10,y+25,PALE);
+    }
     private void hudSettings(DrawContext c,int x,int y,int w,int h){
         RpgHudConfig cfg=JspClient.HUD;
         panel(c,x,y,w,h);
@@ -204,9 +246,9 @@ final class RpgScreen extends Screen {
     }
     @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/4),tabStep=tabW+12;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+4*tabStep){page=Math.min(3,(int)((mouseX-tabX)/tabStep));return true;}
-        if(page==3){
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/5),tabStep=tabW+12;
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+5*tabStep){page=Math.min(4,(int)((mouseX-tabX)/tabStep));return true;}
+        if(page==4){
             int sx=x+40,sy=y+108,sw=w-80,bx=sx+sw-104;
             if(mouseY>=sy+60&&mouseY<=sy+85){
                 if(mouseX>=bx&&mouseX<bx+38){JspClient.HUD.scale=Math.max(.75f,JspClient.HUD.scale-.05f);JspClient.HUD.save();return true;}

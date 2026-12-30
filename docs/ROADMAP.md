@@ -68,6 +68,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.38.0 퀘스트 일지 탭 | CI 통과 | Actions run 52660546226에서 Fabric client build, Maven plugin package, Paper 1.20.1 startup/town import smoke가 모두 통과. J키 메뉴에 활성 추적 의뢰 이름과 서버 목표를 표시하고 연결 전/추적 없음 상태를 구분. 실제 플레이 화면 입력·가독성은 사용자 클라이언트 확인 대기. |
 | 0.39.0 HUD 개인화 | CI 통과 | Actions run 52663759111에서 Fabric 클라이언트 빌드, Java 17 서버 JAR 패키징, Paper 1.20.1 기동·마을 임포트 스모크가 통과. J키 메뉴에서 HUD 크기(75–140%), 표시 여부, 상태 패널·미니맵·퀘스트 카드 위치를 바꾸고 클라이언트 JSON에 저장. 게임 화면 배치와 조작은 실제 플레이 검증 대기. |
+| 0.40.0 서버 연동 장비 탭 | CI 대기 | 새 SYNC2 메시지에 실제 장비 계산 능력치, 세트/강화 결정 수와 스킬 이름·랭크·포인트를 추가해 장비 화면에 읽기 전용 표시. 기존 SYNC 요청은 이전 클라이언트용으로 유지. 플레이어 인벤토리 조작, 장비 교체/동기화와 화면 확인은 다음 단계 및 실플레이 검증 대기. |
 
 ## Estimated completion by area
 
@@ -90,7 +91,7 @@ These conservative estimates are against the full requested game, not percentage
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression and restart cleanup end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
-5. Verify HUD settings and quest page in the 1.20.1 Fabric client, then build a real equipment page from synchronized inventory data. Continue licensed UI texture integration when source files are retrievable.
+5. Verify the equipment page and backward-compatible sync with old/new client builds, then connect inventory browsing and safe equip actions. Continue licensed UI texture integration when source files are retrievable.
 6. Continue with differentiated advancement branches, equipment 2.0, and authored connected region maps.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.

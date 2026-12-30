@@ -1,6 +1,8 @@
 package kr.jsp.rpg;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -19,26 +21,35 @@ final class ClientBridge implements PluginMessageListener {
     @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
         if(!CHANNEL.equals(channel)||bytes.length>64)return;
         String request=new String(bytes,StandardCharsets.UTF_8);
-        if("SYNC".equals(request))send(player);
+        if("SYNC".equals(request))send(player,false);
+        else if("SYNC2".equals(request))send(player,true);
     }
     private String equipped(org.bukkit.inventory.ItemStack item){
         if(item==null||item.getType().isAir()||!item.hasItemMeta())return "미장착";
         String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
         return name.replaceAll("§[0-9a-fk-or]","").replace('|','/');
     }
-    void send(Player p){
+    void send(Player p){send(p,false);}
+    private void send(Player p,boolean extended){
         double max=plugin.getMaxHealth(p);
         String region=plugin.regions().idAt(p.getLocation());
         int found=plugin.regions().discoveredCount(p);
         String[] tracked=plugin.story().clientTrack(p);
-        String payload=String.join("|","SYNC",Integer.toString(plugin.playerLevel(p)),
+        List<String> fields=new ArrayList<>(List.of(extended?"SYNC2":"SYNC",Integer.toString(plugin.playerLevel(p)),
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
             Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
             Long.toString(plugin.equipment().balance(p)),region,Integer.toString(found),equipped(p.getInventory().getItemInMainHand()),
             equipped(p.getInventory().getHelmet()),equipped(p.getInventory().getChestplate()),
-            equipped(p.getInventory().getLeggings()),equipped(p.getInventory().getBoots()),
-            tracked[0],tracked[1]);
+            equipped(p.getInventory().getLeggings()),equipped(p.getInventory().getBoots()),tracked[0],tracked[1]));
+        if(extended){
+            int[] stats=plugin.equipment().clientStats(p);
+            for(int value:stats)fields.add(Integer.toString(value));
+            fields.add(plugin.primary(p));fields.add(plugin.secondary(p));fields.add(plugin.progression().ultimate(p));
+            fields.add(Integer.toString(plugin.progression().points(p)));
+            for(int i=0;i<4;i++)fields.add(Integer.toString(plugin.progression().rank(p,i)));
+        }
+        String payload=String.join("|",fields);
         plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));
     }
 }
