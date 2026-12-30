@@ -21,6 +21,11 @@ final class ClientBridge implements PluginMessageListener {
         String request=new String(bytes,StandardCharsets.UTF_8);
         if("SYNC".equals(request))send(player);
     }
+    private String equipped(org.bukkit.inventory.ItemStack item){
+        if(item==null||item.getType().isAir()||!item.hasItemMeta())return "미장착";
+        String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
+        return name.replaceAll("§[0-9a-fk-or]","").replace('|','/');
+    }
     void send(Player p){
         double max=plugin.getMaxHealth(p);
         String region=plugin.regions().idAt(p.getLocation());
@@ -29,7 +34,9 @@ final class ClientBridge implements PluginMessageListener {
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
             Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
-            Long.toString(plugin.equipment().balance(p)),region,Integer.toString(found));
+            Long.toString(plugin.equipment().balance(p)),region,Integer.toString(found),equipped(p.getInventory().getItemInMainHand()),
+            equipped(p.getInventory().getHelmet()),equipped(p.getInventory().getChestplate()),
+            equipped(p.getInventory().getLeggings()),equipped(p.getInventory().getBoots()));
         plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));
     }
 }

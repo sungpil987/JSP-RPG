@@ -74,7 +74,16 @@ final class RpgScreen extends Screen {
         row(c,sx,sy+181,"보유 골드",String.format("%,d",d.gold));
         row(c,sx,sy+205,"발견한 지역",d.discoveries+" / 4");
         c.fill(sx,sy+238,sx+sw,sy+239,0xFF4B3B28);
-        c.drawTextWithShadow(textRenderer,"장비·인벤토리 데이터는 다음 연결 단계에서 추가",sx,sy+253,0xFF998A73);
+        c.drawTextWithShadow(textRenderer,"장착 장비",sx,sy+238,GOLD);
+        String[] slots={"주무기","투구","갑옷","각반","장화"};
+        for(int i=0;i<slots.length;i++){
+            int col=i%3,row=i/3,cx=sx+col*(sw/3+2),cy=sy+260+row*44,cw=Math.max(54,sw/3-6);
+            c.fill(cx,cy,cx+cw,cy+38,0xFF211A14);c.fill(cx,cy,cx+cw,cy+1,0xFF6C5533);
+            c.drawTextWithShadow(textRenderer,slots[i],cx+5,cy+4,0xFFC6A567);
+            String item=d.gear[i];int maxWidth=cw-10;
+            while(textRenderer.getWidth(item)>maxWidth&&item.length()>4)item=item.substring(0,item.length()-2)+"…";
+            c.drawTextWithShadow(textRenderer,item,cx+5,cy+19,d.gear[i].equals("미장착")?MUTED:PALE);
+        }
     }
     private void stat(DrawContext c,int x,int y,int w,String name,int value,int max,String text,int color){
         c.drawTextWithShadow(textRenderer,name,x,y,PALE);
