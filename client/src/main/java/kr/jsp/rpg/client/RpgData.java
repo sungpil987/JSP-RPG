@@ -13,19 +13,22 @@ final class RpgData {
     volatile String primary="",secondary="",ultimate="";
     volatile int[] skillRanks={0,0,0,0};
     volatile String[] inventoryGear=new String[36];
+    volatile GearInfo[] inventoryInfo=new GearInfo[36];
     volatile boolean[] regionAvailable={false,false,false,false};
     volatile boolean[] regionDiscovered={false,false,false,false};
     volatile int[] regionLevels={1,1,5,12};
     volatile boolean travelCooling=false,connected=false;
 
-    RpgData(){for(int i=0;i<inventoryGear.length;i++)inventoryGear[i]="";}
+    record GearInfo(String slot,int rarity,int upgrade,int requiredLevel,int attack,int defense,int critical,String job){}
+    RpgData(){for(int i=0;i<inventoryGear.length;i++){inventoryGear[i]="";inventoryInfo[i]=new GearInfo("",0,0,0,0,0,0,"");}}
 
     void accept(String message){
         String[] p=message.split("\\|",-1);
         boolean v1=p.length==18&&p[0].equals("SYNC");
         boolean v2=p[0].equals("SYNC2")&&(p.length==31||p.length==67);
         boolean v3=p.length==80&&p[0].equals("SYNC3");
-        if(!v1&&!v2&&!v3)return;
+        boolean v4=p.length==116&&p[0].equals("SYNC4");
+        if(!v1&&!v2&&!v3&&!v4)return;
         try{
             level=Integer.parseInt(p[1]);hp=Integer.parseInt(p[2]);maxHp=Integer.parseInt(p[3]);
             mana=Integer.parseInt(p[4]);maxMana=Integer.parseInt(p[5]);xp=Integer.parseInt(p[6]);
@@ -42,12 +45,23 @@ final class RpgData {
                     inventoryGear=items;
                 }
             }
-            if(v3){
+            if(v3||v4){
                 boolean[] open=new boolean[4],found=new boolean[4];int[] levels=new int[4];
                 for(int i=0;i<4;i++)open[i]="1".equals(p[67+i]);
                 for(int i=0;i<4;i++)found[i]="1".equals(p[71+i]);
                 for(int i=0;i<4;i++)levels[i]=Integer.parseInt(p[75+i]);
                 regionAvailable=open;regionDiscovered=found;regionLevels=levels;travelCooling="1".equals(p[79]);
+            }
+            if(v4){
+                GearInfo[] info=new GearInfo[36];
+                for(int i=0;i<info.length;i++){
+                    String encoded=p[80+i];
+                    if(encoded.isEmpty()){info[i]=new GearInfo("",0,0,0,0,0,0,"");continue;}
+                    String[] fields=new String(Base64.getUrlDecoder().decode(encoded),StandardCharsets.UTF_8).split("~",-1);
+                    if(fields.length!=8)throw new IllegalArgumentException("bad gear detail");
+                    info[i]=new GearInfo(fields[0],Integer.parseInt(fields[1]),Integer.parseInt(fields[2]),Integer.parseInt(fields[3]),Integer.parseInt(fields[4]),Integer.parseInt(fields[5]),Integer.parseInt(fields[6]),fields[7]);
+                }
+                inventoryInfo=info;
             }
             connected=true;
         }catch(RuntimeException ignored){connected=false;}
