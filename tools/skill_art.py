@@ -28,6 +28,7 @@ def entries():
     for job, names in SOURCES.items():
         for slot, svg, tint in zip([0, 1, 3], names, COLORS):
             yield f"{job}_{slot}", svg, tint
+    yield "contract_scroll", "scroll-unfurled", "#efca82"
     yield "route_compass", "compass", "#efca82"
     yield "route_map", "treasure-map", "#e3c89e"
     yield "route_tower", "stone-tower", "#c4d9ee"
@@ -78,9 +79,9 @@ def verify(jar):
             if f"{key}.png <- lorc/{source}.svg" not in credits or REV not in credits:
                 raise ValueError("Missing attribution: " + key)
             hashes.add(hashlib.sha256(png).digest())
-        if len(hashes) != 41:
-            raise ValueError("Expected 41 distinct textures")
-        print("Verified Fabric JAR: 41 distinct 48px textures (25 skills, 3 forge, 4 HUD, 6 gear, 3 route) and Lorc credits")
+        if len(hashes) != 42:
+            raise ValueError("Expected 42 distinct textures")
+        print("Verified Fabric JAR: 42 distinct 48px textures (25 skills, 3 forge, 4 HUD, 6 gear, 3 route, 1 contract) and Lorc credits")
 
 
 if __name__ == "__main__":

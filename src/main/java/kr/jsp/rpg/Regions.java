@@ -37,6 +37,8 @@ final class Regions implements Listener {
     private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
+    private final FrontierShop shop=new FrontierShop();
+    String contractJournal(Player player){return contracts.journal(p,player);}
     private final FrontierContracts contracts=new FrontierContracts();
 
     void contractKill(Player player,Monster mob){
@@ -182,6 +184,12 @@ final class Regions implements Listener {
         org.bukkit.block.Block block=event.getClickedBlock();
         if(block.getWorld()!=frontierWorld||!protectedLandmarks.contains(blockKey(block)))return;
         Player player=event.getPlayer();
+        if(lodges.counter(block)){
+            event.setCancelled(true);
+            String id=idAt(block.getLocation());
+            if(canTrade(player,block,id))shop.open(p,player,block,id);
+            return;
+        }
         if(lodges.heart(block)){
             event.setCancelled(true);
             if(!RuinGuardians.playing(player)||!available(player,idAt(block.getLocation()))
@@ -211,6 +219,21 @@ final class Regions implements Listener {
         event.getPlayer().playSound(block.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,.65f,1.3f);
         event.getPlayer().sendMessage("§6대륙 웨이스톤 §7· 발견한 지역을 선택해 이동하세요.");
         if(p.visuals()!=null)p.visuals().open(event.getPlayer(),"world");
+    }
+    private boolean canTrade(Player player,org.bukkit.block.Block counter,String id){
+        return lodges.counter(counter)&&!player.isDead()&&player.getWorld()==counter.getWorld()
+            &&RuinGuardians.playing(player)&&available(player,id)&&!travelCooling(player)
+            &&counter.getLocation().add(.5,.5,.5).distanceSquared(player.getLocation())<=25;
+    }
+    @EventHandler public void lodgePurchase(org.bukkit.event.inventory.InventoryClickEvent event){
+        if(!(event.getView().getTopInventory().getHolder() instanceof FrontierShop.View view))return;
+        event.setCancelled(true);
+        if(!(event.getWhoClicked() instanceof Player player)||!event.isLeftClick()||event.isShiftClick())return;
+        if(!canTrade(player,view.counter,view.region)){player.sendMessage("§c거점 가까이에서 전투 종료 후 이용하세요.");return;}
+        shop.purchase(p,player,view,event.getRawSlot());
+    }
+    @EventHandler public void lodgeDrag(org.bukkit.event.inventory.InventoryDragEvent event){
+        if(event.getView().getTopInventory().getHolder() instanceof FrontierShop.View)event.setCancelled(true);
     }
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){

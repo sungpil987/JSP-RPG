@@ -155,26 +155,37 @@ final class RpgScreen extends Screen {
     private void quest(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         panel(c,x,y,w,h);
-        c.drawTextWithShadow(textRenderer,"활성 의뢰",x+18,y+16,GOLD);
-        rule(c,x+18,y+37,w-36);
-        if(!d.connected){
-            c.drawCenteredTextWithShadow(textRenderer,"서버 데이터에 연결되면 추적 퀘스트가 표시됩니다.",x+w/2,y+68,MUTED);
-            return;
+        c.drawTextWithShadow(textRenderer,"스토리 추적",x+18,y+16,GOLD);
+        rule(c,x+18,y+35,w-36);
+        c.drawTextWithShadow(textRenderer,d.questTitle.isEmpty()?"추적 중인 스토리 없음":d.questTitle,x+18,y+48,PALE);
+        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(d.questGoal,w-36),x+18,y+66,MUTED);
+        c.drawTextWithShadow(textRenderer,"개척지 사냥 의뢰",x+18,y+96,GOLD);
+        var contracts=JspClient.contracts;
+        if(!d.connected||contracts==null)return;
+        for(int n=0;n<3;n++){
+            var contract=contracts[n];
+            int left=x+18,top=y+118+n*73,width=w-36;
+            int color=contract.state().equals("READY")?0xFFA7D6A2:GOLD;
+            c.fill(left,top,left+width,top+66,0xFF262017);
+            c.fill(left,top,left+width,top+1,color);
+            c.drawTexture(CONTRACT_ART,left+10,top+13,0,0,32,32,32,32);
+            c.drawTextWithShadow(textRenderer,contract.title()+"  ·  "+regionLabel(AREAS[n+3]),left+54,top+10,PALE);
+            String state=switch(contract.state()){
+                case "READY"->"거점에서 보상 받기";
+                case "CLAIMED"->"오늘 보상 수령 완료";
+                case "ACTIVE"->"사냥 중";
+                default->!d.regionAvailable[n+4]?"지역 잠김":JspClient.guide.site(n+9)==null?"거점 없음":"거점에서 수락";
+            };
+            c.drawTextWithShadow(textRenderer,state+"  ·  "+contract.done()+"/"+contract.goal(),left+54,top+26,color);
+            c.drawTextWithShadow(textRenderer,contract.gold()+" G  ·  경험치 "+contract.xp()+"  ·  강화 결정 2개",left+54,top+41,MUTED);
+            c.fill(left+54,top+55,left+454,top+59,0xFF14100C);
+            c.fill(left+54,top+55,left+54+(int)(400L*contract.done()/contract.goal()),top+59,color);
+            mapButton(c,left+width-152,top+19,138,"거점 안내",d.regionAvailable[n+4]&&JspClient.guide.site(n+9)!=null);
         }
-        if(d.questTitle.isEmpty()){
-            c.drawCenteredTextWithShadow(textRenderer,"현재 추적 중인 퀘스트가 없습니다.",x+w/2,y+65,PALE);
-            c.drawCenteredTextWithShadow(textRenderer,"서버 퀘스트 일지에서 의뢰를 수락하고 추적을 설정하세요.",x+w/2,y+86,MUTED);
-            return;
-        }
-        int bx=x+18,by=y+51,bw=w-36,bh=Math.min(126,h-70);
-        c.fill(bx,by,bx+bw,by+bh,0xFF211A14);
-        c.fill(bx,by,bx+bw,by+2,GOLD);
-        c.drawTextWithShadow(textRenderer,"◆  "+d.questTitle,bx+14,by+14,PALE);
-        c.drawTextWithShadow(textRenderer,"현재 목표",bx+14,by+42,0xFFC6A567);
-        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(d.questGoal,Math.max(40,bw-28)),bx+14,by+59,0xFFE8DFCE);
-        c.fill(bx+14,by+bh-18,bx+bw-14,by+bh-17,0xFF5D492F);
-        c.drawTextWithShadow(textRenderer,"진행 상태는 서버에서 갱신됩니다.",bx+14,by+bh-13,MUTED);
     }
+
+    private static final net.minecraft.util.Identifier CONTRACT_ART=
+        new net.minecraft.util.Identifier("jsp_rpg","textures/skills/contract_scroll.png");
 
     private String equippedName(RpgData d,int slot){return slot<5?d.gear[slot]:d.accessories[slot-5];}
     private void equipment(DrawContext c,int x,int y,int w,int h){
@@ -590,7 +601,7 @@ final class RpgScreen extends Screen {
         if(idx>=4&&idx<=6&&d.connected&&JspClient.trails!=null){
             c.drawTextWithShadow(textRenderer,"탐사 4.5m · 빈손 Shift+우클릭으로 도전",sx,sy+271,GOLD);
             c.drawTextWithShadow(textRenderer,"인장 3개 · 웨이스톤에서 같은 조작으로 교환",sx,sy+339,GOLD);
-            if(inn!=null)c.drawTextWithShadow(textRenderer,"의뢰 · 거점에서 Shift+우클릭 (에메랄드)",sx,sy+350,PALE);
+            if(inn!=null)c.drawTextWithShadow(textRenderer,"의뢰 Shift+우클릭 · 보급은 에메랄드 받침대",sx,sy+350,PALE);
             for(int i=0;i<3;i++){
                 String site=JspClient.trails[1+(idx-4)*3+i];
                 int color=site.endsWith("완료")?0xFF9FCB9B:site.endsWith("미설치")?MUTED:PALE;
@@ -778,6 +789,18 @@ final class RpgScreen extends Screen {
             }
             if(mouseX>=sideX&&mouseX<=sideX+sideW-8&&mouseY>=sideY+218&&mouseY<=sideY+246&&d.connected){
                 JspClient.openDungeonMenu();return true;
+            }
+        }
+        if(page==3&&button==0&&JspClient.contracts!=null&&JspClient.DATA.connected){
+            double mx=mouseX-x-40,my=mouseY-y-108;
+            for(int i=0;i<3;i++){
+                int row=137+i*73;
+                if(mx>=570&&mx<708&&my>=row&&my<row+28&&JspClient.DATA.regionAvailable[i+4]&&JspClient.guide.site(i+9)!=null){
+                    if(JspClient.guide.pin()!=i+9)JspClient.guide.select(i+9);
+                    selectedRegion=AREAS[i+3];
+                    page=2;
+                    return true;
+                }
             }
         }
         if(page==4){

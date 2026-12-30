@@ -29,6 +29,26 @@ final class FrontierContracts {
         return plugin.playerPath(player)+".frontierContracts."+region;
     }
 
+    String journal(RpgPlugin plugin,Player player){
+        long today=LocalDate.now(RESET_ZONE).toEpochDay();
+        StringBuilder packet=new StringBuilder("CON1");
+        var config=plugin.getConfig();
+        for(String region:java.util.List.of("frost","dunes","volcano")){
+            Contract contract=CONTRACTS.get(region);
+            String key=path(plugin,player,region);
+            Phase state=phase(config,key,today,contract.kills);
+            int done=switch(state){
+                case AVAILABLE->0;
+                case ACTIVE->Math.max(0,config.getInt(key+".kills"));
+                case READY,CLAIMED->contract.kills;
+            };
+            packet.append('|').append(contract.title).append('~').append(state.name()).append('~')
+                .append(done).append('~').append(contract.kills).append('~')
+                .append(contract.gold).append('~').append(contract.xp);
+        }
+        return packet.toString();
+    }
+
     void interact(RpgPlugin plugin,Player player,String region){
         Contract contract=CONTRACTS.get(region);
         if(contract==null)return;

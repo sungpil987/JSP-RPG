@@ -143,6 +143,9 @@ final class FrontierLodges {
                 &&Math.abs(l.getBlockZ()-b.getZ()-2)<=5)return true;
         return false;
     }
+    boolean counter(Block block){
+        return block.getType()==CHISELED_STONE_BRICKS&&hearts.containsValue(block.getRelative(0,1,0));
+    }
     boolean heart(Block block){return block.getType()==EMERALD_BLOCK&&hearts.containsValue(block);}
     String packet(Player player,String zone){
         StringBuilder s=new StringBuilder("INN1");

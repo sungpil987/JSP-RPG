@@ -66,6 +66,12 @@ public final class UiProtocolCheck {
             if (version >= 4) check(data.inventoryInfo[35].attack()==8 && data.inventoryInfo[35].locked()==(version>=5));
             if (version == 7) check(data.accessories[2].equals("별 망토"));
         }
+        String entry="눈길 순찰~ACTIVE~4~6~180~70";
+        var contracts=ContractJournal.parse(read(UiProtocol.frame("CON1"+("|"+entry).repeat(3))));
+        check(contracts!=null&&contracts[0].done()==4&&contracts[0].gold()==180);
+        check(ContractJournal.parse("CON1"+("|"+entry.replace("~4~","~7~")).repeat(3))==null);
+        check(ContractJournal.parse("CON1|"+entry)==null);
+        System.out.println("Contract journal passed: Korean titles, progress, rewards and invalid frames");
         TrailGuide guide=new TrailGuide();
         String nav="NAV1|월광~0~10~64~0|빙정~0~0~64~6|별빛~-"+ "|원격~0".repeat(6);
         check(guide.accept(read(UiProtocol.frame(nav))));

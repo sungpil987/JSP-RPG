@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
     static String[] trails;
+    static ContractJournal[] contracts;
     static final TrailGuide guide=new TrailGuide();
     static int[] book;
     static ForgeQuote quote;
@@ -136,6 +137,10 @@ public final class JspClient implements ClientModInitializer {
                     if(nextBook!=null)book=nextBook;
                     return;
                 }
+                if(payload.startsWith("CON1|")){
+                    if(DATA.connected)contracts=ContractJournal.parse(payload);
+                    return;
+                }
                 if(payload.startsWith("NAV1|")||payload.startsWith("INN1|")){
                     if(DATA.connected)guide.accept(payload);
                     return;
@@ -163,7 +168,7 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
-                guide.clear();trails=null;book=null;quote=null;
+                guide.clear();contracts=null;trails=null;book=null;quote=null;
                 focusSent=false;
                 heartbeat=0;
                 lastWorld=null;
@@ -173,7 +178,7 @@ public final class JspClient implements ClientModInitializer {
                 ticks=silence=0;
             }
             if(current==null)return;
-            if(DATA.connected&&++silence>=100){guide.clear();trails=null;book=null;quote=null;DATA=new RpgData();bar=null;}
+            if(DATA.connected&&++silence>=100){guide.clear();contracts=null;trails=null;book=null;quote=null;DATA=new RpgData();bar=null;}
             updateCombat(client);
             if(client.player!=null)guide.route(client.player.getX(),client.player.getY(),client.player.getZ());
             handleSkills(client);
