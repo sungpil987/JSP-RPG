@@ -121,7 +121,7 @@ public final class JspClient implements ClientModInitializer {
             String payload=buf.readString(32767);
             client.execute(()->{
                 if(client.getNetworkHandler()!=handler || session!=handler)return;
-                if(payload.startsWith("FORGE1|")){
+                if(payload.startsWith("FORGE1|")||payload.startsWith("FORGE2|")){
                     quote=ForgeQuote.parse(payload);
                     return;
                 }

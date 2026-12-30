@@ -151,12 +151,41 @@ final class Equipment implements Listener {
         return item;
     }
 
+    record ForgeStats(int attack,int defense,int crit){
+        String fields(){return attack+"|"+defense+"|"+crit;}
+    }
+    private int contribution(ItemStack item,NamespacedKey key){
+        int base=n(item,key);
+        if(base<=0)return base;
+        return base+(key.equals(atk)?2:key.equals(def)?1:0)*n(item,upgrade);
+    }
+    private ForgeStats itemStats(ItemStack item){
+        return new ForgeStats(contribution(item,atk),contribution(item,def),contribution(item,crit));
+    }
+    ForgeStats forgeBaseline(Player p,HuntForge.Recipe r){
+        var inv=p.getInventory();
+        ItemStack item=switch(r.part()){
+            case 0->inv.getHelmet();case 1->inv.getChestplate();
+            case 2->inv.getLeggings();case 3->inv.getBoots();
+            default->inv.getItemInMainHand();
+        };
+        if(!isGear(item)||!usable(p,item)||(r.weapon()?str(item,weapon).isEmpty():
+                !HuntForge.PARTS.get(r.part()).equals(str(item,slot))))return new ForgeStats(0,0,0);
+        return itemStats(item);
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
             var r=HuntForge.recipe(id);
             var item=forgeWeapon(r,job);
             var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
+            var enhanced=copy.clone();
+            var meta=enhanced.getItemMeta();
+            meta.getPersistentDataContainer().set(upgrade,PersistentDataType.INTEGER,3);
+            enhanced.setItemMeta(meta);
+            if(!itemStats(enhanced).equals(new ForgeStats(r.attack()+6,0,r.crit())))
+                throw new IllegalStateException("Forge weapon comparison "+job);
             int model=1000+job.ordinal()*10+r.rank();
             if(!isGear(copy)||copy.getType()!=job.weapon||!job.name().equals(str(copy,weapon))
                     ||!"무기".equals(str(copy,slot))||!str(copy,setKey).isEmpty()
@@ -171,6 +200,12 @@ final class Equipment implements Listener {
             var r=HuntForge.recipe(id);
             var item=forgeArmor(r);
             var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
+            var enhanced=copy.clone();
+            var meta=enhanced.getItemMeta();
+            meta.getPersistentDataContainer().set(upgrade,PersistentDataType.INTEGER,3);
+            enhanced.setItemMeta(meta);
+            if(!itemStats(enhanced).equals(new ForgeStats(0,r.defense()+3,r.crit())))
+                throw new IllegalStateException("Forge armor comparison "+id);
             if(!isGear(copy)||!(copy.getItemMeta() instanceof org.bukkit.inventory.meta.ArmorMeta armor)
                     ||!armor.hasTrim()||n(copy,req)!=r.level()||n(copy,def)!=r.defense()||n(copy,crit)!=r.crit()
                     ||!setName(r.rank()).equals(str(copy,setKey))||!HuntForge.PARTS.get(r.part()).equals(str(copy,slot)))
@@ -289,7 +324,7 @@ final class Equipment implements Listener {
     };}
     private int stat(Player p,NamespacedKey key){
         int value=0;
-        for(ItemStack i:equipped(p))value+=n(i,key)+(key.equals(atk)&&n(i,atk)>0?n(i,upgrade)*2:key.equals(def)&&n(i,def)>0?n(i,upgrade):0);
+        for(ItemStack i:equipped(p))value+=contribution(i,key);
         Map<String,Integer> sets=activeSets(p);
         if(key.equals(crit)){
             if(sets.getOrDefault("황혼 감시자",0)>=2)value+=5;

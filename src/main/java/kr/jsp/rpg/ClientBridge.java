@@ -27,11 +27,11 @@ final class ClientBridge implements PluginMessageListener {
         if("FOCUS1".equals(request)||"FOCUS0".equals(request)){
             plugin.visuals().focusMode(player,"FOCUS1".equals(request));
         }
-        else if(request.startsWith("FORGE1|")||request.startsWith("MAKE1|")){
+        else if(request.startsWith("FORGE1|")||request.startsWith("FORGE2|")||request.startsWith("MAKE1|")){
             String answer;
             if(request.startsWith("MAKE1|"))answer=forge.craft(plugin,player,request.substring(6));
             else{
-                try{answer=forge.preview(plugin,player,Integer.parseInt(request.substring(7)),"");}
+                try{answer=forge.preview(plugin,player,Integer.parseInt(request.substring(7)),"",request.startsWith("FORGE2|"));}
                 catch(NumberFormatException bad){return;}
             }
             if(answer!=null){

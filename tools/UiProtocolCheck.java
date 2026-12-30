@@ -100,6 +100,16 @@ public final class UiProtocolCheck {
         check(ForgeQuote.parse(weapon.replace("ARCHER","MAGE"))==null);
         check(ForgeQuote.parse(weapon.replace("1024","1023"))==null);
         check(ForgeQuote.parse(weapon.replace("|14|1024","|0|1024"))==null);
+        String compare=weapon.replace("FORGE1","FORGE2")+"|20|0|7|400";
+        ForgeQuote diff=ForgeQuote.parse(read(UiProtocol.frame(compare)));
+        check(diff.attackDelta()==-6&&diff.defenseDelta()==0&&diff.critDelta()==2&&diff.missingGold()==20);
+        ForgeQuote boots=ForgeQuote.parse(offer.replace("FORGE1","FORGE2")+"|0|8|4|300");
+        check(boots.defenseDelta()==-2&&boots.critDelta()==0&&boots.missingGold()==0);
+        check(boots.missing(0)==0&&boots.missing(1)==0);
+        check(ForgeQuote.parse(compare+"|0")==null);
+        check(ForgeQuote.parse(compare.replace("|400","|-1"))==null);
+        check(ForgeQuote.parse(compare.replace("FORGE2","FORGE1"))==null);
+        System.out.println("Forge preview comparison: matched armor, weapon and cost deltas");
         System.out.println("Forge preview validated: stocks, stats and malformed packets");
         CombatPanel panel=new CombatPanel();
         panel.accept(read(UiProtocol.frame("TARGET1|4|80|100|8|1|숲의 군주")),100);

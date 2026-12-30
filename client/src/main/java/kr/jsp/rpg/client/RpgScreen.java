@@ -24,7 +24,7 @@ final class RpgScreen extends Screen {
     private static final String[] BONUSES={"2부위 공격 +3%  ·  4부위 받는 피해 −8%","2부위 치명타 +5%  ·  4부위 공격 +5%","2부위 방어 +4  ·  4부위 받는 피해 −6%"};
     private void selectRecipe(int id){
         recipe=id;forgeTicks=0;confirmToken="";
-        JspClient.forge("FORGE1|"+id);
+        JspClient.forge("FORGE2|"+id);
     }
     private int bookGroup,bookIndex,bookTicks;
     @Override public void tick(){
@@ -312,12 +312,22 @@ final class RpgScreen extends Screen {
     }
     private int forgeGroup(){return recipe>=12?recipe-12:recipe/4;}
 
+    private static final net.minecraft.util.Identifier ANVIL=forgeArt("anvil"),SWORDS=forgeArt("weapon"),ARMOR=forgeArt("armor");
+    private static net.minecraft.util.Identifier forgeArt(String key){
+        return new net.minecraft.util.Identifier("jsp_rpg","textures/skills/forge_"+key+".png");
+    }
+    private void delta(DrawContext c,int x,int y,String stat,int value,String unit){
+        int color=value>0?0xFFA4D5B4:value<0?0xFFFFA695:MUTED;
+        c.drawTextWithShadow(textRenderer,stat+" "+(value>0?"+":"")+value+unit,x,y,color);
+    }
+
     private void forgePanel(DrawContext c,int x,int y,int w,int h){
         int group=forgeGroup(),part=recipe>=12?4:recipe%4;
         for(int i=0;i<3;i++)tab(c,x+246*i,y,SETS[i],i==group,236);
         panel(c,x,y+40,282,h-40);
         panel(c,x+290,y+40,w-290,h-40);
-        c.drawTextWithShadow(textRenderer,"제작 부위   ·   "+new String[]{"희귀","영웅","전설"}[group],x+18,y+59,GOLD);
+        c.drawTexture(ANVIL,x+20,y+50,0,0,26,26,26,26);
+        c.drawTextWithShadow(textRenderer,"제작 부위   ·   "+new String[]{"희귀","영웅","전설"}[group],x+56,y+59,GOLD);
         for(int i=0;i<5;i++){
             int ry=y+86+i*46;
             c.fill(x+14,ry,x+268,ry+41,i==part?0xFF50402A:0xFF251E17);
@@ -329,7 +339,8 @@ final class RpgScreen extends Screen {
                 case 3->net.minecraft.item.Items.IRON_BOOTS;
                 default->net.minecraft.item.Items.IRON_SWORD;
             };
-            c.drawItem(icon.getDefaultStack(),x+27,ry+12);
+            if(i==4)c.drawTexture(SWORDS,x+23,ry+8,0,0,24,24,24,24);
+            else c.drawItem(icon.getDefaultStack(),x+27,ry+12);
             c.drawTextWithShadow(textRenderer,i==4?"내 직업 전용 무기":SETS[group]+" "+PARTS[i],x+56,ry+16,i==part?GOLD:PALE);
         }
         String trim=switch(group){case 0->"에메랄드 · 파수병";case 1->"다이아몬드 · 첨탑";default->"금 · 사구";};
@@ -364,12 +375,22 @@ final class RpgScreen extends Screen {
             int index=group*2+i,ry=y+125+i*38;
             int have=q.stock()[index],need=i==0?q.first():q.second();
             c.fill(sx,ry,sx+404,ry+32,0xFF251F19);
-            c.drawTextWithShadow(textRenderer,MATS[index]+"   "+have+" / "+need,sx+10,ry+11,have>=need?0xFFA4D5B4:0xFFFFA695);
+            c.fill(sx,ry+30,sx+Math.round(404f*Math.min(have,need)/need),ry+32,have>=need?0xFF73B795:0xFFD0A352);
+            String shortage=q.missing(i)>0?"  ·  "+q.missing(i)+"개 부족":"  ·  준비 완료";
+            c.drawTextWithShadow(textRenderer,MATS[index]+"   "+have+" / "+need+shortage,sx+10,ry+10,have>=need?0xFFA4D5B4:0xFFFFA695);
             c.drawTextWithShadow(textRenderer,regionName(AREAS[index])+"  ›",sx+240,ry+11,GOLD);
         }
-        c.drawTextWithShadow(textRenderer,"재료를 클릭하면 사냥터 지도를 엽니다.",sx,y+206,MUTED);
-        c.drawTextWithShadow(textRenderer,"제작비 "+q.gold()+" G     보유 "+JspClient.DATA.gold+" G",sx,y+232,GOLD);
-        c.drawTextWithShadow(textRenderer,"일반 1개 · 권역 보스와 유적 수호자 3개",sx,y+252,MUTED);
+        c.drawTextWithShadow(textRenderer,"재료 선택 → 지도   ·   일반 1개 / 권역 보스·유적 수호자 3개",sx,y+203,MUTED);
+        if(q.balance()>=0){
+            c.fill(sx,y+218,sx+404,y+247,0xFF201C19);
+            c.drawTexture(part==4?SWORDS:ARMOR,sx+5,y+221,0,0,22,22,22,22);
+            c.drawTextWithShadow(textRenderer,"장착 옵션 대비",sx+32,y+228,GOLD);
+            delta(c,sx+132,y+228,"공격",q.attackDelta(),"");
+            delta(c,sx+216,y+228,"방어",q.defenseDelta(),"");
+            delta(c,sx+300,y+228,"치명타",q.critDelta(),"%p");
+            String cost=q.missingGold()>0?q.missingGold()+" G 부족":"제작 후 "+(q.balance()-q.gold())+" G";
+            c.drawTextWithShadow(textRenderer,"제작비 "+q.gold()+" G   ·   보유 "+q.balance()+" G   ·   "+cost,sx,y+257,q.missingGold()>0?0xFFFFA695:GOLD);
+        }
         boolean enabled=q.error().isEmpty();
         String label=!enabled?q.error():q.token().equals(confirmToken)?"재료와 골드 사용 확정":"제작하기";
         mapButton(c,sx,y+283,404,label,enabled);

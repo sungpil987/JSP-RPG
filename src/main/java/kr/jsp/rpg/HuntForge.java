@@ -63,24 +63,26 @@ final class HuntForge {
             player.sendMessage("§b[재료] "+MATERIALS.get(index)+" +"+gained+" §7· 보유 "+(old+gained)+" · J → 제작");
     }
 
-    private record Quote(Recipe recipe,String token,long expires,RpgPlugin.Job job,org.bukkit.inventory.ItemStack weapon){}
+    private record Quote(Recipe recipe,String token,long expires,RpgPlugin.Job job,org.bukkit.inventory.ItemStack weapon,Equipment.ForgeStats baseline){}
     private final Map<UUID,Quote> quotes=new HashMap<>();
     void forget(Player player){quotes.remove(player.getUniqueId());}
 
-    String preview(RpgPlugin p,Player player,int id,String message){
+    String preview(RpgPlugin p,Player player,int id,String message,boolean compare){
         Recipe r=recipe(id);
         if(r==null)return null;
         String token=UUID.randomUUID().toString();
         var job=RpgPlugin.Job.valueOf(p.playerJob(player));
         var weapon=r.weapon()?p.equipment().forgeWeapon(r,job):null;
-        quotes.put(player.getUniqueId(),new Quote(r,token,System.nanoTime()+60_000_000_000L,job,weapon));
+        var baseline=compare?p.equipment().forgeBaseline(player,r):null;
+        quotes.put(player.getUniqueId(),new Quote(r,token,System.nanoTime()+60_000_000_000L,job,weapon,baseline));
         int first=r.group*2;
-        StringBuilder out=new StringBuilder("FORGE1|").append(id).append('|').append(token);
+        StringBuilder out=new StringBuilder(compare?"FORGE2|":"FORGE1|").append(id).append('|').append(token);
         for(int i=0;i<6;i++)out.append('|').append(count(p,player,i));
         String error=check(r,p.playerLevel(player),p.equipment().balance(player),count(p,player,first),
                 count(p,player,first+1),player.getInventory().firstEmpty(),RuinGuardians.playing(player));
         return out+"|"+r.level+"|"+r.first+"|"+r.second+"|"+r.gold+"|"+r.defense+"|"+r.crit+"|"+error+"|"+message
-                +(weapon==null?"":"|"+r.attack()+"|"+weapon.getItemMeta().getCustomModelData()+"|"+r.title(job)+"|"+job.name());
+                +(weapon==null?"":"|"+r.attack()+"|"+weapon.getItemMeta().getCustomModelData()+"|"+r.title(job)+"|"+job.name())
+                +(compare?"|"+baseline.fields()+"|"+p.equipment().balance(player):"");
     }
 
     static String check(Recipe r,int level,long gold,int first,int second,int slot,boolean playing){
@@ -96,20 +98,23 @@ final class HuntForge {
         if(quote==null||!quote.token.equals(token))return null;
         forget(player);
         Recipe r=quote.recipe;
-        if(System.nanoTime()-quote.expires>=0)return preview(p,player,r.id,"견적 갱신 · 다시 선택하세요");
+        boolean compare=quote.baseline!=null;
+        if(System.nanoTime()-quote.expires>=0)return preview(p,player,r.id,"견적 갱신 · 다시 선택하세요",compare);
         if(r.weapon()&&!quote.job.name().equals(p.playerJob(player)))
-            return preview(p,player,r.id,"직업 변경 · 새 무기를 확인하세요");
+            return preview(p,player,r.id,"직업 변경 · 새 무기를 확인하세요",compare);
+        if(compare&&!quote.baseline.equals(p.equipment().forgeBaseline(player,r)))
+            return preview(p,player,r.id,"장착 수치 변경 · 다시 확인하세요",true);
         int first=r.group*2,second=first+1;
         int a=count(p,player,first),b=count(p,player,second),slot=player.getInventory().firstEmpty();
         String error=check(r,p.playerLevel(player),p.equipment().balance(player),a,b,slot,RuinGuardians.playing(player));
-        if(!error.isEmpty())return preview(p,player,r.id,error);
+        if(!error.isEmpty())return preview(p,player,r.id,error,compare);
         var item=r.weapon()?quote.weapon:p.equipment().forgeArmor(r);
-        if(!p.equipment().pay(player,r.gold))return preview(p,player,r.id,"골드 부족");
+        if(!p.equipment().pay(player,r.gold))return preview(p,player,r.id,"골드 부족",compare);
         p.getConfig().set(path(p,player,first),a-r.first);
         p.getConfig().set(path(p,player,second),b-r.second);
         player.getInventory().setItem(slot,item);
         p.saveConfig();
         player.playSound(player.getLocation(),org.bukkit.Sound.BLOCK_ANVIL_USE,.55f,1.25f);
-        return preview(p,player,r.id,(r.weapon()?r.title(quote.job):PARTS.get(r.part))+" 제작 완료 · 가방에 지급");
+        return preview(p,player,r.id,(r.weapon()?r.title(quote.job):PARTS.get(r.part))+" 제작 완료 · 가방에 지급",compare);
     }
 }
