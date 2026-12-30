@@ -20,7 +20,7 @@ public final class JspClient implements ClientModInitializer {
     private static int ticks;
 
     @Override public void onInitializeClient(){
-        menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu","key.categories.gameplay",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J));
+        menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J,"category.jsp_rpg.ui"));
         ClientPlayNetworking.registerGlobalReceiver(CHANNEL,(client,handler,buf,responder)->{
             String payload=buf.readString(32767);
             client.execute(()->DATA.accept(payload));
