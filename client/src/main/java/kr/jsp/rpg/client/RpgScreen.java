@@ -7,80 +7,129 @@ import net.minecraft.text.Text;
 final class RpgScreen extends Screen {
     private int page=0;
     private static final String[] TABS={"캐릭터","월드맵"};
+    private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
-
     @Override public boolean shouldPause(){return false;}
 
     @Override public void render(DrawContext c,int mouseX,int mouseY,float delta){
         renderBackground(c);
-        int w=Math.min(760,width-28),h=Math.min(470,height-28),x=(width-w)/2,y=(height-h)/2;
-        c.fill(x,y,x+w,y+h,0xF018120F);
-        c.fill(x,y,x+w,y+2,0xFFE3C27B);c.fill(x,y+h-2,x+w,y+h,0xFF8D7043);
-        c.fill(x,y,x+2,y+h,0xFF8D7043);c.fill(x+w-2,y,x+w,y+h,0xFF8D7043);
-        c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+22,y+17,0xFFE8CE98);
-        c.drawTextWithShadow(textRenderer,"모험가 기록",x+22,y+32,0xFFB9AA91);
-        c.drawTextWithShadow(textRenderer,"ESC  닫기",x+w-68,y+21,0xFFB9AA91);
-        int tabX=x+22,tabY=y+54;
-        for(int i=0;i<TABS.length;i++){
-            int left=tabX+i*118;
-            c.fill(left,tabY,left+108,tabY+29,page==i?0xFF59442B:0xFF292019);
-            c.fill(left,tabY+27,left+108,tabY+29,page==i?0xFFE5C274:0xFF5C4935);
-            c.drawCenteredTextWithShadow(textRenderer,TABS[i],left+54,tabY+10,page==i?0xFFFFE7B3:0xFFBDB3A0);
-        }
-        c.fill(x+22,y+94,x+w-22,y+h-24,0xA80C0A08);
-        if(page==0)character(c,x+38,y+112,w-76,h-148);
-        else world(c,x+38,y+108,w-76,h-140);
+        int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
+        panel(c,x,y,w,h);
+        c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":"대륙 탐험도",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
+        int tabX=x+24,tabY=y+59;
+        for(int i=0;i<TABS.length;i++)tab(c,tabX+i*124,tabY,TABS[i],page==i);
+        c.fill(x+22,y+97,x+w-22,y+h-23,0xC90B0907);
+        c.fill(x+23,y+98,x+w-23,y+99,0xFF5C492F);
+        if(page==0)character(c,x+40,y+113,w-80,h-150);
+        else world(c,x+40,y+108,w-80,h-140);
+        c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
         super.render(c,mouseX,mouseY,delta);
     }
 
+    private void panel(DrawContext c,int x,int y,int w,int h){
+        c.fill(x,y,x+w,y+h,0xF014100C);
+        c.fill(x+5,y+5,x+w-5,y+h-5,0xF01A140F);
+        c.fill(x,y,x+w,y+2,0xFFE7CA88);c.fill(x,y+h-2,x+w,y+h,0xFF87663B);
+        c.fill(x,y,x+2,y+h,0xFF87663B);c.fill(x+w-2,y,x+w,y+h,0xFF87663B);
+        c.fill(x+7,y+7,x+w-7,y+8,0xFF483721);c.fill(x+7,y+h-8,x+w-7,y+h-7,0xFF483721);
+        c.fill(x+7,y+7,x+8,y+h-7,0xFF483721);c.fill(x+w-8,y+7,x+w-7,y+h-7,0xFF483721);
+        for(int[] p:new int[][]{{x+10,y+10},{x+w-11,y+10},{x+10,y+h-11},{x+w-11,y+h-11}}){
+            c.fill(p[0]-2,p[1]-2,p[0]+3,p[1]+3,0xFFB2945E);
+            c.fill(p[0]-1,p[1]-1,p[0]+2,p[1]+2,0xFF21180F);
+        }
+    }
+    private void tab(DrawContext c,int x,int y,String label,boolean active){
+        int bg=active?0xFF493923:0xFF211A14;
+        c.fill(x,y,x+112,y+28,bg);
+        c.fill(x,y,x+112,y+1,active?0xFFC6A567:0xFF59452E);
+        c.fill(x,y+27,x+112,y+29,active?GOLD:0xFF4E3C28);
+        c.fill(x,y+1,x+1,y+27,0xFF79603B);c.fill(x+111,y+1,x+112,y+27,0xFF79603B);
+        c.drawCenteredTextWithShadow(textRenderer,label,x+56,y+9,active?PALE:MUTED);
+    }
     private void character(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
-        int cardW=Math.min(250,w/2);
-        c.fill(x,y,x+cardW,y+h,0xFF211A15);
-        c.fill(x+14,y+14,x+cardW-14,y+Math.min(230,h-14),0xFF36302A);
-        c.drawCenteredTextWithShadow(textRenderer,"✦",x+cardW/2,y+47,0xFFE7C97F);
-        c.drawCenteredTextWithShadow(textRenderer,d.job,x+cardW/2,y+109,0xFFF5E7CB);
-        c.drawCenteredTextWithShadow(textRenderer,"Lv. "+d.level,x+cardW/2,y+132,0xFFE2C17E);
-        c.drawCenteredTextWithShadow(textRenderer,d.connected?"서버 연결됨":"서버 데이터 연결 대기",x+cardW/2,y+158,d.connected?0xFF9ECBA3:0xFFD4A178);
-        int sx=x+cardW+28,sy=y+10;
-        c.drawTextWithShadow(textRenderer,"전투 능력",sx,sy,0xFFE9D29A);
-        line(c,sx,sy+18,w-cardW-30);
-        row(c,sx,sy+34,"체력",d.hp+" / "+d.maxHp);
-        row(c,sx,sy+57,"마나",d.mana+" / "+d.maxMana);
-        row(c,sx,sy+80,"경험치",d.xp+"%");
-        row(c,sx,sy+103,"골드",String.format("%,d",d.gold));
-        row(c,sx,sy+126,"탐험",d.discoveries+" / 4 지역");
-        c.drawTextWithShadow(textRenderer,"장비와 인벤토리 연결을 준비 중입니다.",sx,sy+170,0xFFB8AA96);
-    }
+        int cardW=Math.min(270,w/2);
+        panel(c,x,y,cardW,h);
+        c.drawTextWithShadow(textRenderer,"모험가",x+16,y+14,GOLD);
+        int px=x+16,py=y+38,pw=cardW-32,ph=Math.min(194,h-110);
+        c.fill(px,py,px+pw,py+ph,0xFF28221B);
+        c.fill(px+1,py+1,px+pw-1,py+ph-1,0xFF34302A);
+        c.fill(px+8,py+8,px+pw-8,py+9,0xFF65543A);
+        c.drawCenteredTextWithShadow(textRenderer,"✦",px+pw/2,py+31,GOLD);
+        c.drawCenteredTextWithShadow(textRenderer,d.job,px+pw/2,py+68,PALE);
+        c.drawCenteredTextWithShadow(textRenderer,"LEVEL  "+d.level,px+pw/2,py+91,GOLD);
+        c.drawCenteredTextWithShadow(textRenderer,d.connected?"대륙의 모험가":"서버에 접속해 정보를 불러오세요",px+pw/2,py+ph-25,MUTED);
+        c.drawTextWithShadow(textRenderer,"현재 지역  ·  "+regionName(d.region),x+16,y+h-49,0xFFCFC2AA);
 
+        int sx=x+cardW+26,sw=w-cardW-26,sy=y+5;
+        c.drawTextWithShadow(textRenderer,"전투 능력",sx,sy,GOLD);
+        c.drawTextWithShadow(textRenderer,"CHARACTER STATUS",sx+72,sy,0xFF88775A);
+        rule(c,sx,sy+18,sw);
+        stat(c,sx,sy+31,sw,"생명력",d.hp,d.maxHp,""+d.hp+" / "+d.maxHp,0xFFA83F36);
+        stat(c,sx,sy+76,sw,"마나",d.mana,d.maxMana,""+d.mana+" / "+d.maxMana,0xFF3975A0);
+        stat(c,sx,sy+121,sw,"성장 경험치",d.xp,100,d.xp+"%",0xFFB58A3D);
+        rule(c,sx,sy+166,sw);
+        row(c,sx,sy+181,"보유 골드",String.format("%,d",d.gold));
+        row(c,sx,sy+205,"발견한 지역",d.discoveries+" / 4");
+        c.fill(sx,sy+238,sx+sw,sy+239,0xFF4B3B28);
+        c.drawTextWithShadow(textRenderer,"장비·인벤토리 데이터는 다음 연결 단계에서 추가",sx,sy+253,0xFF998A73);
+    }
+    private void stat(DrawContext c,int x,int y,int w,String name,int value,int max,String text,int color){
+        c.drawTextWithShadow(textRenderer,name,x,y,PALE);
+        int tw=textRenderer.getWidth(text);c.drawTextWithShadow(textRenderer,text,x+w-tw,y,GOLD);
+        int bx=x,by=y+16,bw=Math.max(20,w),bh=8;
+        c.fill(bx,by,bx+bw,by+bh,0xFF0B0907);c.fill(bx+1,by+1,bx+bw-1,by+bh-1,0xFF342B20);
+        double ratio=max<=0?0:Math.max(0,Math.min(1,(double)value/max));
+        c.fill(bx+1,by+1,bx+1+(int)((bw-2)*ratio),by+bh-1,color);
+        c.fill(bx+1,by+1,bx+1+(int)((bw-2)*ratio),by+2,0x66FFFFFF);
+    }
     private void world(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
-        int mapW=Math.min(390,w-220),mapH=Math.min(260,h-24);
-        c.fill(x,y,x+mapW,y+mapH,0xFF20588E);
-        // Original compact continent illustration, with recognizable biome regions.
-        blob(c,x+mapW/2,y+mapH/2,mapW*.42,mapH*.42,0xFF587A48);
-        blob(c,x+mapW*.30,y+mapH*.27,mapW*.18,mapH*.18,0xFFD8E2DF);
-        blob(c,x+mapW*.28,y+mapH*.76,mapW*.20,mapH*.15,0xFFD0B66E);
-        blob(c,x+mapW*.75,y+mapH*.34,mapW*.13,mapH*.20,0xFF775144);
-        blob(c,x+mapW*.48,y+mapH*.43,mapW*.27,mapH*.25,0xFF2F653E);
-        path(c,x+mapW*.30,y+mapH*.30,x+mapW*.48,y+mapH*.48,0xFF70A5B9);
-        path(c,x+mapW*.48,y+mapH*.48,x+mapW*.68,y+mapH*.42,0xFFE0C372);
-        path(c,x+mapW*.48,y+mapH*.48,x+mapW*.51,y+mapH*.68,0xFFE0C372);
-        dot(c,x+mapW*.51,y+mapH*.68,0xFFFFFFFF);dot(c,x+mapW*.48,y+mapH*.48,0xFFECDA91);
-        dot(c,x+mapW*.68,y+mapH*.42,0xFFECDA91);dot(c,x+mapW*.79,y+mapH*.62,0xFFECDA91);
-        int sx=x+mapW+18,sy=y+9;
-        c.drawTextWithShadow(textRenderer,"탐험 기록",sx,sy,0xFFE9D29A);line(c,sx,sy+18,w-mapW-18);
-        row(c,sx,sy+32,"현재 지역",regionName(d.region));
+        int mapW=Math.min(450,w-232),mapH=Math.min(280,h-16);
+        c.fill(x,y,x+mapW,y+mapH,0xFF174577);
+        c.fill(x+3,y+3,x+mapW-3,y+mapH-3,0xFF1D5685);
+        // Small original continent illustration, drawn with layered biome silhouettes.
+        blob(c,x+mapW*.50,y+mapH*.48,mapW*.43,mapH*.43,0xFF536D43);
+        blob(c,x+mapW*.31,y+mapH*.27,mapW*.20,mapH*.18,0xFFD5D9D0);
+        blob(c,x+mapW*.28,y+mapH*.74,mapW*.21,mapH*.16,0xFFC9AD68);
+        blob(c,x+mapW*.78,y+mapH*.38,mapW*.13,mapH*.22,0xFF765041);
+        blob(c,x+mapW*.52,y+mapH*.47,mapW*.27,mapH*.24,0xFF315F3B);
+        blob(c,x+mapW*.62,y+mapH*.72,mapW*.20,mapH*.12,0xFF65734B);
+        path(c,x+mapW*.28,y+mapH*.30,x+mapW*.48,y+mapH*.47,0xFF5E9CAD);
+        path(c,x+mapW*.48,y+mapH*.47,x+mapW*.68,y+mapH*.42,0xFFE0C372);
+        path(c,x+mapW*.48,y+mapH*.47,x+mapW*.30,y+mapH*.74,0xFFE0C372);
+        path(c,x+mapW*.48,y+mapH*.47,x+mapW*.58,y+mapH*.69,0xFFE0C372);
+        mapLabel(c,"설원",x+mapW*.28,y+mapH*.20);mapLabel(c,"깊은 숲",x+mapW*.52,y+mapH*.32);
+        mapLabel(c,"화산",x+mapW*.78,y+mapH*.29);mapLabel(c,"사막",x+mapW*.26,y+mapH*.70);
+        node(c,x+mapW*.49,y+mapH*.48,"은빛 쉼터","haven",d);node(c,x+mapW*.57,y+mapH*.57,"안개 숲","woods",d);
+        node(c,x+mapW*.70,y+mapH*.43,"황혼 폐허","ruins",d);node(c,x+mapW*.60,y+mapH*.70,"잿빛 전장","abyss",d);
+        int sx=x+mapW+18,sy=y+8,sw=w-mapW-18;
+        c.drawTextWithShadow(textRenderer,"탐험 기록",sx,sy,GOLD);rule(c,sx,sy+18,sw);
+        row(c,sx,sy+32,"현재 위치",regionName(d.region));
         row(c,sx,sy+55,"발견 지역",d.discoveries+" / 4");
-        row(c,sx,sy+78,"설원","준비 중");
-        row(c,sx,sy+101,"사막","준비 중");
-        row(c,sx,sy+124,"화산","준비 중");
-        c.drawTextWithShadow(textRenderer,"이동은 서버 월드맵 메뉴에서 실행",sx,sy+164,0xFFB8AA96);
+        c.fill(sx,sy+83,sx+sw,sy+84,0xFF4B3B28);
+        c.drawTextWithShadow(textRenderer,"다음 권역",sx,sy+98,0xFFCAB78E);
+        row(c,sx,sy+119,"설원","준비 중");
+        row(c,sx,sy+142,"사막","준비 중");
+        row(c,sx,sy+165,"화산","준비 중");
+        c.drawTextWithShadow(textRenderer,"이동과 해금은 서버 월드맵에서",sx,sy+202,0xFF998A73);
     }
-
+    private void mapLabel(DrawContext c,String label,double x,double y){
+        int px=(int)x,py=(int)y;c.fill(px-4,py-2,px+textRenderer.getWidth(label)+5,py+12,0x8D0E0B08);
+        c.drawTextWithShadow(textRenderer,label,px,py,0xFFEDE1CA);
+    }
+    private void node(DrawContext c,double x,double y,String label,boolean home,RpgData d){
+        int px=(int)x,py=(int)y;boolean found=home||d.discoveries>0;
+        c.fill(px-6,py-6,px+7,py+7,0xBB0D0A07);c.fill(px-3,py-3,px+4,py+4,home?GOLD:0xFFDFC77D);
+        c.fill(px-1,py-1,px+2,py+2,home?0xFFFFFFFF:0xFF704F2E);
+        if(found){c.fill(px+5,py-12,px+6,py-5,0xFFE5D09B);c.fill(px+6,py-12,px+14,py-8,0xFF8D493B);}
+        mapLabel(c,label,px+8,py-5);
+    }
     private String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"미탐험 지역";};}
-    private void row(DrawContext c,int x,int y,String label,String value){c.drawTextWithShadow(textRenderer,label,x,y,0xFFB8AA96);c.drawTextWithShadow(textRenderer,value,x+96,y,0xFFF2E8D7);}
-    private void line(DrawContext c,int x,int y,int w){c.fill(x,y,x+Math.max(1,w),y+1,0xFF6E5837);}
+    private void row(DrawContext c,int x,int y,String label,String value){c.drawTextWithShadow(textRenderer,label,x,y,MUTED);int vx=x+Math.min(98,textRenderer.getWidth(label)+18);c.drawTextWithShadow(textRenderer,value,vx,y,PALE);}
+    private void rule(DrawContext c,int x,int y,int w){c.fill(x,y,x+Math.max(1,w),y+1,0xFF725936);c.fill(x,y+2,x+Math.max(1,w),y+3,0xFF261C12);}
     private void blob(DrawContext c,double cx,double cy,double rx,double ry,int color){
         for(int yy=(int)(cy-ry);yy<=(int)(cy+ry);yy+=4)for(int xx=(int)(cx-rx);xx<=(int)(cx+rx);xx+=4){
             double dx=(xx-cx)/rx,dy=(yy-cy)/ry;if(dx*dx+dy*dy<=1)c.fill(xx,yy,xx+4,yy+4,color);
@@ -89,12 +138,10 @@ final class RpgScreen extends Screen {
     private void path(DrawContext c,double x0,double y0,double x1,double y1,int color){
         int steps=(int)Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(int i=0;i<=steps;i++){int x=(int)(x0+(x1-x0)*i/Math.max(1,steps)),y=(int)(y0+(y1-y0)*i/Math.max(1,steps));c.fill(x,y,x+2,y+2,color);}
     }
-    private void dot(DrawContext c,double x,double y,int color){c.fill((int)x-3,(int)y-3,(int)x+4,(int)y+4,color);}
-
     @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
-        int w=Math.min(760,width-28),h=Math.min(470,height-28),x=(width-w)/2,y=(height-h)/2;
-        int tabX=x+22,tabY=y+54;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+216){page=(int)((mouseX-tabX)/118);return true;}
+        int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
+        int tabX=x+24,tabY=y+59;
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+236){page=(int)((mouseX-tabX)/124);return true;}
         return super.mouseClicked(mouseX,mouseY,button);
     }
 }
