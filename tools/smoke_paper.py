@@ -63,6 +63,10 @@ def main():
     missing_contract = [marker for marker in dungeon_contract if marker not in dungeon_source]
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
+    dungeon_collection_contract = ["showThemeTrophies(inv,player)", "보유 수량:", "dungeon_trophy", "inventory.setItem(18+i"]
+    missing_collection = [marker for marker in dungeon_collection_contract if marker not in dungeon_source]
+    if missing_collection:
+        raise SystemExit("Dungeon trophy collection UI regression: " + ", ".join(missing_collection))
     dungeon_reward_contract = ["giveThemeTrophy(player,run.theme())", "dungeon_trophy", "던전 테마 공략 증표", "overflow.values().forEach"]
     missing_reward = [marker for marker in dungeon_reward_contract if marker not in dungeon_source]
     if missing_reward:

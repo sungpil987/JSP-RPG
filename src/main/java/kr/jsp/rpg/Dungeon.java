@@ -57,7 +57,23 @@ final class Dungeon implements Listener {
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§8진행 중인 도전에는 적용되지 않음")));
+        showThemeTrophies(inv,player);
         player.openInventory(inv);
+    }
+    private void showThemeTrophies(Inventory inventory,Player player){
+        String[] themes={"crypt","grove","ember"};
+        Material[] icons={Material.AMETHYST_SHARD,Material.MOSS_BLOCK,Material.MAGMA_CREAM};
+        String[] names={"침묵 석실 파편","이끼 성소 심장","잿불 요새 핵"};
+        NamespacedKey trophyKey=new NamespacedKey(plugin,"dungeon_trophy");
+        for(int i=0;i<themes.length;i++){
+            int count=0;
+            for(ItemStack stack:player.getInventory().getContents()){
+                if(stack==null||!stack.hasItemMeta())continue;
+                String id=stack.getItemMeta().getPersistentDataContainer().get(trophyKey,PersistentDataType.STRING);
+                if(themes[i].equals(id))count+=stack.getAmount();
+            }
+            inventory.setItem(18+i,icon(icons[i],"§d"+names[i],List.of("§7보유 수량: §f"+count,"§8해당 테마 던전 클리어 증표")));
+        }
     }
     private String theme(Player player){String value=plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.theme","crypt");return List.of("crypt","grove","ember").contains(value)?value:"crypt";}
     private String themeTitle(String id){return switch(id){case "grove"->"망각의 숲 성소";case "ember"->"잿불 요새";default->"침묵의 지하성";};}
