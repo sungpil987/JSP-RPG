@@ -69,7 +69,7 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
-    regions_source = plugin_source.replace("","") + (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
+    regions_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
     region_contract = ['new Zone("frost","서리 봉우리"', 'new Zone("dunes","붉은 모래바다"', 'new Zone("volcano","화염 분화구"', 'case "frost"->EntityType.STRAY', 'case "volcano"->EntityType.BLAZE', 'case 12->"frost"', 'case 47->"dunes"', 'case 16->"volcano"']
     missing_regions = [marker for marker in region_contract if marker not in regions_source]
     if missing_regions:
