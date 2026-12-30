@@ -2,6 +2,7 @@ package kr.jsp.rpg;
 
 import java.util.*;
 import java.time.*;
+import java.time.temporal.WeekFields;
 import org.bukkit.*;
 import org.bukkit.boss.*;
 import org.bukkit.entity.Player;
