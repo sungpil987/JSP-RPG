@@ -56,7 +56,7 @@ public final class JspClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(client.getNetworkHandler()!=null&&++ticks%40==0){
-                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC5");
+                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC6");
                 ClientPlayNetworking.send(CHANNEL,newest);
                 PacketByteBuf compatible=PacketByteBufs.create();compatible.writeString("SYNC3");
                 ClientPlayNetworking.send(CHANNEL,compatible);
