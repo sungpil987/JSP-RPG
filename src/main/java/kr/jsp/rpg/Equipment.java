@@ -134,6 +134,11 @@ final class Equipment implements Listener {
     }
     List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5세트 방어구 "+setPieces(p)+"/4");}
     int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
+    String clientGearDetail(ItemStack item){
+        if(!isGear(item))return "";
+        String raw=String.join("~",str(item,slot),Integer.toString(n(item,rarity)),Integer.toString(n(item,upgrade)),Integer.toString(n(item,req)),Integer.toString(n(item,atk)),Integer.toString(n(item,def)),Integer.toString(n(item,crit)),str(item,weapon));
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
     String clientGearName(ItemStack item){
         if(!isGear(item))return "";
         String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
