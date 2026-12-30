@@ -165,7 +165,7 @@ def main():
     if missing_visual:
         raise SystemExit("Damage feedback regression guard failed: " + ", ".join(missing_visual))
     map_ui = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
-    map_ui_contract = ['d.discoveries+" / 7"', 'private String regionName(String id)', 'case "volcano"->"화염 분화구"', 'private String regionBiome(String id)', 'private String regionThreat(String id)', '"주요 위협: "+regionThreat(selectedRegion)', '"도착 후 지역 웨이스톤에서 재이동 가능"']
+    map_ui_contract = ['d.discoveries+" / 7"', 'private String regionName(String id)', 'case "volcano"->"화염 분화구"', 'private String regionBiome(String id)', 'private String regionThreat(String id)', '"주요 위협: "+regionThreat(selectedRegion)', '"지역 웨이스톤으로도 이동 가능"']
     missing_map_ui = [marker for marker in map_ui_contract if marker not in map_ui]
     if missing_map_ui:
         raise SystemExit("Seven-region map detail regression: " + ", ".join(missing_map_ui))
