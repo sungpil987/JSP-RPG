@@ -38,7 +38,7 @@ final class Dungeon implements Listener {
     void start(){
         world=Bukkit.getWorld(WORLD);
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
-        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
+        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout("crypt");if(Boolean.getBoolean("jsp.rpg.verify-dungeon-themes"))verifyAllThemesInTemporaryWorld();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
     void open(Player player){
         String selected=theme(player);
@@ -139,14 +139,46 @@ final class Dungeon implements Listener {
             }
         }
     }
-    private void verifyLayout(){
+    private void verifyLayout(String theme){
+        Material firstFloor=switch(theme){case "grove"->Material.MOSSY_STONE_BRICKS;case "ember"->Material.BLACKSTONE;default->Material.DEEPSLATE_BRICKS;};
+        Material firstWall=switch(theme){case "grove"->Material.MOSSY_COBBLESTONE;case "ember"->Material.BLACKSTONE;default->Material.DEEPSLATE_BRICKS;};
+        Material bossRing=switch(theme){case "grove"->Material.MOSSY_STONE_BRICKS;case "ember"->Material.BLACKSTONE;default->Material.POLISHED_BLACKSTONE_BRICKS;};
+        Material finalTrim=switch(theme){case "grove"->Material.EMERALD_BLOCK;case "ember"->Material.RED_NETHER_BRICKS;default->Material.GILDED_BLACKSTONE;};
         Location first=room(0,0),boss=room(0,3),finalRoom=room(0,4);
-        boolean doorway=true;
-        for(int z=-2;z<=2;z++)doorway&=world.getBlockAt(first.getBlockX()+6,80,first.getBlockZ()+z).getType()==Material.AIR;
-        boolean bossRing=world.getBlockAt(boss.getBlockX()+4,79,boss.getBlockZ()).getType()==Material.POLISHED_BLACKSTONE_BRICKS;
-        boolean finalTrim=world.getBlockAt(finalRoom.getBlockX()+5,79,finalRoom.getBlockZ()).getType()==Material.GILDED_BLACKSTONE;
-        if(!doorway||!bossRing||!finalTrim)throw new IllegalStateException("Dungeon chamber layout validation failed.");
-        plugin.getLogger().info("Dungeon layout verified: five-wide passage, boss ring, and gilded final-room trim.");
+        boolean doorway=true,corridor=true;
+        for(int roomIndex=0;roomIndex<4;roomIndex++){
+            Location chamber=room(0,roomIndex);
+            for(int z=-2;z<=2;z++)doorway&=world.getBlockAt(chamber.getBlockX()+6,80,chamber.getBlockZ()+z).getType()==Material.AIR;
+            for(int x=chamber.getBlockX()+7;x<=chamber.getBlockX()+ROOM_GAP-7;x++){
+                corridor&=world.getBlockAt(x,80,chamber.getBlockZ()).getType()==Material.AIR;
+                corridor&=world.getBlockAt(x,79,chamber.getBlockZ()).getType()==bossRingFor(theme,roomIndex);
+            }
+        }
+        boolean floor=world.getBlockAt(first.getBlockX(),79,first.getBlockZ()).getType()==firstFloor;
+        boolean wall=world.getBlockAt(first.getBlockX()+6,81,first.getBlockZ()+5).getType()==firstWall;
+        boolean bossTrim=world.getBlockAt(boss.getBlockX()+4,79,boss.getBlockZ()).getType()==bossRing;
+        boolean finalRoomTrim=world.getBlockAt(finalRoom.getBlockX()+5,79,finalRoom.getBlockZ()).getType()==finalTrim;
+        if(!doorway||!corridor||!floor||!wall||!bossTrim||!finalRoomTrim)throw new IllegalStateException("Dungeon chamber layout validation failed for theme "+theme+".");
+        plugin.getLogger().info("Dungeon layout verified for "+theme+": five chambers, doors, passage, floor, walls, boss ring, and final-room trim.");
+    }
+    private Material bossRingFor(String theme,int roomIndex){
+        if(roomIndex!=3)return switch(theme){case "grove"->Material.MOSS_BLOCK;case "ember"->Material.BLACKSTONE;default->Material.MOSSY_COBBLESTONE;};
+        return switch(theme){case "grove"->Material.MOSSY_STONE_BRICKS;case "ember"->Material.BLACKSTONE;default->Material.POLISHED_BLACKSTONE_BRICKS;};
+    }
+    private void verifyAllThemesInTemporaryWorld(){
+        String name="jsp_rpg_theme_smoke";
+        if(Bukkit.getWorld(name)!=null)throw new IllegalStateException("Refusing to overwrite existing dungeon theme validation world.");
+        World production=world;
+        World validation=Bukkit.createWorld(new WorldCreator(name).environment(World.Environment.NORMAL).generateStructures(false));
+        if(validation==null)throw new IllegalStateException("Could not create isolated dungeon theme validation world.");
+        try{
+            world=validation;
+            for(String theme:List.of("crypt","grove","ember")){build(0,theme);verifyLayout(theme);}
+            plugin.getLogger().info("Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.");
+        }finally{
+            world=production;
+            Bukkit.unloadWorld(validation,false);
+        }
     }
     void enter(Player player){
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}
