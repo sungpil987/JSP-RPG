@@ -116,6 +116,8 @@ final class ClientBridge implements PluginMessageListener {
             byte[] loadout=UiProtocol.frame(plugin.equipment().loadout(p));
             if(frame!=null&&loadout!=null)p.sendPluginMessage(plugin,CHANNEL,loadout);
             sendSkills(p);
+            byte[] lodge=UiProtocol.frame(plugin.regions().lodgePacket(p,region));
+            if(lodge!=null)p.sendPluginMessage(plugin,CHANNEL,lodge);
             byte[] nav=UiProtocol.frame(plugin.regions().navigation(p,region));
             if(nav!=null)p.sendPluginMessage(plugin,CHANNEL,nav);
             byte[] trail=UiProtocol.frame(plugin.regions().trailStatus(p));

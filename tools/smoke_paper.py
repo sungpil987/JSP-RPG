@@ -303,6 +303,7 @@ def main():
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
             "Hunt forge verified 24 class weapon round trips",
             "Hunt forge verified 12 trimmed armor round trips",
+            "Frontier lodge readback: 3 lodges, 0 restored,", "Frontier lodge readback: 3 lodges, 3 restored,",
             "Frontier guardians and modeled relics verified: 9", "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
             "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",
         ]

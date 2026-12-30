@@ -37,6 +37,8 @@ final class Regions implements Listener {
     private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
+    private final FrontierLodges lodges=new FrontierLodges();
+    String lodgePacket(Player player,String zone){return lodges.packet(player,zone);}
     private final FrontierTrails trails=new FrontierTrails();
     private final RuinGuardians guardians=new RuinGuardians();
     void stop(){guardians.stop();}
@@ -45,8 +47,8 @@ final class Regions implements Listener {
     public void guardianDeath(EntityDeathEvent event){guardians.defeated(p,event.getEntity());}
     String navigation(Player player,String zone){return trails.navigation(p,player,zone);}
     String trailStatus(Player player){return trails.status(p,player,guardians);}
-    void start(){ensureFrontier();installTrails(trails);Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
-    private void installTrails(FrontierTrails trails){
+    void start(){ensureFrontier();installTrails(trails,lodges);Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails(),new FrontierLodges());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private void installTrails(FrontierTrails trails,FrontierLodges lodges){
         if(frontierWorld==null||!p.getConfig().getBoolean("regions.frontier.landmarks-v1"))return;
         int base=Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY());
         for(String id:List.of("frost","dunes","volcano")){
@@ -55,8 +57,10 @@ final class Regions implements Listener {
             if(center==null||center.getWorld()!=frontierWorld||center.getBlockX()!=zone.x||center.getBlockZ()!=zone.z)continue;
             if(frontierWorld.getBlockAt(zone.x+4,base+1,zone.z).getType()!=Material.LODESTONE)continue;
             trails.build(p,frontierWorld,id,zone.x,zone.z,(x,z)->ground(zone,x-zone.x,z-zone.z,base),this::protect);
+            lodges.build(p,frontierWorld,id,zone.x,zone.z,(x,z)->ground(zone,x-zone.x,z-zone.z,base),this::protect);
         }
         trails.verify(p);
+        lodges.report(p);
     }
     private void ensureFrontier(){
         String owner=p.getConfig().getString("regions.frontier.owner","");
@@ -167,6 +171,14 @@ final class Regions implements Listener {
         org.bukkit.block.Block block=event.getClickedBlock();
         if(block.getWorld()!=frontierWorld||!protectedLandmarks.contains(blockKey(block)))return;
         Player player=event.getPlayer();
+        if(lodges.heart(block)){
+            event.setCancelled(true);
+            if(!RuinGuardians.playing(player)||!available(player,idAt(block.getLocation()))
+                    ||player.isDead()||player.getWorld()!=block.getWorld()||block.getLocation().add(.5,.5,.5).distanceSquared(player.getLocation())>25)return;
+            if(travelCooling(player)){player.sendMessage("§c전투 종료 10초 후 휴식할 수 있습니다.");return;}
+            p.restAtLodge(player);
+            return;
+        }
         if(player.isSneaking()&&player.getInventory().getItemInMainHand().getType().isAir()){
             String zone=idAt(player.getLocation());
             if(!available(player,zone)||!RuinGuardians.playing(player))return;
@@ -377,7 +389,7 @@ final class Regions implements Listener {
             double theta=random.nextDouble()*Math.PI*2;int dist=12+random.nextInt(12);
             int x=l.getBlockX()+(int)(Math.cos(theta)*dist),zz=l.getBlockZ()+(int)(Math.sin(theta)*dist);
             if(Math.hypot(a.getX()-x,a.getZ()-zz)>z.radius)continue;
-            Location dest=safe(l.getWorld(),x,zz,false);if(dest==null||Math.abs(dest.getY()-l.getY())>12)continue;
+            Location dest=safe(l.getWorld(),x,zz,false);if(dest==null||lodges.inside(dest)||Math.abs(dest.getY()-l.getY())>12)continue;
             boolean boss=(z.id.equals("abyss")||z.id.equals("volcano"))&&random.nextInt(8)==0&&a.getWorld().getNearbyEntities(l,48,35,48).stream().noneMatch(e->Byte.valueOf((byte)3).equals(e.getPersistentDataContainer().get(type,PersistentDataType.BYTE)));
             EntityType kind=switch(z.id){
                 case "woods","dunes"->EntityType.HUSK;

@@ -569,7 +569,9 @@ final class RpgScreen extends Screen {
         boolean available=g>=0&&d.connected&&d.regionAvailable[idx]&&guide.count(g,false)>guide.count(g,true);
         mapButton(c,x+232,y+297,126,available?"미발견 자동 안내":g<0?"권역 선택":!d.regionAvailable[idx]?"지역 잠김":guide.count(g,false)==0?"유적 없음":"탐사 완료",available);
         mapButton(c,x+364,y+297,78,"해제",guide.group()>=0);
-        c.drawTextWithShadow(textRenderer,JspClient.HUD.showMap?"유적 선택 → 미니맵 안내":"HUD 설정에서 미니맵 켜기",x+234,y+333,MUTED);
+        var inn=g>=0?guide.site(9+g):null;
+        if(inn!=null)mapButton(c,x+232,y+328,210,inn.name()+(guide.pin()==9+g?" · 안내 해제":" · 회복 거점 안내"),d.connected&&d.regionAvailable[idx]);
+        else c.drawTextWithShadow(textRenderer,JspClient.HUD.showMap?"유적 선택 → 미니맵 안내":"HUD 설정에서 미니맵 켜기",x+234,y+333,MUTED);
         c.drawTexture(COMPASS,sx+sw-25,sy-4,0,0,20,20,20,20);
         c.drawTextWithShadow(textRenderer,"대륙 탐험",sx,sy,GOLD);rule(c,sx,sy+18,sw);
         row(c,sx,sy+32,"현재 위치",regionName(d.region));
@@ -760,6 +762,9 @@ final class RpgScreen extends Screen {
                 if(mouseX>=sx+232&&mouseX<sx+358&&idx>=4&&d.connected&&d.regionAvailable[idx]){
                     guide.start(idx-4);return true;
                 }
+            }
+            if(button==0&&idx>=4&&d.connected&&d.regionAvailable[idx]&&mouseY>=sy+328&&mouseY<sy+356&&mouseX>=sx+232&&mouseX<sx+442){
+                guide.select(9+idx-4);return true;
             }
             double rowY=mouseY-sideY-283;
             if(button==0&&idx>=4&&d.connected&&d.regionAvailable[idx]&&JspClient.trails!=null

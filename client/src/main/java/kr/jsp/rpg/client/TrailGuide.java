@@ -17,13 +17,13 @@ final class TrailGuide {
             };
         }
     }
-    private Site[] sites=new Site[9];
+    private Site[] sites=new Site[12];
     private int group=-1,pin=-1;
     private boolean auto;
     int pin(){return pin;}
     int group(){return group;}
     boolean automatic(){return auto;}
-    Site site(int i){return i>=0&&i<9?sites[i]:null;}
+    Site site(int i){return i>=0&&i<12?sites[i]:null;}
     Site target(){return site(pin);}
     int count(int g,boolean onlyFound){
         int n=0;
@@ -31,14 +31,14 @@ final class TrailGuide {
         return n;
     }
     void stop(){group=pin=-1;auto=false;}
-    void clear(){stop();sites=new Site[9];}
+    void clear(){stop();sites=new Site[12];}
     void leaveWorld(){
-        for(int i=0;i<9;i++)if(sites[i]!=null)sites[i]=new Site(sites[i].name,sites[i].found,false,0,0,0);
+        for(int i=0;i<12;i++)if(sites[i]!=null)sites[i]=new Site(sites[i].name,sites[i].found,false,0,0,0);
     }
     void select(int i){
         if(site(i)==null)return;
         if(!auto&&pin==i){stop();return;}
-        auto=false;group=i/3;pin=i;
+        auto=false;group=i>=9?i-9:i/3;pin=i;
     }
     void start(int g){
         if(g<0||g>2||count(g,false)==count(g,true))return;
@@ -63,16 +63,19 @@ final class TrailGuide {
     }
     boolean accept(String payload){
         String[] fields=payload.split("\\|",-1);
-        if(fields.length!=10||!fields[0].equals("NAV1"))return false;
-        Site[] next=new Site[9];
+        boolean inn=fields[0].equals("INN1");
+        if(inn?fields.length!=4:fields.length!=10||!fields[0].equals("NAV1"))return false;
+        Site[] next=sites.clone();
+        int offset=inn?9:0;
+        java.util.Arrays.fill(next,offset,offset+fields.length-1,null);
         try{
-            for(int i=0;i<9;i++){
+            for(int i=0;i<fields.length-1;i++){
                 String[] f=fields[i+1].split("~",-1);
                 if((f.length!=2&&f.length!=5)||f[0].isBlank()||f[0].length()>32)return false;
                 if(f[1].equals("-")&&f.length==2)continue;
                 if(!f[1].equals("0")&&!f[1].equals("1"))return false;
                 boolean local=f.length==5;
-                next[i]=new Site(f[0],f[1].equals("1"),local,local?coordinate(f[2]):0,
+                next[offset+i]=new Site(f[0],f[1].equals("1"),local,local?coordinate(f[2]):0,
                     local?coordinate(f[3]):0,local?coordinate(f[4]):0);
             }
         }catch(IllegalArgumentException bad){return false;}

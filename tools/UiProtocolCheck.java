@@ -81,6 +81,13 @@ public final class UiProtocolCheck {
         guide.route(0,64,0);check(guide.pin()==0&&guide.target().direction(0,64,0,0).equals("왼쪽"));
         guide.accept(nav.replace("월광~0","월광~1").replace("빙정~0","빙정~1"));
         guide.route(0,64,0);check(guide.group()==-1);
+        check(guide.accept("INN1|산장~0~0~64~-42|정원~0|보루~-"));
+        guide.select(9);check(guide.group()==0&&guide.target().local()&&guide.count(0,true)==2);
+        check(guide.accept(nav)&&guide.pin()==9&&guide.target().name().equals("산장"));
+        guide.select(10);check(guide.group()==1&&!guide.target().local());
+        check(guide.accept("INN1|산장~0|정원~-|보루~-")&&guide.target()==null);
+        check(!guide.accept("INN1|산장~0|정원~-"));
+        System.out.println("Lodge navigation passed: independent pins, unavailable and remote sites");
         guide.select(2);check(guide.target()==null);
         guide.select(0);guide.leaveWorld();check(!guide.target().local());
         guide.select(0);check(guide.target()==null);

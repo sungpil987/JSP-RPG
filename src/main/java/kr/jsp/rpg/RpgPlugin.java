@@ -56,6 +56,21 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     Visuals visuals(){return visuals;}
     Dungeon dungeon(){return dungeon;}
     int mana(Player p){return state(p).mana;}
+    void restAtLodge(Player player){
+        long now=System.currentTimeMillis();
+        String key=playerPath(player)+".lodge.readyAt";
+        long wait=getConfig().getLong(key)-now;
+        if(wait>0){player.sendMessage("§e다음 휴식까지 "+((wait+999)/1000)+"초");return;}
+        if(player.getHealth()>=getMaxHealth(player)&&mana(player)>=maxMana(player)){
+            player.sendMessage("§7생명력과 마나가 이미 가득 찼습니다.");return;
+        }
+        player.setHealth(getMaxHealth(player));
+        state(player).mana=maxMana(player);
+        getConfig().set(key,now+120000L);
+        saveConfig();
+        player.playSound(player.getLocation(),Sound.BLOCK_AMETHYST_BLOCK_CHIME,.7f,1.2f);
+        player.sendMessage("§a휴식 완료 · 생명력과 마나 회복 §7· 재사용 120초");
+    }
     int maxMana(Player p){return job(p).max;}
     double getMaxHealth(Player p){return Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();}
     int experience(Player p){return xp(p);}

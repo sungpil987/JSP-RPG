@@ -136,7 +136,7 @@ public final class JspClient implements ClientModInitializer {
                     if(nextBook!=null)book=nextBook;
                     return;
                 }
-                if(payload.startsWith("NAV1|")){
+                if(payload.startsWith("NAV1|")||payload.startsWith("INN1|")){
                     if(DATA.connected)guide.accept(payload);
                     return;
                 }

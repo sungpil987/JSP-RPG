@@ -54,7 +54,7 @@ final class RpgHud {
                 }
                 c.drawTextWithShadow(font,font.trimToWidth(name,mapW-48),mapX+44,mapY+7,0xFFFFD987);
                 c.drawTextWithShadow(font,font.trimToWidth(line,mapW-48),mapX+44,mapY+22,0xFFFFF0D5);
-                c.drawTextWithShadow(font,(guide.automatic()?"자동":"지정")+"  "+guide.count(guide.group(),true)+"/"+guide.count(guide.group(),false),mapX+44,mapY+37,0xFFA4D5B4);
+                c.drawTextWithShadow(font,guide.pin()>=9?"에메랄드 우클릭":(guide.automatic()?"자동":"지정")+"  "+guide.count(guide.group(),true)+"/"+guide.count(guide.group(),false),mapX+44,mapY+37,0xFFA4D5B4);
             }else{
                 c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
                 c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
