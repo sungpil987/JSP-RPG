@@ -82,6 +82,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.47.0 가방 검색·분류 | CI 통과 | [Actions run 52687703631](https://github.com/sungpil987/JSP-RPG/actions/runs/52687703631)에서 Fabric 클라이언트 빌드, Java 17 플러그인 빌드와 Paper 1.20.1 기동·마을 임포트 스모크 통과. 가방에서 전체/무기/방어구 필터와 이름 검색, Backspace 수정·× 초기화, 현재 선택 상태 표시를 추가. 필터 결과는 원래 인벤토리 슬롯 순서/번호와 매핑되고 결과 밖의 빈 표시 칸은 장착 요청으로 처리하지 않음. 희귀도 정렬과 함께 사용 가능하며 서버 프로토콜·플레이어 데이터는 변경하지 않음. 실제 타이핑·클릭·화면 배치는 게임 검증 대기.
 | 0.48.0 서버 연동 장비 상세 | CI 통과 | [Actions run 52691816679](https://github.com/sungpil987/JSP-RPG/actions/runs/52691816679)에서 Fabric 클라이언트 빌드, Java 17 Paper 플러그인 빌드, Paper 1.20.1 기동·마을 임포트 스모크가 통과. 기존 SYNC/SYNC2/SYNC3 메시지를 유지하면서 SYNC4로 가방 장비의 실제 부위·희귀도·강화·요구 레벨·공격/방어/치명타·직업 제한 정보를 Fabric에 전달. 선택 패널은 이름 문자열을 추측하지 않고 서버 아이템 PDC 값을 표시. 저장 형식 변경 없음. 실제 클라이언트의 상세 동기화와 화면 배치는 게임 검증 대기. |
 | 0.49.0 장비 잠금·분실 방지 | CI 통과 | [Actions run 52693838201](https://github.com/sungpil987/JSP-RPG/actions/runs/52693838201)에서 Fabric 클라이언트 빌드와 Java 17 플러그인 빌드, Paper 1.20.1 기동·던전 생성·마을 임포트·HTTP 리소스팩·무기 바인딩·플레이어 데이터 백업 검사를 통과. 장비 아이템 PDC에 서버 권위 잠금 상태를 저장하고, Fabric 가방의 잠금 필터·중클릭 토글·잠금 표식과 상세 정보를 연동. 잠긴 장비는 드롭 이벤트와 공방 분해에서 거부. 기존 저장 형식은 유지하고 구형 SYNC/SYNC2/SYNC3/SYNC4 파서 호환. 실제 중클릭 동작, 잠금 상태 재접속 유지, 드롭/분해 차단은 게임 내 검증 대기. |
+| 0.50.0 대륙 확장·제2막 퀘스트 | CI 통과 | [Actions run 52696520379](https://github.com/sungpil987/JSP-RPG/actions/runs/52696520379)에서 Fabric 빌드와 Java 17 Paper 빌드, Paper 1.20.1 기동·던전 생성·마을 임포트·리소스팩·48개 무기 바인딩·백업 smoke 통과. 서리 봉우리(Lv.15), 붉은 모래바다(Lv.18), 화염 분화구(Lv.22)를 서버 이동/레벨 해금/지역 탐험·몬스터 생성에 연결하고 Stray·Husk·Blaze 계열 지역 개체와 분화구 보스 출현을 추가. Paper 지도와 Fabric 대륙 지도에 7개 노드와 이동 상태 표시. 스토리에 메인 3장, 지역 서브 의뢰 3개, 위험 개체 일일 의뢰 1개 추가. 기존 월드 저장은 보존하고 목적지는 기존 월드의 지역 좌표를 사용. 실제 좌표의 지형 적합성·전투 밸런스·퀘스트 완료/저장과 지도 조작은 클라이언트 검증 대기. 이 세 지역은 현재 자연 지형 기반이며 전용 건축물/새 별도 대륙 월드는 아직 구현되지 않음. |
 
 ## Estimated completion by area
 
@@ -90,13 +91,13 @@ These conservative estimates are against the full requested game, not percentage
 | Area | Estimate |
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
-| Combat and classes | 24% |
+| Combat and classes | 25% |
 | Equipment and economy | 18% |
-| Art, HUD, and client experience | 19% |
-| World, town, and travel | 17% |
-| Story and quests | 10% |
+| Art, HUD, and client experience | 20% |
+| World, town, and travel | 20% |
+| Story and quests | 15% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 8% |
-| **Overall** | **About 22%** |
+| **Overall** | **About 24%** |
 
 ## Next work
 
@@ -105,6 +106,6 @@ These conservative estimates are against the full requested game, not percentage
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression, five-wide chamber connections, and restart cleanup end-to-end. The current chamber art is authored in the plugin; only replace it with a third-party map when redistribution and modification terms are explicit.
 5. In a live client, verify unequip, sort toggle, right-click details, category filters, search typing/clear, sorted-slot mapping, full-bag rejection, SYNC4/SYNC5 detailed gear data, locked filter and middle-click toggle, lock persistence across reconnect, drop/dismantle prevention, and full-bag rejection; then add drag-and-drop after those interactions pass. Continue licensed UI texture integration when source files are retrievable.
-6. Verify the clickable region map and travel gates in a live client, then implement authored connected region maps, equipment 2.0, and differentiated advancement branches.
+6. Verify all seven region nodes, level/story gates, local terrain and mob balance in a live client. The three new regions currently sit on existing natural terrain; next build protected, authored landmarks/connected maps without overwriting current worlds, then continue equipment 2.0 and differentiated advancement branches.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
