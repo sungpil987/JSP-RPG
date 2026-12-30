@@ -2,6 +2,8 @@ package kr.jsp.rpg;
 
 import java.util.*;
 import org.bukkit.*;
+import org.bukkit.block.Biome;
+import java.nio.file.Files;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
@@ -14,6 +16,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.map.*;
 
 final class Regions implements Listener {
+    private static final String FRONTIER="jsp_rpg_frontier";
     private record Zone(String id,String name,int level,int x,int z,int radius,int cap,String description){}
     private static final List<Zone> Z=List.of(
         new Zone("haven","은빛 쉼터",1,0,0,35,0,"안전 지역 · 모험의 시작"),
@@ -30,13 +33,15 @@ final class Regions implements Listener {
     private int tick;
     private final Map<String,MapView> atlasViews=new HashMap<>();
     private final Set<UUID> paintedAtlas=new HashSet<>();
+    private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
-    void start(){Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    void start(){ensureFrontier();Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){
         var cfg=p.getConfig();String key="regions."+z.id;
-        World world=Bukkit.getWorld(cfg.getString(key+".world","world"));
-        if(world==null&&!Bukkit.getWorlds().isEmpty()&&!cfg.contains(key+".world"))world=Bukkit.getWorlds().get(0);
+        boolean frontier=z.id.equals("frost")||z.id.equals("dunes")||z.id.equals("volcano");
+        World world=cfg.contains(key+".world")?Bukkit.getWorld(cfg.getString(key+".world")):frontier?frontierWorld:Bukkit.getWorld("world");
+        if(world==null&&!frontier&&!Bukkit.getWorlds().isEmpty()&&!cfg.contains(key+".world"))world=Bukkit.getWorlds().get(0);
         if(world==null)return null;
         Location base=world.getSpawnLocation();
         return new Location(world,cfg.getDouble(key+".x",base.getX()+z.x),cfg.getDouble(key+".y",base.getY()),cfg.getDouble(key+".z",base.getZ()+z.z));
