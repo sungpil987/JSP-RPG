@@ -28,7 +28,7 @@ final class Dungeon implements Listener {
     private final Map<UUID, GameMode> returnModes = new HashMap<>();
     private final Set<UUID> dungeonMobs = new HashSet<>();
     private World world;
-    private record Run(int slot, int wave, Location origin, boolean hard, String theme, long startedAt) {}
+    private record Run(int slot, int wave, Location origin, boolean hard, String theme, long startedAt, DungeonLoot target) {}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
@@ -44,6 +44,10 @@ final class Dungeon implements Listener {
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
         if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout("crypt");if(Boolean.getBoolean("jsp.rpg.verify-dungeon-themes"))verifyAllThemesInTemporaryWorld();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
+    private DungeonLoot target(Player player){
+        return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
+    }
+
     void open(Player player){
         String selected=theme(player);
         Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5"+themeTitle(selected));holder.inventory=inv;
@@ -52,12 +56,20 @@ final class Dungeon implements Listener {
         String recordBase=plugin.playerPath(player)+".dungeon."+themeKey(selected);
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
             run==null?"§5던전 입장":"§c진행 중인 도전",
-            List.of("§7근접 2구역 · 원거리 1구역 · 보스 1종","§7일반 클리어: §f"+plugin.getConfig().getInt(recordBase+"-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(recordBase+"-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
+            List.of("§7근접 2구역 · 원거리 1구역 · 보스 1종","§7전체 클리어: §f"+plugin.getConfig().getInt(recordBase+"-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(recordBase+"-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
         inv.setItem(13,icon(hard?Material.WITHER_SKELETON_SKULL:Material.IRON_INGOT,
             hard?"§c난이도: 고난도":"§a난이도: 일반",
             List.of(run==null?"§7클릭하여 난이도 변경":"§7진행 중인 도전에는 적용되지 않음",
                 hard?"§7강한 적 · 경험치/재화 추가":"§7기본 난이도 · 첫 도전에 추천")));
+        DungeonLoot loot=run==null?target(player):run.target();
+        var preview=DungeonLoot.Reward.of(run==null?hard:run.hard(),false);
+        inv.setItem(4,icon(switch(loot){case WEAPON->Material.IRON_SWORD;case ARMOR->Material.IRON_CHESTPLATE;case ACCESSORY->Material.AMETHYST_SHARD;},
+            "§6장비 보상 · "+loot.title,List.of(run==null?"§e클릭하여 보상 종류 변경":"§7입장할 때 선택한 보상",
+                "§7클리어 시 선택한 종류에서 장비 1개 확정",
+                "§7"+((run==null?hard:run.hard())?"영웅":"희귀")+" ~ 신화 · 경험치 "+preview.xp(),
+                "§7골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
+                "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§7오늘 의뢰: §e"+plugin.story().dungeonQuestSummary(player,selected),"§8진행 중인 도전에는 적용되지 않음")));
@@ -264,10 +276,10 @@ final class Dungeon implements Listener {
         player.sendTitle("§5"+themeTitle(selected),"§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
-        startWave(player,slot,0,hard,selected,System.currentTimeMillis());
+        startWave(player,slot,0,hard,selected,System.currentTimeMillis(),target(player));
     }
-    private void startWave(Player player,int slot,int wave,boolean hard,String theme,long startedAt){
-        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,theme,startedAt));
+    private void startWave(Player player,int slot,int wave,boolean hard,String theme,long startedAt,DungeonLoot target){
+        Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,theme,startedAt,target));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
         String waveName=switch(wave){case 0->theme.equals("grove")?"§a숲의 포자병":theme.equals("ember")?"§6잿불 보병":"§c망각의 병사";case 1->theme.equals("grove")?"§2이끼 사냥꾼":theme.equals("ember")?"§c용암 파수병":"§6석실 파수병";case 2->theme.equals("grove")?"§b서리 궁수":theme.equals("ember")?"§6화염 투척병":"§b활 파수꾼";default->"§4"+themeTitle(theme)+" 수호자";};
@@ -390,7 +402,7 @@ final class Dungeon implements Listener {
             Bukkit.getScheduler().runTaskLater(plugin,()->{
                 Run current=runs.get(killer.getUniqueId());
                 if(killer.isOnline()&&current!=null&&current.slot()==run.slot()&&current.wave()==run.wave()&&current.startedAt()==run.startedAt())
-                    startWave(killer,run.slot(),next,run.hard(),run.theme(),run.startedAt());
+                    startWave(killer,run.slot(),next,run.hard(),run.theme(),run.startedAt(),run.target());
             },60L);
             return;
         }
@@ -399,16 +411,34 @@ final class Dungeon implements Listener {
     private void complete(Player player){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());if(run==null)return;
         for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE))m.remove();
-        long elapsed=Math.max(0,System.currentTimeMillis()-run.startedAt());plugin.story().dungeonClear(player,run.theme());String recordPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-best-"+(run.hard()?"hard":"normal");long previous=plugin.getConfig().getLong(recordPath,0);boolean record=previous<=0||elapsed<previous;if(record)plugin.getConfig().set(recordPath,elapsed);
-        int xp=run.hard()?750:500;plugin.awardExperience(player,xp);plugin.equipment().reward(player,3);giveThemeTrophy(player,run.theme());
-        if(run.hard()){plugin.equipment().awardGold(player,300);plugin.equipment().awardShards(player,5);}
-        String path=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);
-        if(run.hard()){String hardPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-hard-clears";plugin.getConfig().set(hardPath,plugin.getConfig().getInt(hardPath)+1);}plugin.changed();
-        int gold=run.hard()?400:100,shards=run.hard()?10:5;
-        player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료",run.hard()?"§f경험치 +750 · 골드 +400":"§f경험치 +500 · 골드 +100",10,60,15);
-        player.sendMessage("§a[보상] §f강화 결정 +"+shards+" · 장비 1개(희귀도 2~5)");
-        player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
+        long elapsed=Math.max(1,System.currentTimeMillis()-run.startedAt());
+        var config=plugin.getConfig();
+        String base=plugin.playerPath(player)+".dungeon."+themeKey(run.theme());
+        String recordPath=base+"-best-"+(run.hard()?"hard":"normal");
+        long previous=config.getLong(recordPath);
+        boolean record=previous<=0||elapsed<previous;
+        int clears=config.getInt(base+"-clears");
+        boolean first=clears==0&&config.getInt(base+"-hard-clears")==0
+            &&config.getLong(base+"-best-normal")==0&&config.getLong(base+"-best-hard")==0;
+        if(record)config.set(recordPath,elapsed);
+        config.set(base+"-clears",(int)Math.min(Integer.MAX_VALUE,(long)clears+1));
+        if(run.hard())config.set(base+"-hard-clears",(int)Math.min(Integer.MAX_VALUE,(long)config.getInt(base+"-hard-clears")+1));
+        plugin.changed();
+        plugin.story().dungeonClear(player,run.theme());
+        // Return before granting items so overflow spawns at the player's return point.
         leave(player,false);
+        var reward=DungeonLoot.Reward.of(run.hard(),first);
+        plugin.awardExperience(player,reward.xp());
+        plugin.equipment().awardGold(player,reward.gold());
+        plugin.equipment().awardShards(player,reward.shards());
+        ItemStack gear=plugin.equipment().awardDungeonGear(player,run.target(),run.hard());
+        giveThemeTrophy(player,run.theme());
+        plugin.saveNow();
+        player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료","§f경험치 +"+reward.xp()+" · 골드 +"+reward.gold(),10,60,15);
+        player.sendMessage("§a[보상] §f강화 결정 +"+reward.shards()+" · "+gear.getItemMeta().getDisplayName()
+            +(first?" §e· 첫 클리어 추가 보상 포함":""));
+        player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));
+        player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
     }
     private void giveThemeTrophy(Player player,String theme){
         Material material=switch(theme){case "grove"->Material.MOSS_BLOCK;case "ember"->Material.MAGMA_CREAM;default->Material.AMETHYST_SHARD;};
@@ -436,7 +466,16 @@ final class Dungeon implements Listener {
             return;
         }
         if(!(holder instanceof Menu))return;
-        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,()->{if(slot==11){player.closeInventory();enter(player);}else if(slot==13){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중인 도전의 난이도는 변경할 수 없습니다.");return;}String key=plugin.playerPath(player)+".dungeon.hard";boolean hard=!plugin.getConfig().getBoolean(key,false);plugin.getConfig().set(key,hard);plugin.changed();player.sendMessage(hard?"§c고난도로 설정했습니다.":"§a일반 난이도로 설정했습니다.");open(player);}else if(slot==15){player.closeInventory();leave(player,true);}else if(slot==23){openExchange(player);}else if(slot==24){player.closeInventory();plugin.story().open(player,"daily");}else if(slot==22){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중에는 테마를 바꿀 수 없습니다.");return;}String next=switch(theme(player)){case "crypt"->"grove";case "grove"->"ember";default->"crypt";};plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",next);plugin.changed();open(player);}});}
+        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,() -> {
+            if(player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
+            if(slot==4){
+                if(runs.containsKey(player.getUniqueId()))return;
+                plugin.getConfig().set(plugin.playerPath(player)+".dungeon.target",target(player).next().name());
+                plugin.changed();
+                open(player);
+                return;
+            }
+            if(slot==11){player.closeInventory();enter(player);}else if(slot==13){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중인 도전의 난이도는 변경할 수 없습니다.");return;}String key=plugin.playerPath(player)+".dungeon.hard";boolean hard=!plugin.getConfig().getBoolean(key,false);plugin.getConfig().set(key,hard);plugin.changed();player.sendMessage(hard?"§c고난도로 설정했습니다.":"§a일반 난이도로 설정했습니다.");open(player);}else if(slot==15){player.closeInventory();leave(player,true);}else if(slot==23){openExchange(player);}else if(slot==24){player.closeInventory();plugin.story().open(player,"daily");}else if(slot==22){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중에는 테마를 바꿀 수 없습니다.");return;}String next=switch(theme(player)){case "crypt"->"grove";case "grove"->"ember";default->"crypt";};plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",next);plugin.changed();open(player);}});}
     @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu||e.getView().getTopInventory().getHolder() instanceof ExchangeMenu)e.setCancelled(true);}
     @EventHandler public void death(PlayerDeathEvent e){Player p=e.getEntity();stopBossPattern(p.getUniqueId());clearBossBar(p.getUniqueId());Run run=runs.remove(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}}}
     @EventHandler public void respawn(org.bukkit.event.player.PlayerRespawnEvent e){Player player=e.getPlayer();Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());if(back!=null){e.setRespawnLocation(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);player.sendMessage("§c[던전] 쓰러져 도전이 종료되었습니다.");}}

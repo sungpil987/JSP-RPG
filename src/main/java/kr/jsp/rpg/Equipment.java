@@ -226,8 +226,16 @@ final class Equipment implements Listener {
         }
         plugin.getLogger().info("Hunt forge verified 12 trimmed armor round trips");
     }
+    ItemStack awardDungeonGear(Player player,DungeonLoot target,boolean hard){
+        var random=ThreadLocalRandom.current();
+        ItemStack gear=create(player,DungeonLoot.rank(hard,random.nextInt(1000)),3,target.itemKind(random.nextInt(target.kinds)));
+        give(player,gear);
+        return gear;
+    }
     private ItemStack create(Player p,int rank,int tier){
-        int kind=ThreadLocalRandom.current().nextInt(8);
+        return create(p,rank,tier,ThreadLocalRandom.current().nextInt(8));
+    }
+    private ItemStack create(Player p,int rank,int tier,int kind){
         Material mat=switch(kind){
             case 0->plugin.jobWeapon(p);case 1->Material.IRON_HELMET;case 2->Material.IRON_CHESTPLATE;
             case 3->Material.IRON_LEGGINGS;case 4->Material.IRON_BOOTS;case 5->Material.GOLD_NUGGET;
