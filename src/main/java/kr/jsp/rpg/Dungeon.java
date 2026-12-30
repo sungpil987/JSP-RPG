@@ -78,20 +78,36 @@ final class Dungeon implements Listener {
     }
     private void clearPersistedReturn(Player player){plugin.getConfig().set(returnPath(player),null);plugin.saveNow();}
     private Location room(int slot,int room){return new Location(world,slot*128+room*ROOM_GAP,80,0);}
-    private void build(int slot){
-        // Five connected, themed chambers. Each player's route remains inside its existing isolated slot.
-        Material[] floors={Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.POLISHED_BLACKSTONE_BRICKS};
-        Material[] walls={Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.BLACKSTONE};
-        Material[] trims={Material.POLISHED_DEEPSLATE,Material.MOSSY_COBBLESTONE,Material.CHISELED_DEEPSLATE,Material.POLISHED_BLACKSTONE_BRICKS,Material.GILDED_BLACKSTONE};
-        Material[] accents={Material.SOUL_LANTERN,Material.GLOW_LICHEN,Material.CHAIN,Material.SOUL_LANTERN,Material.CRYING_OBSIDIAN};
+    private void build(int slot,String theme){
+        // Each theme uses the same isolated five-room footprint with its own block palette.
+        Material[] floors=theme.equals("grove")
+            ?new Material[]{Material.MOSSY_STONE_BRICKS,Material.MOSS_BLOCK,Material.ROOTED_DIRT,Material.MOSSY_COBBLESTONE,Material.MOSSY_STONE_BRICKS}
+            :theme.equals("ember")
+            ?new Material[]{Material.BLACKSTONE,Material.CRIMSON_PLANKS,Material.BASALT,Material.POLISHED_BLACKSTONE_BRICKS,Material.RED_NETHER_BRICKS}
+            :new Material[]{Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.POLISHED_BLACKSTONE_BRICKS};
+        Material[] walls=theme.equals("grove")
+            ?new Material[]{Material.MOSSY_COBBLESTONE,Material.MOSSY_STONE_BRICKS,Material.ROOTED_DIRT,Material.MOSSY_COBBLESTONE,Material.MOSSY_STONE_BRICKS}
+            :theme.equals("ember")
+            ?new Material[]{Material.BLACKSTONE,Material.NETHER_BRICKS,Material.BASALT,Material.POLISHED_BLACKSTONE_BRICKS,Material.RED_NETHER_BRICKS}
+            :new Material[]{Material.DEEPSLATE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.CRACKED_DEEPSLATE_BRICKS,Material.DEEPSLATE_TILES,Material.BLACKSTONE};
+        Material[] trims=theme.equals("grove")
+            ?new Material[]{Material.MOSSY_STONE_BRICKS,Material.MOSS_BLOCK,Material.MOSSY_COBBLESTONE,Material.MOSSY_STONE_BRICKS,Material.EMERALD_BLOCK}
+            :theme.equals("ember")
+            ?new Material[]{Material.POLISHED_BLACKSTONE_BRICKS,Material.NETHER_BRICKS,Material.MAGMA_BLOCK,Material.BLACKSTONE,Material.RED_NETHER_BRICKS}
+            :new Material[]{Material.POLISHED_DEEPSLATE,Material.MOSSY_COBBLESTONE,Material.CHISELED_DEEPSLATE,Material.POLISHED_BLACKSTONE_BRICKS,Material.GILDED_BLACKSTONE};
+        Material[] accents=theme.equals("grove")
+            ?new Material[]{Material.GLOW_LICHEN,Material.SEA_LANTERN,Material.VERDANT_FROGLIGHT,Material.GLOW_LICHEN,Material.EMERALD_BLOCK}
+            :theme.equals("ember")
+            ?new Material[]{Material.SOUL_LANTERN,Material.CHAIN,Material.MAGMA_BLOCK,Material.SOUL_LANTERN,Material.CRYING_OBSIDIAN}
+            :new Material[]{Material.SOUL_LANTERN,Material.GLOW_LICHEN,Material.CHAIN,Material.SOUL_LANTERN,Material.CRYING_OBSIDIAN};
         for(int r=0;r<5;r++){
             Location c=room(slot,r);int cx=c.getBlockX(),cz=c.getBlockZ();
             for(int x=-6;x<=6;x++)for(int z=-6;z<=6;z++){
                 int edge=Math.max(Math.abs(x),Math.abs(z));
                 Material tile=edge==5?trims[r]:floors[r];
                 int radius=x*x+z*z;
-                if(r==3&&radius>=12&&radius<=20)tile=Material.POLISHED_BLACKSTONE_BRICKS;
-                if(r==4&&edge==5)tile=Material.GILDED_BLACKSTONE;
+                if(r==3&&radius>=12&&radius<=20)tile=trims[3];
+                if(r==4&&edge==5)tile=trims[4];
                 world.getBlockAt(cx+x,79,cz+z).setType(tile,false);
                 for(int y=80;y<=84;y++){
                     boolean wall=Math.abs(x)==6||Math.abs(z)==6;
@@ -106,10 +122,10 @@ final class Dungeon implements Listener {
                 for(int y=80;y<=82;y++)world.getBlockAt(cx+x,y,cz+z).setType(r==4?Material.POLISHED_BLACKSTONE_BRICKS:trims[r],false);
                 world.getBlockAt(cx+x,83,cz+z).setType(accents[r],false);
             }
-            world.getBlockAt(cx,79,cz-4).setType(Material.CRYING_OBSIDIAN,false);
+            world.getBlockAt(cx,79,cz-4).setType(accents[4],false);
             if(r==3)for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
                 int radius=x*x+z*z;
-                if(radius>=12&&radius<=20)world.getBlockAt(cx+x,79,cz+z).setType(Material.POLISHED_BLACKSTONE_BRICKS,false);
+                if(radius>=12&&radius<=20)world.getBlockAt(cx+x,79,cz+z).setType(trims[3],false);
             }
             if(r<4){
                 // Five-wide passage matches its corridor, with a raised keystone over the opening.
@@ -118,7 +134,7 @@ final class Dungeon implements Listener {
                     world.getBlockAt(x,79,cz+z).setType(Math.abs(z)==2?trims[r]:floors[r],false);
                     for(int y=80;y<=83;y++)world.getBlockAt(x,y,cz+z).setType(Math.abs(z)==2?walls[r]:Material.AIR,false);
                 }
-                for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)world.getBlockAt(x,79,cz).setType(Material.CHISELED_DEEPSLATE,false);
+                for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)world.getBlockAt(x,79,cz).setType(trims[r],false);
             }
         }
     }
@@ -134,7 +150,7 @@ final class Dungeon implements Listener {
     void enter(Player player){
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}
         Run active=runs.get(player.getUniqueId());if(active!=null){player.teleport(room(active.slot(),active.wave()));return;}
-        int slot=slot(player);build(slot);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode(),slot);
+        int slot=slot(player);String selected=theme(player);build(slot,selected);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode(),slot);
         player.setGameMode(GameMode.ADVENTURE);player.teleport(room(slot,0));
         player.sendTitle("§5침묵의 지하성","§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
