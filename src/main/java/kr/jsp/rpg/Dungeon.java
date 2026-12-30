@@ -162,8 +162,11 @@ final class Dungeon implements Listener {
         plugin.getLogger().info("Dungeon layout verified for "+theme+": five chambers, doors, passage, floor, walls, boss ring, and final-room trim.");
     }
     private Material bossRingFor(String theme,int roomIndex){
-        if(roomIndex!=3)return switch(theme){case "grove"->Material.MOSS_BLOCK;case "ember"->Material.BLACKSTONE;default->Material.MOSSY_COBBLESTONE;};
-        return switch(theme){case "grove"->Material.MOSSY_STONE_BRICKS;case "ember"->Material.BLACKSTONE;default->Material.POLISHED_BLACKSTONE_BRICKS;};
+        return switch(theme){
+            case "grove"->new Material[]{Material.MOSSY_STONE_BRICKS,Material.MOSS_BLOCK,Material.MOSSY_COBBLESTONE,Material.MOSSY_STONE_BRICKS,Material.EMERALD_BLOCK}[roomIndex];
+            case "ember"->new Material[]{Material.POLISHED_BLACKSTONE_BRICKS,Material.NETHER_BRICKS,Material.MAGMA_BLOCK,Material.BLACKSTONE,Material.RED_NETHER_BRICKS}[roomIndex];
+            default->new Material[]{Material.POLISHED_DEEPSLATE,Material.MOSSY_COBBLESTONE,Material.CHISELED_DEEPSLATE,Material.POLISHED_BLACKSTONE_BRICKS,Material.GILDED_BLACKSTONE}[roomIndex];
+        };
     }
     private void verifyAllThemesInTemporaryWorld(){
         String name="jsp_rpg_theme_smoke";
