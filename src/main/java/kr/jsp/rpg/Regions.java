@@ -36,6 +36,68 @@ final class Regions implements Listener {
     private World frontierWorld;
     Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
     void start(){ensureFrontier();Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    private void ensureFrontier(){
+        String owner=p.getConfig().getString("regions.frontier.owner","");
+        java.io.File folder=new java.io.File(Bukkit.getWorldContainer(),FRONTIER);
+        if(!owner.equals("JSP-RPG")&&folder.exists()){
+            p.getLogger().warning("Frontier destination already exists without JSP-RPG ownership marker; preserving it and leaving new zones disabled.");
+            return;
+        }
+        if(owner.equals("JSP-RPG")){
+            frontierWorld=Bukkit.getWorld(FRONTIER);
+            if(frontierWorld==null)frontierWorld=Bukkit.createWorld(new WorldCreator(FRONTIER).seed(51420261230L));
+            if(frontierWorld==null){p.getLogger().severe("Could not load the JSP-RPG frontier world.");return;}
+            if(!p.getConfig().getBoolean("regions.frontier.landmarks-v1",false))buildFrontier();
+            return;
+        }
+        frontierWorld=Bukkit.createWorld(new WorldCreator(FRONTIER).environment(World.Environment.NORMAL).generateStructures(false).seed(51420261230L));
+        if(frontierWorld==null){p.getLogger().severe("Could not create the isolated JSP-RPG frontier world.");return;}
+        frontierWorld.setSpawnLocation(0,80,0);
+        p.getConfig().set("regions.frontier.owner","JSP-RPG");p.saveConfig();
+        buildFrontier();
+    }
+    private void buildFrontier(){
+        try{
+            buildFrontierRegion(find("frost"),Biome.SNOWY_PLAINS,Material.POLISHED_DEEPSLATE,Material.PACKED_ICE,Material.AMETHYST_BLOCK,Material.SOUL_LANTERN);
+            buildFrontierRegion(find("dunes"),Biome.DESERT,Material.SMOOTH_SANDSTONE,Material.CUT_SANDSTONE,Material.RED_SANDSTONE,Material.LANTERN);
+            buildFrontierRegion(find("volcano"),Biome.BADLANDS,Material.POLISHED_BLACKSTONE_BRICKS,Material.BASALT,Material.CRYING_OBSIDIAN,Material.SOUL_LANTERN);
+            p.getConfig().set("regions.frontier.landmarks-v1",true);p.saveConfig();
+            p.getLogger().info("JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.");
+        }catch(RuntimeException error){
+            p.getLogger().log(java.util.logging.Level.SEVERE,"Frontier landmark generation failed; existing worlds were not touched.",error);
+            frontierWorld=null;
+        }
+    }
+    private void buildFrontierRegion(Zone zone,Biome biome,Material floor,Material trim,Material accent,Material light){
+        if(zone==null||frontierWorld==null)throw new IllegalStateException("Frontier zone or world missing");
+        int cx=zone.x,cz=zone.z;
+        int chunkMinX=(cx-64)>>4,chunkMaxX=(cx+64)>>4,chunkMinZ=(cz-64)>>4,chunkMaxZ=(cz+64)>>4;
+        for(int x=chunkMinX;x<=chunkMaxX;x++)for(int z=chunkMinZ;z<=chunkMaxZ;z++)frontierWorld.getChunkAt(x,z);
+        for(int x=cx-64;x<=cx+64;x++)for(int z=cz-64;z<=cz+64;z++)if((x-cx)*(x-cx)+(z-cz)*(z-cz)<=64*64)frontierWorld.setBiome(x,z,biome);
+        Location surface=safe(frontierWorld,cx,cz,true);
+        if(surface==null)throw new IllegalStateException("No safe landmark surface at "+zone.id);
+        int baseY=surface.getBlockY()-1;
+        for(int dx=-8;dx<=8;dx++)for(int dz=-8;dz<=8;dz++){
+            int edge=Math.max(Math.abs(dx),Math.abs(dz));
+            Material tile=edge==8?trim:dx==0||dz==0?accent:floor;
+            frontierWorld.getBlockAt(cx+dx,baseY,cz+dz).setType(tile,false);
+            for(int y=baseY+1;y<=baseY+10;y++)frontierWorld.getBlockAt(cx+dx,y,cz+dz).setType(Material.AIR,false);
+        }
+        for(int dx:new int[]{-6,6})for(int dz:new int[]{-6,6}){
+            for(int dy=1;dy<=5;dy++)frontierWorld.getBlockAt(cx+dx,baseY+dy,cz+dz).setType(dy==5?light:trim,false);
+            frontierWorld.getBlockAt(cx+dx,baseY+6,cz+dz).setType(light,false);
+        }
+        for(int dx=-4;dx<=4;dx++){
+            frontierWorld.getBlockAt(cx+dx,baseY+6,cz-6).setType(trim,false);
+            if(Math.abs(dx)==4)frontierWorld.getBlockAt(cx+dx,baseY+7,cz-6).setType(accent,false);
+        }
+        frontierWorld.getBlockAt(cx+4,baseY+1,cz).setType(Material.LODESTONE,false);
+        frontierWorld.getBlockAt(cx+4,baseY+2,cz).setType(light,false);
+        frontierWorld.getBlockAt(cx+4,baseY+3,cz).setType(accent,false);
+        frontierWorld.getBlockAt(cx,baseY,cz).setType(floor,false);
+        frontierWorld.getBlockAt(cx,baseY+1,cz).setType(Material.AIR,false);
+        frontierWorld.getBlockAt(cx,baseY+2,cz).setType(Material.AIR,false);
+    }
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){
         var cfg=p.getConfig();String key="regions."+z.id;
