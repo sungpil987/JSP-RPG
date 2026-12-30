@@ -194,13 +194,13 @@ final class RpgScreen extends Screen {
         for(int i=0;i<36;i++){
             int actual=order[i];
             int sx=gx+(i%9)*step,sy=gy+(i/9)*58;
-            String name=d.inventoryGear[actual];
+            String name=actual<0?"":d.inventoryGear[actual];
             int color=rarityColor(name);
             c.fill(sx,sy,sx+slot,sy+53,0xFF211A14);
             c.fill(sx,sy,sx+slot,sy+2,color);
             c.fill(sx+2,sy+3,sx+slot-2,sy+48,name.isEmpty()?0xFF17130F:0xFF30271D);
-            c.drawTextWithShadow(textRenderer,String.format("%02d",actual+1),sx+5,sy+5,0xFF8E806B);
-            if(actual==selectedInventorySlot){c.fill(sx+1,sy+1,sx+slot-1,sy+3,GOLD);c.fill(sx+1,sy+48,sx+slot-1,sy+50,GOLD);}
+            c.drawTextWithShadow(textRenderer,actual<0?"--":String.format("%02d",actual+1),sx+5,sy+5,0xFF8E806B);
+            if(actual>=0&&actual==selectedInventorySlot){c.fill(sx+1,sy+1,sx+slot-1,sy+3,GOLD);c.fill(sx+1,sy+48,sx+slot-1,sy+50,GOLD);}
             if(name.isEmpty())c.drawCenteredTextWithShadow(textRenderer,"·",sx+slot/2,sy+22,0xFF514637);
             else c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(name,slot-8),sx+4,sy+22,PALE);
             c.fill(sx+2,sy+50,sx+slot-2,sy+51,0xFF54432D);
