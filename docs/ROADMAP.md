@@ -96,6 +96,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.61.0 던전 의뢰 완료 상태 표시 | CI 통과 | [Actions run 52721005207](https://github.com/sungpil987/JSP-RPG/actions/runs/52721005207)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·던전 테마 런타임·마을/팩/무기/백업 smoke 통과. 테마별 일일 의뢰가 활성 상태이고 목표를 채웠을 때 던전 GUI에 진행도 또는 ‘보상 수령 가능’을 정확히 표시. 완료 후에는 ‘오늘 완료’ 상태 유지. 이 표시 개선만으로 완성 범위가 크게 늘지는 않아 진행률은 유지. 실제 일지 전환/클릭은 게임 확인 대기. |
 | 0.62.0 세 테마 주간 던전 도전 | CI 통과 | [Actions run 52722282128](https://github.com/sungpil987/JSP-RPG/actions/runs/52722282128)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 방 생성/검사·마을/팩/48개 무기/백업 smoke 통과. 퀘스트 일지에 주간 탭과 ‘삼중 봉인의 정복’ 의뢰 추가. 한국 시간 ISO 주차 키로 저장하고, 침묵 석실·이끼 성소·잿불 요새를 각각 한 번씩 클리어해야 진행도 3/3 및 보상 수령 가능. 일일 의뢰 데이터와 상태는 변경하지 않음. 실제 주간 경계 초기화 및 세 테마 실플레이는 미검증. |
 | 0.63.0 던전 증표 길드 교환 | CI 통과 | [Actions run 52725746360](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360)에서 Java 17 Paper 플러그인과 Fabric 클라이언트 빌드, Paper 1.20.1 기동 및 던전 테마 생성/검사·마을 임포트·리소스팩·48개 무기·백업 smoke와 증표 교환 회귀 가드를 통과. 던전 메뉴에서 교환 GUI를 열어 현재 테마 증표 1개를 강화 결정 4개로, 세 테마 증표 각 1개를 강화 결정 18개로 교환할 수 있음. 교환 전 수량을 전부 검사하고, 부족하면 어떤 증표도 소모하지 않음. 기존 증표 PDC ID와 플레이어 저장 형식은 그대로 사용. 실제 메뉴 클릭, 아이템 차감/결정 지급, 재접속 후 보유 상태는 플레이 검증 대기. 서버 패키지: [artifact 18230666273](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18230666273), Fabric: [artifact 18229543351](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18229543351).
+| 0.64.0 장신구 장착·전투 능력 연동 | CI 통과 | [Actions run 52729349712](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712)에서 Paper 플러그인/Fabric 클라이언트 빌드, Paper 1.20.1 기동·던전·마을·팩·48개 무기·백업 smoke, 기존 Java 17 테스트 8개를 통과. 전리품 생성에 반지·목걸이·망토를 추가하고 각 부위별 공격/방어/치명타 옵션을 부여. Fabric SYNC7로 3칸을 표시하며 가방에서 장착, 기존 장신구와 교체, 빈 가방 슬롯을 확인한 해제를 지원. 서버 config 아래 아이템스택으로 저장하고 기존 장비·플레이어 진행도·SYNC1~SYNC6 파서는 유지. 실제 장신구 드롭 확률, 장착/교체/해제, 옵션 피해 반영과 재접속 저장은 클라이언트 플레이 확인 대기. 서버: [artifact 18231048915](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18231048915), Fabric: [artifact 18232346739](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18232346739).
 
 ## Estimated completion by area
 
@@ -105,12 +106,12 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
 | Combat and classes | 25% |
-| Equipment and economy | 19% |
+| Equipment and economy | 22% |
 | Art, HUD, and client experience | 22% |
 | World, town, and travel | 23% |
 | Story and quests | 15% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 13% |
-| **Overall** | **About 33%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 14% |
+| **Overall** | **About 34%** |
 
 ## Next work
 
@@ -120,6 +121,6 @@ These conservative estimates are against the full requested game, not percentage
 4. CI now generates and checks all three five-room themes in an isolated temporary Paper world. The theme menu now shows all three PDC-backed trophy counts and links to that theme's daily quest list with its accept/progress/claimed state. In a live client, test the shortcut, accept and clear each theme's quest, collect the journal reward, and verify counts after reconnect; check room transitions, enemy/boss attacks, record isolation and restart cleanup. The chamber art is authored in the plugin; only replace it with third-party maps when redistribution and modification terms are explicit.
 5. In a live client, verify the new weekly dungeon tab resets on ISO week boundaries and that its three distinct-theme clears survive reconnect; then verify unequip, sort toggle, right-click details, category filters, search typing/clear, sorted-slot mapping, full-bag rejection, SYNC4/SYNC5 detailed gear data, locked filter and middle-click toggle, lock persistence across reconnect, drop/dismantle prevention, and full-bag rejection; then add drag-and-drop after those interactions pass. Continue licensed UI texture integration when source files are retrievable.
 6. Verify all seven region nodes, level/story gates, arrival points, terrain and mob balance in a live client. The frost/desert/volcano landmarks are in a separate generated frontier world and now open the region GUI through protected waystones. Verify the Fabric map dungeon button, waypoint travel after restart, and menu readability in a live client. Then expand the authored frontier settlements, dungeon entrance routes and equipment 2.0 while preserving existing worlds; continue differentiated advancement branches.
-7. In a live client, open the dungeon trophy exchange from the dungeon menu. Confirm one matching theme trophy yields four upgrade shards, a complete three-theme set yields eighteen, and each insufficient-inventory attempt preserves every trophy. Reconnect and confirm the remaining items and shard stacks persist. Then continue equipment 2.0 with accessories and more distinct set bonuses.
+7. In a live client, open the dungeon trophy exchange from the dungeon menu. Confirm one matching theme trophy yields four upgrade shards, a complete three-theme set yields eighteen, and each insufficient-inventory attempt preserves every trophy. Reconnect and confirm remaining items and shard stacks persist. Then verify the ring, necklace, and cape drops; equip/swap/unequip them through Fabric, compare attack/defense/critical stats, fill all inventory slots and confirm unequip is rejected safely, then reconnect to verify all three persisted. Continue equipment 2.0 with distinct set bonuses, crafting, and accessory appearances.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
