@@ -86,7 +86,7 @@ final class Story implements Listener {
         String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
         Quest q=find(id);if(q==null)return "의뢰 없음";
         return switch(state(a,q)){
-            case "active"->"진행 중 "+count(a,q)+"/"+needed(a,q);
+            case "active"->done(a,q)?"보상 수령 가능":"진행 중 "+count(a,q)+"/"+needed(a,q);
             case "claimed"->"오늘 완료";
             default->"수락 가능";
         };
