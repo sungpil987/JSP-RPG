@@ -101,7 +101,7 @@ These conservative estimates are against the full requested game, not percentage
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression, five-wide chamber connections, and restart cleanup end-to-end. The current chamber art is authored in the plugin; only replace it with a third-party map when redistribution and modification terms are explicit.
-5. Verify the inventory click-to-equip flow and old/new protocol versions in a live client, then add unequip and inventory management. Continue licensed UI texture integration when source files are retrievable.
+5. In a live client, verify unequip, sort toggle, right-click details, sorted-slot mapping, and full-bag rejection; then expand inventory management with category filters, search, and drag-and-drop only after those base interactions pass. Continue licensed UI texture integration when source files are retrievable.
 6. Verify the clickable region map and travel gates in a live client, then implement authored connected region maps, equipment 2.0, and differentiated advancement branches.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
