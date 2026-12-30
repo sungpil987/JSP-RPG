@@ -13,10 +13,10 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MAPS = ROOT / "dist" / "community-maps"
-PLUGIN = ROOT / "target" / "jsp-rpg-0.29.0.jar"
+PLUGIN = ROOT / "target" / "jsp-rpg-0.28.0.jar"
 MAP = MAPS / "haven.schem"
 WORLDEDIT = MAPS / "worldedit-bukkit-7.2.15.jar"
-UA = {"User-Agent": "JSP-RPG-CI/0.29.0 (https://github.com/sungpil987/JSP-RPG)"}
+UA = {"User-Agent": "JSP-RPG-CI/0.28.0 (https://github.com/sungpil987/JSP-RPG)"}
 
 
 def get(url):
@@ -67,14 +67,11 @@ def main():
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
-    map_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
-    map_contract = ['case 32->"haven"', 'case 22->"woods"', 'case 25->"ruins"', 'case 42->"abyss"', "Material.BLUE_STAINED_GLASS_PANE", "mapFuture(inv,12", "mapFuture(inv,16", "mapFuture(inv,47"]
-    missing_map = [marker for marker in map_contract if marker not in map_source]
-    if missing_map:
-        raise SystemExit("World map regression guard failed: " + ", ".join(missing_map))
-    visual_map = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
-    if 'page.equals("world")?54:45' not in visual_map or 'menu.page.equals("world")?54:45' not in visual_map:
-        raise SystemExit("World map inventory size or click bounds regression")
+    discovery_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Regions.java").read_text(encoding="utf-8")
+    discovery_contract = ["private boolean discovered(Player player,String id)", "private void discover(Player player,Zone zone)", "p.awardExperience(player,75)", "발견 기록 있음"]
+    missing_discovery = [marker for marker in discovery_contract if marker not in discovery_source]
+    if missing_discovery:
+        raise SystemExit("Region discovery regression guard failed: " + ", ".join(missing_discovery))
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]

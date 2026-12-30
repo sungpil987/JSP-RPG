@@ -47,6 +47,16 @@ final class Regions implements Listener {
         if(!floor.getType().isSolid()||floor.isLiquid()||floor.getType()==Material.MAGMA_BLOCK||floor.getType()==Material.CACTUS||!feet.isPassable()||!head.isPassable()||feet.isLiquid()||head.isLiquid())return null;
         return new Location(w,x+.5,y+1,z+.5);
     }
+    private boolean discovered(Player player,String id){
+        return p.getConfig().getBoolean(p.playerPath(player)+".regions.discovered."+id,false);
+    }
+    private void discover(Player player,Zone zone){
+        if(discovered(player,zone.id))return;
+        p.getConfig().set(p.playerPath(player)+".regions.discovered."+zone.id,true);
+        p.changed();p.awardExperience(player,75);
+        player.sendMessage("§b✦ 새 지역 발견: §f"+zone.name+" §7· 탐험 경험치 +75");
+        player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.55f,1.6f);
+    }
     void set(Player player,String id){
         Zone z=find(id);if(z==null){player.sendMessage("§c지역: haven, woods, ruins, abyss");return;}
         Location l=player.getLocation();String key="regions."+z.id;
@@ -94,13 +104,13 @@ final class Regions implements Listener {
             Material icon=switch(z.id){case "haven"->Material.OAK_DOOR;case "woods"->Material.OAK_SAPLING;case "ruins"->Material.COBWEB;default->Material.WITHER_SKELETON_SKULL;};
             ItemStack item=new ItemStack(icon);ItemMeta meta=item.getItemMeta();
             meta.setDisplayName((unlocked?"§6":"§8")+"✦ "+z.name);
-            meta.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,unlocked?"§a클릭하여 이동":z.id.equals("haven")?"§c마을 설치 확인 필요":"§c스토리 또는 레벨 미해금","§7전투 후 10초 이동 제한"));
+            meta.setLore(List.of("§7"+z.description,"§f필요 레벨 "+z.level,discovered(player,z.id)?"§b✦ 발견 기록 있음":"§8미발견","§7"+(unlocked?"클릭하여 이동":z.id.equals("haven")?"마을 설치 확인 필요":"스토리 또는 레벨 미해금"),"§7전투 후 10초 이동 제한"));
             item.setItemMeta(meta);inv.setItem(slot,item);
         }
         mapFuture(inv,12,Material.SNOW_BLOCK,"설원 던전","북쪽 설산 · 준비 중");
         mapFuture(inv,16,Material.MAGMA_BLOCK,"화산 지대","동쪽 화산 · 준비 중");
         mapFuture(inv,47,Material.SAND,"사막 던전","남서쪽 사막 · 준비 중");
-        inv.setItem(4,tile(Material.MAP,"§b대륙 월드맵 · 항로와 지역"));
+        inv.setItem(4,tile(Material.MAP,"§b대륙 월드맵 · 현재 "+Z.stream().filter(z->z.id.equals(idAt(player.getLocation()))).map(Zone::name).findFirst().orElse("미탐험 지역")));
         inv.setItem(49,tile(Material.ARROW,"§e메뉴로 돌아가기"));
     }
     private void mapFuture(Inventory inv,int slot,Material icon,String name,String subtitle){
@@ -121,7 +131,7 @@ final class Regions implements Listener {
         Set<String> active=new HashSet<>();
         for(Player player:Bukkit.getOnlinePlayers()){
             Zone z=at(player.getLocation());String id=z==null?"wild":z.id;String previous=current.put(player.getUniqueId(),id);
-            if(!id.equals(previous)&&z!=null)player.sendTitle("§6"+z.name,"§7"+z.description,10,40,10);
+            if(!id.equals(previous)&&z!=null){player.sendTitle("§6"+z.name,"§7"+z.description,10,40,10);discover(player,z);}
             if(p.story()!=null&&z!=null)p.story().visit(player,z.id);
             if(z!=null&&z.cap>0&&p.playerLevel(player)>=z.level&&player.getGameMode()==GameMode.SURVIVAL&&tick%3==0&&active.add(z.id))spawnNear(player,z);
         }
