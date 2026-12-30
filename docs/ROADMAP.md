@@ -94,6 +94,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.59.0 테마별 일일 던전 의뢰 | CI 통과 | [Actions run 52712568350](https://github.com/sungpil987/JSP-RPG/actions/runs/52712568350)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 석실 런타임·마을/팩/무기/백업 smoke 통과. 침묵 석실·이끼 성소·잿불 요새 각각의 일일 의뢰를 길드 퀘스트 일지에 추가. 활성 상태에서 해당 테마 던전을 클리어하면 그 의뢰만 완료되고, 기존 한국 시간 일일 갱신·추적/HUD·보상 수령 체계를 사용. 전투 중 일반 몬스터 처치가 의뢰 진행도를 올리지 않도록 분리. 실제 수락-클리어-보상 수령/자정 초기화는 플레이 확인 대기. |
 | 0.60.0 던전 메뉴에서 일일 의뢰 바로가기 | CI 통과 | [Actions run 52718551604](https://github.com/sungpil987/JSP-RPG/actions/runs/52718551604)에서 Java 17 Paper/Fabric 빌드, Paper 1.20.1 기동·테마별 던전 구조·마을/리소스팩/48개 무기/백업 smoke 통과. 던전 테마 선택 항목에 해당 테마 일일 의뢰의 수락 가능/진행도/오늘 완료 상태를 표시하고, 길드 일일 의뢰 페이지로 가는 버튼을 추가. 일반 난이도·기존 메뉴와 데이터 형식 유지. 실제 버튼 클릭, 의뢰 수락부터 던전 클리어 후 일지 수령까지의 플레이는 검증 대기. 기능은 구현했으나 UI 실제 검증 전이라 전체 진행률은 유지. |
 | 0.61.0 던전 의뢰 완료 상태 표시 | CI 통과 | [Actions run 52721005207](https://github.com/sungpil987/JSP-RPG/actions/runs/52721005207)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·던전 테마 런타임·마을/팩/무기/백업 smoke 통과. 테마별 일일 의뢰가 활성 상태이고 목표를 채웠을 때 던전 GUI에 진행도 또는 ‘보상 수령 가능’을 정확히 표시. 완료 후에는 ‘오늘 완료’ 상태 유지. 이 표시 개선만으로 완성 범위가 크게 늘지는 않아 진행률은 유지. 실제 일지 전환/클릭은 게임 확인 대기. |
+| 0.62.0 세 테마 주간 던전 도전 | CI 통과 | [Actions run 52722282128](https://github.com/sungpil987/JSP-RPG/actions/runs/52722282128)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 방 생성/검사·마을/팩/48개 무기/백업 smoke 통과. 퀘스트 일지에 주간 탭과 ‘삼중 봉인의 정복’ 의뢰 추가. 한국 시간 ISO 주차 키로 저장하고, 침묵 석실·이끼 성소·잿불 요새를 각각 한 번씩 클리어해야 진행도 3/3 및 보상 수령 가능. 일일 의뢰 데이터와 상태는 변경하지 않음. 실제 주간 경계 초기화 및 세 테마 실플레이는 미검증. |
 
 ## Estimated completion by area
 
@@ -107,8 +108,8 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 22% |
 | World, town, and travel | 23% |
 | Story and quests | 15% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 11% |
-| **Overall** | **About 31%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 12% |
+| **Overall** | **About 32%** |
 
 ## Next work
 
@@ -116,7 +117,7 @@ These conservative estimates are against the full requested game, not percentage
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. CI now generates and checks all three five-room themes in an isolated temporary Paper world. The theme menu now shows all three PDC-backed trophy counts and links to that theme's daily quest list with its accept/progress/claimed state. In a live client, test the shortcut, accept and clear each theme's quest, collect the journal reward, and verify counts after reconnect; check room transitions, enemy/boss attacks, record isolation and restart cleanup. The chamber art is authored in the plugin; only replace it with third-party maps when redistribution and modification terms are explicit.
-5. In a live client, verify unequip, sort toggle, right-click details, category filters, search typing/clear, sorted-slot mapping, full-bag rejection, SYNC4/SYNC5 detailed gear data, locked filter and middle-click toggle, lock persistence across reconnect, drop/dismantle prevention, and full-bag rejection; then add drag-and-drop after those interactions pass. Continue licensed UI texture integration when source files are retrievable.
+5. In a live client, verify the new weekly dungeon tab resets on ISO week boundaries and that its three distinct-theme clears survive reconnect; then verify unequip, sort toggle, right-click details, category filters, search typing/clear, sorted-slot mapping, full-bag rejection, SYNC4/SYNC5 detailed gear data, locked filter and middle-click toggle, lock persistence across reconnect, drop/dismantle prevention, and full-bag rejection; then add drag-and-drop after those interactions pass. Continue licensed UI texture integration when source files are retrievable.
 6. Verify all seven region nodes, level/story gates, arrival points, terrain and mob balance in a live client. The frost/desert/volcano landmarks are in a separate generated frontier world and now open the region GUI through protected waystones. Verify the Fabric map dungeon button, waypoint travel after restart, and menu readability in a live client. Then expand the authored frontier settlements, dungeon entrance routes and equipment 2.0 while preserving existing worlds; continue differentiated advancement branches.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.
