@@ -335,17 +335,18 @@ final class RpgScreen extends Screen {
         int sx=x+mapW+18,sy=y+8,sw=w-mapW-18,idx=Math.max(0,regionIndex(selectedRegion));
         c.drawTextWithShadow(textRenderer,"대륙 탐험",sx,sy,GOLD);rule(c,sx,sy+18,sw);
         row(c,sx,sy+32,"현재 위치",regionName(d.region));
-        row(c,sx,sy+55,"발견 지역",d.discoveries+" / 4");
+        row(c,sx,sy+55,"발견 지역",d.discoveries+" / 7");
         c.fill(sx,sy+81,sx+sw,sy+82,0xFF4B3B28);
         c.drawTextWithShadow(textRenderer,regionLabel(selectedRegion),sx,sy+96,PALE);
-        row(c,sx,sy+119,"필요 레벨",""+d.regionLevels[idx]);
+        row(c,sx,sy+119,"권역",regionBiome(selectedRegion));
+        row(c,sx,sy+142,"권장 레벨","Lv."+d.regionLevels[idx]+"+");
         String status=!d.connected?"서버 데이터 대기":d.regionAvailable[idx]?(d.regionDiscovered[idx]?"발견 · 이동 가능":"미발견 · 이동 가능"):"레벨 / 스토리 잠김";
-        c.drawTextWithShadow(textRenderer,status,sx,sy+142,d.regionAvailable[idx]?0xFF9FCB9B:0xFFD49C76);
-        if(d.travelCooling)c.drawTextWithShadow(textRenderer,"전투 후 이동 제한 중",sx,sy+160,0xFFD49C76);
+        if(d.travelCooling)status+=" · 전투 후 대기";
+        c.drawTextWithShadow(textRenderer,status,sx,sy+164,d.travelCooling?0xFFD49C76:d.regionAvailable[idx]?0xFF9FCB9B:0xFFD49C76);
         boolean canTravel=d.connected&&d.regionAvailable[idx]&&!d.travelCooling&&!selectedRegion.equals(d.region);
         mapButton(c,sx,sy+184,Math.max(100,sw-8),"선택 지역으로 이동",canTravel);
-        c.drawTextWithShadow(textRenderer,"노드를 선택한 뒤 이동을 누르세요.",sx,sy+224,0xFF998A73);
-        c.drawTextWithShadow(textRenderer,"대륙 7개 지역 · 사냥터 6곳",sx,sy+246,0xFF998A73);
+        c.drawTextWithShadow(textRenderer,"주요 위협: "+regionThreat(selectedRegion),sx,sy+224,0xFFC9B58C);
+        c.drawTextWithShadow(textRenderer,"도착 후 지역 웨이스톤에서 재이동 가능",sx,sy+246,0xFF998A73);
     }
     private void mapButton(DrawContext c,int x,int y,int w,String label,boolean enabled){
         int bg=enabled?0xFF5B4728:0xFF28221B;
@@ -354,6 +355,9 @@ final class RpgScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+9,enabled?PALE:MUTED);
     }
     private String regionLabel(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"지역";};}
+    private String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"미탐험 지역";};}
+    private String regionBiome(String id){return switch(id){case "haven"->"마을 · 안전";case "woods"->"깊은 숲";case "ruins"->"고대 유적";case "abyss"->"황무지 전장";case "frost"->"설원";case "dunes"->"사막";case "volcano"->"화산";default->"미확인";};}
+    private String regionThreat(String id){return switch(id){case "haven"->"적대 몬스터 없음";case "woods"->"타락한 병사 · 숲 생물";case "ruins"->"저주받은 기사 · 해골 궁수";case "abyss"->"잿빛 정예병 · 수호자";case "frost"->"서리 망령 · 설산 정찰대";case "dunes"->"모래 약탈자 · 고대 파수꾼";case "volcano"->"잿불 정령 · 화산 군주";default->"정보 없음";};}
     private int regionIndex(String id){return switch(id){case "haven"->0;case "woods"->1;case "ruins"->2;case "abyss"->3;case "frost"->4;case "dunes"->5;case "volcano"->6;default->-1;};}
     private void mapLabel(DrawContext c,String label,double x,double y){
         int px=(int)x,py=(int)y;c.fill(px-4,py-2,px+textRenderer.getWidth(label)+5,py+12,0x8D0E0B08);
@@ -369,7 +373,6 @@ final class RpgScreen extends Screen {
         if(current){c.fill(px+5,py-12,px+6,py-5,0xFFE5D09B);c.fill(px+6,py-12,px+14,py-8,0xFF8D493B);}
         mapLabel(c,label,px+8,py-5);
     }
-    private String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"미탐험 지역";};}
     private void row(DrawContext c,int x,int y,String label,String value){c.drawTextWithShadow(textRenderer,label,x,y,MUTED);int vx=x+Math.min(98,textRenderer.getWidth(label)+18);c.drawTextWithShadow(textRenderer,value,vx,y,PALE);}
     private void rule(DrawContext c,int x,int y,int w){c.fill(x,y,x+Math.max(1,w),y+1,0xFF725936);c.fill(x,y+2,x+Math.max(1,w),y+3,0xFF261C12);}
     private void blob(DrawContext c,double cx,double cy,double rx,double ry,int color){
