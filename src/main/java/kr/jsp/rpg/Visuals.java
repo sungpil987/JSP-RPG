@@ -100,7 +100,8 @@ final class Visuals implements Listener {
         if(accessory>=0){
             Material expected=switch(accessory){case 0->Material.GOLD_NUGGET;case 1->Material.AMETHYST_SHARD;default->Material.PHANTOM_MEMBRANE;};
             if(i.getType()!=expected)return false;
-            int cmd=9301+accessory;
+            int rank=Math.max(0,Math.min(5,data.getOrDefault(rarity,PersistentDataType.INTEGER,0)));
+            int cmd=9300+accessory*10+rank;
             if(m.hasCustomModelData()&&m.getCustomModelData()==cmd)return false;
             m.setCustomModelData(cmd);i.setItemMeta(m);return true;
         }

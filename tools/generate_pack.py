@@ -145,7 +145,7 @@ for job,(models,base) in enumerate(sets):
         overrides[base].append({'predicate':{'custom_model_data':1000+job*10+rank},'model':model})
 art=[
 ('delapouite/person','dfba72'),('delapouite/strong-man','6cc8db'),('lorc/crossed-swords','e4bc63'),('lorc/fireball','ce8ef1'),('lorc/anvil','e6b66a'),('lorc/cog','82cda4'),('lorc/crystal-ball','7bb6f1'),('delapouite/exit-door','df8d85'),('lorc/fire-wave','bc87e3'),('delapouite/running-shoe','83d7df'),('lorc/compass','f0cb80'),('lorc/castle','dfba72'),('delapouite/castle-ruins','82cda4'),
-('lorc/open-book','dfba72'),('lorc/conversation','8ed5ef'),('lorc/scroll-unfurled','e8c879'),('lorc/hourglass','a8d5b1'),('lorc/engagement-ring','f0cb80'),('lorc/gem-necklace','8ed5ef'),('lorc/wing-cloak','df8d85')]
+('lorc/open-book','dfba72'),('lorc/conversation','8ed5ef'),('lorc/scroll-unfurled','e8c879'),('lorc/hourglass','a8d5b1'),('lorc/engagement-ring','f0cb80'),('lorc/engagement-ring','a9d5b1'),('lorc/engagement-ring','86c8f1'),('lorc/engagement-ring','bb91e8'),('lorc/engagement-ring','ffd577'),('lorc/engagement-ring','ff777f'),('lorc/gem-necklace','f0cb80'),('lorc/gem-necklace','a9d5b1'),('lorc/gem-necklace','86c8f1'),('lorc/gem-necklace','bb91e8'),('lorc/gem-necklace','ffd577'),('lorc/gem-necklace','ff777f'),('lorc/wing-cloak','f0cb80'),('lorc/wing-cloak','a9d5b1'),('lorc/wing-cloak','86c8f1'),('lorc/wing-cloak','bb91e8'),('lorc/wing-cloak','ffd577'),('lorc/wing-cloak','ff777f')]
 for idx,(source,color) in enumerate(art):
     name='menu_compass' if idx==10 else 'menu_'+str(idx)
     svg=(icons/(source+'.svg')).read_text(encoding='utf-8')
@@ -158,7 +158,8 @@ for idx,(source,color) in enumerate(art):
     if idx==10:
         base='compass';cmd=9000
     elif idx>=17:
-        base=('gold_nugget','amethyst_shard','phantom_membrane')[idx-17];cmd=9301+(idx-17)
+        accessory=(idx-17)//6;rank=(idx-17)%6
+        base=('gold_nugget','amethyst_shard','phantom_membrane')[accessory];cmd=9300+accessory*10+rank
     else:
         base='paper';cmd=9100+idx
     overrides[base].append({'predicate':{'custom_model_data':cmd},'model':model})
@@ -197,10 +198,12 @@ for job,(models,base) in enumerate(sets):
         cmd=1000+job*10+rank
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
         validate_model(ref)
-for base,cmd,ref in [('gold_nugget',9301,'jsp:item/menu_17'),('amethyst_shard',9302,'jsp:item/menu_18'),('phantom_membrane',9303,'jsp:item/menu_19')]:
-    assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base]),(base,cmd)
-    validate_model(ref)
-print('Verified all 48 class/rank weapon bindings, three accessory model bindings, and non-vanilla texture references')
+for accessory,base in enumerate(('gold_nugget','amethyst_shard','phantom_membrane')):
+    for rank in range(6):
+        cmd=9300+accessory*10+rank;ref=f'jsp:item/menu_{17+accessory*6+rank}'
+        assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base]),(base,cmd)
+        validate_model(ref)
+print('Verified 48 class/rank weapons and 18 accessory type/rank model bindings with textures')
 put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.9.6'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
