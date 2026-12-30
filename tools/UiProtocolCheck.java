@@ -66,6 +66,24 @@ public final class UiProtocolCheck {
             if (version >= 4) check(data.inventoryInfo[35].attack()==8 && data.inventoryInfo[35].locked()==(version>=5));
             if (version == 7) check(data.accessories[2].equals("별 망토"));
         }
+        for(int i=0;i<4;i++){
+            String cmd="CAST|"+i;
+            check(UiProtocol.skillSlot(UiProtocol.request(UiProtocol.frame(cmd)))==i);
+        }
+        for(String bad : new String[]{"CAST|4","CAST|-1","CAST|","CAST|00","CAST|A","LOCK|1"})
+            check(UiProtocol.skillSlot(bad)==-1);
+        String skills="SK1|15|9|1|15|3000|1250|30|8000|0|12|4000|0|60|45000|0";
+        SkillBar bar=SkillBar.parse(read(UiProtocol.frame(skills)),1000);
+        check(bar!=null && bar.left(0,1200)==1050 && bar.left(0,2250)==0);
+        check(bar.fresh(5999) && !bar.fresh(6000));
+        check(bar.restriction(0).isEmpty() && bar.restriction(1).equals("마나 부족"));
+        check(bar.restriction(3).equals("Lv.10"));
+        SkillBar unarmed=SkillBar.parse(skills.replace("|9|1|","|10|0|"),1000);
+        check(unarmed.restriction(0).equals("무기 필요") && unarmed.restriction(2).isEmpty());
+        check(SkillBar.parse(skills.replace("1250","3001"),1000)==null);
+        check(SkillBar.parse(skills.replace("1250","-1"),1000)==null);
+        check(SkillBar.parse(skills+"|0",1000)==null);
+        System.out.println("Combat quickbar passed: four keys, cooldown, mana, weapon, level and expiry");
         System.out.println("UI protocol passed: framing, commands, malformed packets, Korean SYNC1-7, gear and regions");
     }
 }

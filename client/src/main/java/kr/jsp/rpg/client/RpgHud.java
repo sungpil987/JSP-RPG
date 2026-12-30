@@ -5,33 +5,39 @@ import net.minecraft.client.gui.DrawContext;
 final class RpgHud {
     private RpgHud(){}
     static void render(DrawContext c,int width,int height,RpgData d,RpgHudConfig cfg){
-        float scale=Math.min(cfg.scale,Math.min(width/340f,height/230f));
+        float scale=Math.min(cfg.scale,Math.min(width/340f,(height-66)/232f));
         if(scale<=0)return;
         c.getMatrices().push();
         c.getMatrices().scale(scale,scale,1f);
         int W=(int)(width/scale),H=(int)(height/scale);
         var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        // Vanilla hotbar, armor, hearts and action bar use unscaled GUI coordinates.
+        int bottom=H-(int)Math.ceil(66/scale);
+        boolean skills=cfg.showSkills&&JspClient.bar!=null&&JspClient.bar.fresh(JspClient.now());
+        int stripTop=bottom-(cfg.showVitals?40:0)-(skills?36:0);
+        boolean canLower=stripTop>=190;
         if(cfg.showIdentity){
-            int panelW=W<460?132:150,y=cfg.statusBottom?H-104:12;
+            int panelW=W<460?132:150,y=cfg.statusBottom&&canLower?stripTop-46:12;
             c.fill(12,y,12+panelW,y+38,0xB516120D);c.fill(12,y,12+panelW,y+1,0xFFE0BD78);
             c.drawTextWithShadow(font,"Lv."+d.level+"  "+d.job,21,y+7,0xFFFFD98D);
             c.drawTextWithShadow(font,String.format("%,d G",d.gold),21,y+22,0xFFE8DFCE);
         }
         if(cfg.showMap){
-            int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom?H-118:12;
+            int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?stripTop-62:12;
             c.fill(mapX,mapY,mapX+mapW,mapY+54,0xB516120D);c.fill(mapX,mapY,mapX+mapW,mapY+1,0xFFE0BD78);
             drawMiniMap(c,mapX+7,mapY+9);
             c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
             c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
         }
         if(cfg.showVitals){
-            int barW=Math.min(W<460?260:300,Math.max(120,W-32)),x=(W-barW)/2,y=H-48;
+            int barW=Math.min(W<460?260:300,Math.max(120,W-32)),x=(W-barW)/2,y=bottom-36;
             c.drawTextWithShadow(font,"♥ "+d.hp+" / "+d.maxHp,x,y,0xFFFFF0DF);
             int manaLabelW=font.getWidth("✦ "+d.mana+" / "+d.maxMana);
             c.drawTextWithShadow(font,"✦ "+d.mana+" / "+d.maxMana,x+barW-manaLabelW,y,0xFFB7D8F1);
             bar(c,x,y+13,barW,7,d.hp,Math.max(1,d.maxHp),0xFFE34C43);
             bar(c,x,y+23,barW,4,d.xp,100,0xFFE5BE60);bar(c,x,y+30,barW,5,d.mana,Math.max(1,d.maxMana),0xFF438DC4);
         }
+        if(skills)drawSkills(c,W,stripTop,d,JspClient.bar);
         if(cfg.showQuest&&!d.questTitle.isEmpty()){
             int cardW=Math.min(210,Math.max(148,W-24)),qx=cfg.questLeft?12:W-cardW-12,qy=76;
             c.fill(qx,qy,qx+cardW,qy+47,0xC916120D);c.fill(qx,qy,qx+cardW,qy+1,0xFFE0BD78);
@@ -41,6 +47,34 @@ final class RpgHud {
         }
         if(!d.connected)c.drawCenteredTextWithShadow(font,"JSP-RPG 서버 데이터 연결 대기",W/2,H-61,0xFFB9B2A7);
         c.getMatrices().pop();
+    }
+    private static void drawSkills(DrawContext c,int width,int y,RpgData d,SkillBar bar){
+        var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        long now=JspClient.now();
+        int step=Math.min(102,(width-16)/4);
+        int start=(width-4*step)/2;
+        for(int i=0;i<4;i++){
+            int x=start+i*step,w=step-3;
+            SkillBar.Slot slot=bar.slot(i);
+            int left=bar.left(i,now);
+            String reason=bar.restriction(i);
+            boolean ready=left==0&&reason.isEmpty();
+            int accent=ready?(i==3?0xFFFFCF68:0xFF8BD8BE):left>0?0xFF93ABCD:0xFFDB907E;
+            String title=switch(i){case 0->d.primary;case 1->d.secondary;case 2->"회피";default->d.ultimate;};
+            c.fill(x,y,x+w,y+32,0xEA17130F);
+            c.fill(x,y,x+w,y+1,accent);
+            c.fill(x+3,y+4,x+21,y+16,0xFF433725);
+            c.drawCenteredTextWithShadow(font,font.trimToWidth(JspClient.keyName(i),16),x+12,y+6,0xFFFFE2AA);
+            c.drawTextWithShadow(font,font.trimToWidth(title,w-26),x+24,y+6,0xFFF3E7D3);
+            int tenths=(int)((left+99L)/100);
+            String status=left>0?(tenths/10)+"."+(tenths%10)+"s":ready?"준비":reason;
+            String cost=slot.cost()+" MP";
+            int costWidth=font.getWidth(cost);
+            c.drawTextWithShadow(font,font.trimToWidth(status,w-costWidth-11),x+4,y+19,accent);
+            c.drawTextWithShadow(font,cost,x+w-costWidth-4,y+19,0xFF95C7F5);
+            int filled=(int)((w-2)*(1.0-left/(double)slot.duration()));
+            c.fill(x+1,y+30,x+1+filled,y+32,accent);
+        }
     }
     private static final int MINI_CELLS=17,MINI_SCALE=2;
     private static final int[][] MINI_COLORS=new int[MINI_CELLS][MINI_CELLS];

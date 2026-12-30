@@ -1,4 +1,8 @@
 {
   "category.jsp_rpg.ui": "JSP-RPG",
-  "key.jsp_rpg.menu": "RPG 캐릭터·월드맵 열기"
+  "key.jsp_rpg.menu": "RPG 캐릭터·월드맵 열기",
+  "key.jsp_rpg.skill0": "주력 스킬",
+  "key.jsp_rpg.skill1": "보조 스킬",
+  "key.jsp_rpg.skill2": "회피",
+  "key.jsp_rpg.skill3": "궁극기"
 }

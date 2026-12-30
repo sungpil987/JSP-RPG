@@ -15,6 +15,12 @@ public final class UiProtocol {
         return new String(bytes, 1, bytes.length - 1, StandardCharsets.US_ASCII);
     }
 
+    public static int skillSlot(String request) {
+        if (request.length() != 6 || !request.startsWith("CAST|")) return -1;
+        int slot = request.charAt(5) - '0';
+        return slot >= 0 && slot < 4 ? slot : -1;
+    }
+
     public static byte[] frame(String payload) {
         byte[] body = payload.getBytes(StandardCharsets.UTF_8);
         int n = body.length;

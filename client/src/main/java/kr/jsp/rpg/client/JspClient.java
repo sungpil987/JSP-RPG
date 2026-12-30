@@ -18,6 +18,22 @@ public final class JspClient implements ClientModInitializer {
     static RpgData DATA=new RpgData();
     static final RpgHudConfig HUD=RpgHudConfig.load();
     private static KeyBinding menuKey;
+    private static final KeyBinding[] skills=new KeyBinding[4];
+    static SkillBar bar;
+    static long now(){return System.nanoTime()/1_000_000L;}
+    static String keyName(int i){return skills[i].getBoundKeyLocalizedText().getString();}
+
+    private static void handleSkills(net.minecraft.client.MinecraftClient client){
+        for(int i=0;i<skills.length;i++){
+            boolean pressed=false;
+            while(skills[i].wasPressed())pressed=true;
+            if(!pressed||client.currentScreen!=null||client.player==null||!DATA.connected
+                    ||bar==null||!bar.fresh(now())||!ClientPlayNetworking.canSend(CHANNEL))continue;
+            PacketByteBuf input=PacketByteBufs.create();
+            input.writeString("CAST|"+i);
+            ClientPlayNetworking.send(CHANNEL,input);
+        }
+    }
     private static int ticks, silence;
     private static net.minecraft.client.network.ClientPlayNetworkHandler session;
 
@@ -57,10 +73,20 @@ public final class JspClient implements ClientModInitializer {
 
     @Override public void onInitializeClient(){
         menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J,"category.jsp_rpg.ui"));
+        int[] defaults={GLFW.GLFW_KEY_R,GLFW.GLFW_KEY_G,GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_X};
+        for(int i=0;i<skills.length;i++){
+            skills[i]=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.skill"+i,
+                InputUtil.Type.KEYSYM,defaults[i],"category.jsp_rpg.ui"));
+        }
         ClientPlayNetworking.registerGlobalReceiver(CHANNEL,(client,handler,buf,responder)->{
             String payload=buf.readString(32767);
             client.execute(()->{
                 if(client.getNetworkHandler()!=handler || session!=handler)return;
+                if(payload.startsWith("SK1|")){
+                    SkillBar update=SkillBar.parse(payload,now());
+                    if(update!=null)bar=update;
+                    return;
+                }
                 RpgData next=new RpgData();
                 next.accept(payload);
                 if(next.connected){DATA=next;silence=0;}
@@ -70,11 +96,13 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
+                bar=null;
                 DATA=new RpgData();
                 ticks=silence=0;
             }
             if(current==null)return;
-            if(DATA.connected&&++silence>=100)DATA=new RpgData();
+            if(DATA.connected&&++silence>=100){DATA=new RpgData();bar=null;}
+            handleSkills(client);
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(ClientPlayNetworking.canSend(CHANNEL)&&ticks++%10==0){
                 PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC7");

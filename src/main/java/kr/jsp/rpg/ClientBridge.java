@@ -29,6 +29,9 @@ final class ClientBridge implements PluginMessageListener {
         else if("SYNC5".equals(request))send(player,5);
         else if("SYNC6".equals(request))send(player,6);
         else if("SYNC7".equals(request))send(player,7);
+        else if(request.startsWith("CAST|")){
+            if(plugin.castFromClient(player,UiProtocol.skillSlot(request)))sendSkills(player);
+        }
         else if("DUNGEON".equals(request))plugin.dungeon().open(player);
         else if(request.startsWith("LOCK|")){
             try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,7);}
@@ -48,6 +51,10 @@ final class ClientBridge implements PluginMessageListener {
         if(item==null||item.getType().isAir()||!item.hasItemMeta())return "미장착";
         String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
         return name.replaceAll("§[0-9a-fk-or]","").replace('|','/');
+    }
+    private void sendSkills(Player p){
+        byte[] packet=UiProtocol.frame(plugin.skillSnapshot(p));
+        if(packet!=null)p.sendPluginMessage(plugin,CHANNEL,packet);
     }
     void send(Player p){send(p,1);}
     private void send(Player p,int version){
@@ -84,5 +91,6 @@ final class ClientBridge implements PluginMessageListener {
         String payload=String.join("|",fields);
         byte[] frame=UiProtocol.frame(payload);
         if(frame!=null)p.sendPluginMessage(plugin,CHANNEL,frame);
+        if(version==7)sendSkills(p);
     }
 }

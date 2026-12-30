@@ -303,14 +303,14 @@ final class RpgScreen extends Screen {
         settingButton(c,bx+68,by,38,"+");
         c.drawTextWithShadow(textRenderer,"HUD 크기",x+18,by+2,PALE);
         c.drawTextWithShadow(textRenderer,"전체 HUD 크기를 조절",x+18,by+16,MUTED);
-        String[] titles={"캐릭터·골드 패널","미니맵","퀘스트 추적","생명력·마나·경험치","상태 패널 위치","미니맵 위치","퀘스트 카드 위치"};
-        String[] details={"레벨, 직업, 골드 표시","현재 권역과 발견 수 표시","서버에서 추적 중인 목표 표시","화면 아래 상태 게이지 표시","위쪽 / 아래쪽","위쪽 / 아래쪽","오른쪽 / 왼쪽"};
-        boolean[] values={cfg.showIdentity,cfg.showMap,cfg.showQuest,cfg.showVitals,cfg.statusBottom,cfg.mapBottom,cfg.questLeft};
+        String[] titles={"캐릭터·골드 패널","미니맵","퀘스트 추적","생명력·마나·경험치","상태 패널 위치","미니맵 위치","퀘스트 카드 위치","전투 퀵슬롯"};
+        String[] details={"레벨, 직업, 골드 표시","현재 권역과 발견 수 표시","서버에서 추적 중인 목표 표시","화면 아래 상태 게이지 표시","위쪽 / 아래쪽","위쪽 / 아래쪽","오른쪽 / 왼쪽","조작 설정의 JSP-RPG에서 스킬 키 변경"};
+        boolean[] values={cfg.showIdentity,cfg.showMap,cfg.showQuest,cfg.showVitals,cfg.statusBottom,cfg.mapBottom,cfg.questLeft,cfg.showSkills};
         for(int i=0;i<titles.length;i++){
             int ry=y+99+i*34;
             c.drawTextWithShadow(textRenderer,titles[i],x+18,ry,PALE);
             c.drawTextWithShadow(textRenderer,details[i],x+18,ry+13,MUTED);
-            String value=i<4?(values[i]?"표시":"숨김"):values[i]?(i==6?"왼쪽":"아래쪽"):(i==6?"오른쪽":"위쪽");
+            String value=(i<4||i==7)?(values[i]?"표시":"숨김"):values[i]?(i==6?"왼쪽":"아래쪽"):(i==6?"오른쪽":"위쪽");
             settingButton(c,bx,ry-2,106,value);
             if(i<titles.length-1)c.fill(x+18,ry+29,x+w-18,ry+30,0xFF3A2D20);
         }
@@ -476,10 +476,10 @@ final class RpgScreen extends Screen {
                 if(mouseX>=bx+68&&mouseX<bx+106){JspClient.HUD.scale=Math.min(1.4f,JspClient.HUD.scale+.05f);JspClient.HUD.save();return true;}
             }
             if(mouseX>=bx&&mouseX<bx+106){
-                int index=(int)((mouseY-(sy+97))/34);
-                if(index>=0&&index<7){
+                int index=(int)Math.floor((mouseY-(sy+97))/34);
+                if(index>=0&&index<8&&mouseY<sy+97+index*34+26){
                     RpgHudConfig cfg=JspClient.HUD;
-                    switch(index){case 0->cfg.showIdentity=!cfg.showIdentity;case 1->cfg.showMap=!cfg.showMap;case 2->cfg.showQuest=!cfg.showQuest;case 3->cfg.showVitals=!cfg.showVitals;case 4->cfg.statusBottom=!cfg.statusBottom;case 5->cfg.mapBottom=!cfg.mapBottom;case 6->cfg.questLeft=!cfg.questLeft;}
+                    switch(index){case 0->cfg.showIdentity=!cfg.showIdentity;case 1->cfg.showMap=!cfg.showMap;case 2->cfg.showQuest=!cfg.showQuest;case 3->cfg.showVitals=!cfg.showVitals;case 4->cfg.statusBottom=!cfg.statusBottom;case 5->cfg.mapBottom=!cfg.mapBottom;case 6->cfg.questLeft=!cfg.questLeft;case 7->cfg.showSkills=!cfg.showSkills;}
                     cfg.save();return true;
                 }
             }

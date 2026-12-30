@@ -29,6 +29,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         Job(String n, Material w, String a, String b, int m) {name=n;weapon=w;primary=a;secondary=b;max=m;}
     }
     private static final class State {
+        long nextSkillInput;
         int mana; final long[] ready = new long[4]; long evadeUntil; int combo; long lastHit;
         State(int m) {mana=m;}
     }
@@ -301,14 +302,44 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         z.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)type);
         if(type>=2){z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));z.getEquipment().setItemInMainHandDropChance(0);}
     }
+    private static final int[] SKILL_COST={15,30,12,60};
+    private static final int[] SKILL_MS={3000,8000,4000,45000};
+
+    private boolean hasSkillWeapon(Player p){
+        ItemStack hand=p.getInventory().getItemInMainHand();
+        return weapon(hand,p)&&gear.usable(p,hand);
+    }
+
+    String skillSnapshot(Player p){
+        State s=state(p);
+        long now=System.currentTimeMillis();
+        StringBuilder out=new StringBuilder("SK1|").append(s.mana).append('|').append(level(p))
+            .append('|').append(hasSkillWeapon(p)?1:0);
+        for(int i=0;i<4;i++){
+            out.append('|').append(SKILL_COST[i]).append('|').append(SKILL_MS[i])
+                .append('|').append(Math.max(0,Math.min(SKILL_MS[i],s.ready[i]-now)));
+        }
+        return out.toString();
+    }
+
+    boolean castFromClient(Player p,int slot){
+        if(slot<0||slot>=4||!p.isOnline()||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return false;
+        State s=state(p);
+        long now=System.currentTimeMillis();
+        if(now<s.nextSkillInput)return false;
+        s.nextSkillInput=now+100;
+        cast(p,slot);
+        return true;
+    }
+
     private void cast(Player p,int i){
         if(p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
-        if(i!=2&&(!weapon(p.getInventory().getItemInMainHand(),p)||!gear.usable(p,p.getInventory().getItemInMainHand()))){p.sendMessage("§c장비의 직업 또는 레벨 조건을 충족하지 못했습니다.");return;}
-        State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=i==0?15:i==1?30:i==2?12:60;
+        if(i!=2&&!hasSkillWeapon(p)){p.sendMessage("§c장비의 직업 또는 레벨 조건을 충족하지 못했습니다.");return;}
+        State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=SKILL_COST[i];
         if(i==3&&level(p)<10){p.sendMessage("§c궁극기는 Lv.10에 해금됩니다.");return;}
         if(now<s.ready[i]){p.sendMessage("§c재사용 대기 "+((s.ready[i]-now+999)/1000)+"초");return;}
         if(s.mana<cost){p.sendMessage("§c마나 부족");return;}
-        s.mana-=cost;s.ready[i]=now+(i==0?3000:i==1?8000:i==2?4000:45000);
+        s.mana-=cost;s.ready[i]=now+SKILL_MS[i];
         if(i==2){
             Vector v=p.getLocation().getDirection().setY(0);if(v.lengthSquared()<.001)v=new Vector(0,0,1);
             p.setVelocity(v.normalize().multiply(1.05).setY(.15));s.evadeUntil=now+450;

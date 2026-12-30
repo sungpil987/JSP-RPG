@@ -1,4 +1,8 @@
 {
   "category.jsp_rpg.ui": "JSP-RPG",
-  "key.jsp_rpg.menu": "Open RPG character and map"
+  "key.jsp_rpg.menu": "Open RPG character and map",
+  "key.jsp_rpg.skill0": "Primary skill",
+  "key.jsp_rpg.skill1": "Secondary skill",
+  "key.jsp_rpg.skill2": "Dodge",
+  "key.jsp_rpg.skill3": "Ultimate skill"
 }
