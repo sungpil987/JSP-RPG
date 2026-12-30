@@ -50,6 +50,7 @@ final class Regions implements Listener {
             if(frontierWorld==null)frontierWorld=Bukkit.createWorld(new WorldCreator(FRONTIER).seed(51420261230L));
             if(frontierWorld==null){p.getLogger().severe("Could not load the JSP-RPG frontier world.");return;}
             if(!p.getConfig().getBoolean("regions.frontier.landmarks-v1",false))buildFrontier();
+            else indexFrontierProtection();
             return;
         }
         frontierWorld=Bukkit.createWorld(new WorldCreator(FRONTIER).environment(World.Environment.NORMAL).generateStructures(false).seed(51420261230L));
@@ -119,6 +120,15 @@ final class Regions implements Listener {
         frontierWorld.getBlockAt(cx,baseY+2,cz).setType(Material.AIR,false);
         if(frontierWorld.getBlockAt(cx+4,baseY+1,cz).getType()!=Material.LODESTONE||frontierWorld.getBlockAt(cx,baseY,cz).getType()!=floor)
             throw new IllegalStateException("Frontier landmark block verification failed: "+zone.id);
+        indexFrontierLandmark(zone,baseY);
+    }
+    private void indexFrontierProtection(){
+        if(frontierWorld==null)return;
+        for(String id:List.of("frost","dunes","volcano"))indexFrontierLandmark(find(id),Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY()));
+    }
+    private void indexFrontierLandmark(Zone zone,int baseY){
+        if(zone==null||frontierWorld==null)return;
+        int cx=zone.x,cz=zone.z;
         for(int dx=-8;dx<=8;dx++)for(int dz=-8;dz<=8;dz++)protect(frontierWorld.getBlockAt(cx+dx,baseY,cz+dz));
         for(int dx:new int[]{-6,6})for(int dz:new int[]{-6,6})for(int dy=1;dy<=6;dy++)protect(frontierWorld.getBlockAt(cx+dx,baseY+dy,cz+dz));
         for(int dx=-4;dx<=4;dx++)for(int dy=6;dy<=7;dy++)protect(frontierWorld.getBlockAt(cx+dx,baseY+dy,cz-6));
