@@ -143,6 +143,10 @@ final class FrontierLodges {
                 &&Math.abs(l.getBlockZ()-b.getZ()-2)<=5)return true;
         return false;
     }
+    Block counter(String region){
+        Block heart=hearts.get(region);
+        return heart==null?null:heart.getRelative(0,-1,0);
+    }
     boolean counter(Block block){
         return block.getType()==CHISELED_STONE_BRICKS&&hearts.containsValue(block.getRelative(0,1,0));
     }

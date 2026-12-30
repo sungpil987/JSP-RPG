@@ -304,6 +304,7 @@ def main():
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
             "Hunt forge verified 24 class weapon round trips",
             "Hunt forge verified 12 trimmed armor round trips",
+            "Frontier keepers verified: 3 villagers after reindex",
             "Frontier lodge readback: 3 lodges, 0 restored,", "Frontier lodge readback: 3 lodges, 3 restored,",
             "Frontier guardians and modeled relics verified: 9", "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
             "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",
@@ -361,7 +362,7 @@ def main():
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
             for line in text.splitlines():
-                if "Frontier lodge readback:" in line: print(line)
+                if "Frontier lodge readback:" in line or "Frontier keepers verified:" in line: print(line)
             print("Paper startup, plugin, dungeon world/chamber generation, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
 
 

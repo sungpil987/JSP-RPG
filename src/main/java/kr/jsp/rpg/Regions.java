@@ -28,6 +28,7 @@ final class Regions implements Listener {
         new Zone("dunes","붉은 모래바다",18,-180,240,75,8,"모래 약탈자 · 고대 파수꾼"),
         new Zone("volcano","화염 분화구",22,650,170,80,8,"잿불 정령 · 화산 군주"));
     private final RpgPlugin p;
+    private final FrontierKeepers keepers;
     private final NamespacedKey type,region;
     private final Map<UUID,String> current=new HashMap<>();
     private final Map<UUID,Long> lastCombat=new HashMap<>();
@@ -36,7 +37,7 @@ final class Regions implements Listener {
     private final Set<UUID> paintedAtlas=new HashSet<>();
     private final Set<String> protectedLandmarks=new HashSet<>();
     private World frontierWorld;
-    Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;region=new NamespacedKey(p,"region_mob");}
+    Regions(RpgPlugin p,NamespacedKey type){this.p=p;this.type=type;keepers=new FrontierKeepers(p);region=new NamespacedKey(p,"region_mob");}
     private final FrontierShop shop=new FrontierShop();
     String contractJournal(Player player){return contracts.journal(p,player);}
     private final FrontierContracts contracts=new FrontierContracts();
@@ -58,7 +59,27 @@ final class Regions implements Listener {
     public void guardianDeath(EntityDeathEvent event){guardians.defeated(p,event.getEntity());}
     String navigation(Player player,String zone){return trails.navigation(p,player,zone);}
     String trailStatus(Player player){return trails.status(p,player,guardians);}
-    void start(){ensureFrontier();installTrails(trails,lodges);Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails(),new FrontierLodges());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
+    void start(){
+        ensureFrontier();
+        installTrails(trails,lodges);
+        installKeepers();
+        Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);
+        if(Boolean.getBoolean("jsp.rpg.verify-trails")){
+            installTrails(new FrontierTrails(),new FrontierLodges());
+            installKeepers();
+            int count=0;
+            for(var entity:frontierWorld.getEntities())if(keepers.region(entity)!=null)count++;
+            if(count!=3)throw new IllegalStateException("Expected three frontier keepers after reindex, found "+count);
+            p.getLogger().info("Frontier keepers verified: 3 villagers after reindex");
+        }
+        Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);
+    }
+    private void installKeepers(){
+        for(String id:List.of("frost","dunes","volcano")){
+            var counter=lodges.counter(id);
+            if(counter!=null&&lodges.counter(counter))keepers.ensure(counter,id);
+        }
+    }
     private void installTrails(FrontierTrails trails,FrontierLodges lodges){
         if(frontierWorld==null||!p.getConfig().getBoolean("regions.frontier.landmarks-v1"))return;
         int base=Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY());
@@ -225,6 +246,46 @@ final class Regions implements Listener {
             &&RuinGuardians.playing(player)&&available(player,id)&&!travelCooling(player)
             &&counter.getLocation().add(.5,.5,.5).distanceSquared(player.getLocation())<=25;
     }
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void interactKeeper(PlayerInteractEntityEvent event){
+        String id=keepers.region(event.getRightClicked());
+        if(id==null)return;
+        event.setCancelled(true);
+        Player player=event.getPlayer();
+        var counter=lodges.counter(id);
+        if(event.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND||counter==null
+                ||event.getRightClicked().getWorld()!=counter.getWorld())return;
+        if(!canTrade(player,counter,id)){
+            player.sendMessage("§7권역 해금과 전투 종료 후 거점 서비스를 이용할 수 있습니다.");
+            return;
+        }
+        keepers.open(player,counter,id);
+    }
+    @EventHandler(ignoreCancelled=true)
+    public void protectKeeper(EntityTransformEvent event){
+        if(keepers.region(event.getEntity())!=null)event.setCancelled(true);
+    }
+    @EventHandler public void keeperMenu(org.bukkit.event.inventory.InventoryClickEvent event){
+        if(!(event.getView().getTopInventory().getHolder() instanceof FrontierKeepers.Menu menu))return;
+        event.setCancelled(true);
+        if(!(event.getWhoClicked() instanceof Player player)||!event.isLeftClick()||event.isShiftClick())return;
+        int slot=event.getRawSlot();
+        if(slot!=11&&slot!=13&&slot!=15)return;
+        Bukkit.getScheduler().runTask(p,()->{
+            if(player.getOpenInventory().getTopInventory()!=menu.inventory)return;
+            if(!canTrade(player,menu.counter,menu.region)){
+                player.closeInventory();
+                player.sendMessage("§c거점 가까이에서 전투 종료 후 이용하세요.");
+                return;
+            }
+            if(slot==15)shop.open(p,player,menu.counter,menu.region);
+            else{
+                player.closeInventory();
+                if(slot==11)contracts.interact(p,player,menu.region);
+                else p.restAtLodge(player);
+            }
+        });
+    }
     @EventHandler public void lodgePurchase(org.bukkit.event.inventory.InventoryClickEvent event){
         if(!(event.getView().getTopInventory().getHolder() instanceof FrontierShop.View view))return;
         event.setCancelled(true);
@@ -233,7 +294,8 @@ final class Regions implements Listener {
         shop.purchase(p,player,view,event.getRawSlot());
     }
     @EventHandler public void lodgeDrag(org.bukkit.event.inventory.InventoryDragEvent event){
-        if(event.getView().getTopInventory().getHolder() instanceof FrontierShop.View)event.setCancelled(true);
+        var holder=event.getView().getTopInventory().getHolder();
+        if(holder instanceof FrontierShop.View||holder instanceof FrontierKeepers.Menu)event.setCancelled(true);
     }
     private Zone find(String id){return Z.stream().filter(z->z.id.equalsIgnoreCase(id)).findFirst().orElse(null);}
     private Location anchor(Zone z){
