@@ -24,6 +24,15 @@ final class Story implements Listener {
         new Quest("s3","side","잿빛 전장의 생존자","엘린",12,"","abyss",2,7,false,350,300,8,new String[]{"전장에서 돌아오는 이들이 점점 줄고 있어.","정예 몬스터를 처치해 길을 열어 줘."}),
         new Quest("d1","daily","오늘의 토벌","로웬",1,"","any",1,10,false,100,150,4,new String[]{"오늘도 길드가 사냥 의뢰를 접수한다."}),
         new Quest("d2","daily","정예 추적","로웬",5,"","any",2,4,false,180,200,5,new String[]{"정예급 위협을 제거하는 특별 의뢰다."}),
+        new Quest("m5","main","V. 얼어붙은 봉인","엘린",15,"m4","frost",2,5,true,800,650,12,new String[]{"전장의 어둠이 북쪽 설산까지 번지고 있어.","서리 봉우리의 봉인석을 확인하고 망령을 물리쳐 줘.","돌아오면 다음 길을 열어 주마."}),
+        new Quest("m6","main","VI. 모래 아래의 왕관","미라",18,"m5","dunes",2,7,true,1050,850,16,new String[]{"사막 상단이 고대 왕관의 흔적을 찾았어.","붉은 모래바다에서 유적을 조사하고 약탈자를 막아 줘.","왕관의 문장이 마지막 단서를 가리킨다."}),
+        new Quest("m7","main","VII. 불꽃의 심장","브람",22,"m6","volcano",3,1,true,1500,1300,24,new String[]{"화염 분화구에서 봉인의 심장박동이 들린다.","화산 군주를 쓰러뜨리고 재앙의 근원을 끊어라.","돌아오면 제2막의 기록을 길드에 남기겠다."}),
+        new Quest("s4","side","설산 구조 신호","로웬",15,"","frost",2,6,false,480,450,10,new String[]{"설산 정찰대의 신호가 끊겼다.","서리 망령을 정리하고 길을 확보해 줘."}),
+        new Quest("s5","side","사라진 사막 호송대","미라",18,"","dunes",2,7,false,620,600,12,new String[]{"붉은 모래바다에서 호송대가 실종됐어.","모래 약탈자를 처치하고 흔적을 찾아 줘."}),
+        new Quest("s6","side","분화구 진압 작전","브람",22,"","volcano",2,8,false,750,780,16,new String[]{"화염 분화구의 열기가 길드까지 번진다.","잿불 정령을 처치해 분화구 주변을 안정시켜 줘."}),
+        new Quest("d1","daily","오늘의 토벌","로웬",1,"","any",1,10,false,100,150,4,new String[]{"오늘도 길드가 사냥 의뢰를 접수한다."}),
+        new Quest("d2","daily","정예 추적","로웬",5,"","any",2,4,false,180,200,5,new String[]{"정예급 위협을 제거하는 특별 의뢰다."}),
+        new Quest("d3","daily","위험 개체 현상 수배","로웬",12,"","any",3,1,false,300,350,8,new String[]{"오늘의 위험 개체를 찾아 토벌하라."}),
         new Quest("r1","repeat","끝없는 경계","로웬",1,"","any",1,15,false,80,100,2,new String[]{"경계를 늦출 수는 없다. 언제든 다시 의뢰를 받아라."})
     );
     private final RpgPlugin p;
@@ -40,7 +49,7 @@ final class Story implements Listener {
     boolean regionUnlocked(Player a,String region){
         // Opt-in for existing worlds to avoid unexpectedly locking destinations.
         if(!p.getConfig().getBoolean("story.require-region-unlocks",false))return true;
-        return switch(region){case "ruins"->claimed(a,"m1");case "abyss"->claimed(a,"m3");default->true;};
+        return switch(region){case "ruins"->claimed(a,"m1");case "abyss"->claimed(a,"m3");case "frost"->claimed(a,"m4");case "dunes"->claimed(a,"m5");case "volcano"->claimed(a,"m6");default->true;};
     }
     private boolean investigation(Player a,Quest q){return q.id.equals("m3")&&p.getConfig().getString(key(a,q)+".choice","protect").equals("investigate");}
     private String region(Player a,Quest q){return investigation(a,q)?"ruins":q.region;}
@@ -49,7 +58,7 @@ final class Story implements Listener {
     private int count(Player a,Quest q){return Math.max(0,Math.min(needed(a,q),p.getConfig().getInt(key(a,q)+".kills",0)));}
     private boolean visited(Player a,Quest q){return !q.visit||p.getConfig().getBoolean(key(a,q)+".visited",false);}
     private boolean done(Player a,Quest q){return state(a,q).equals("active")&&visited(a,q)&&count(a,q)>=needed(a,q);}
-    private String regionName(String id){return switch(id){case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"모든 지역";};}
+    private String regionName(String id){return switch(id){case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"모든 지역";};}
     private String goal(Player a,Quest q){return regionName(region(a,q))+" "+(tier(a,q)==3?"보스":tier(a,q)==2?"정예 이상":"RPG 몬스터")+" "+count(a,q)+"/"+needed(a,q);}
     private String summary(Player a,Quest q){return done(a,q)?"§a보상 수령 가능":switch(state(a,q)){case "active"->"§b진행 중";case "claimed"->"§8완료";default->available(a,q)?"§e수락 가능":"§c잠김";};}
     private boolean playing(Player a){return a.getGameMode()==GameMode.SURVIVAL||a.getGameMode()==GameMode.ADVENTURE;}
