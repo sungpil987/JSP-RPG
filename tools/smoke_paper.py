@@ -304,7 +304,8 @@ def main():
                             matches = [entry for entry in model.get("overrides", [])
                                        if entry.get("predicate", {}).get("custom_model_data") == cmd]
                             model_ref = matches[0].get("model", "") if len(matches) == 1 else ""
-                            model_path = "assets/" + model_ref.replace(":", "/") + ".json" if model_ref else ""
+                            namespace, model_name = model_ref.split(":", 1) if ":" in model_ref else ("minecraft", model_ref)
+                            model_path = f"assets/{namespace}/models/{model_name}.json" if model_ref else ""
                             if len(matches) != 1 or model_path not in pack.namelist():
                                 raise ValueError(f"missing accessory model binding {base}:{cmd} -> {model_path}")
                 except Exception as error:
