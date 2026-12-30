@@ -93,9 +93,7 @@ final class Regions implements Listener {
         int chunkMinX=(cx-64)>>4,chunkMaxX=(cx+64)>>4,chunkMinZ=(cz-64)>>4,chunkMaxZ=(cz+64)>>4;
         for(int x=chunkMinX;x<=chunkMaxX;x++)for(int z=chunkMinZ;z<=chunkMaxZ;z++)frontierWorld.getChunkAt(x,z);
         for(int x=cx-64;x<=cx+64;x++)for(int z=cz-64;z<=cz+64;z++)if((x-cx)*(x-cx)+(z-cz)*(z-cz)<=64*64)frontierWorld.setBiome(x,z,biome);
-        Location surface=safe(frontierWorld,cx,cz,true);
-        if(surface==null)throw new IllegalStateException("No safe landmark surface at "+zone.id);
-        int baseY=surface.getBlockY()-1;
+        int baseY=Math.max(frontierWorld.getMinHeight()+32,frontierWorld.getSpawnLocation().getBlockY());
         shapeFrontierTerrain(zone,biome,baseY);
         for(int dx=-8;dx<=8;dx++)for(int dz=-8;dz<=8;dz++){
             int edge=Math.max(Math.abs(dx),Math.abs(dz));
