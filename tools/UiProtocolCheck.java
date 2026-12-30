@@ -94,6 +94,12 @@ public final class UiProtocolCheck {
         check(ForgeQuote.parse(offer.replace("|11|","|12|"))==null);
         check(ForgeQuote.parse(offer.replace("|200|","|-200|"))==null);
         check(ForgeQuote.parse(offer+"|0")==null);
+        String weapon=offer.replace("|11|","|14|").replace("|200|6|4||","|420|0|9|||14|1024|태양핵의 장궁|ARCHER");
+        ForgeQuote bow=ForgeQuote.parse(read(UiProtocol.frame(weapon)));
+        check(bow!=null&&bow.attack()==14&&bow.model()==1024&&bow.job().equals("ARCHER"));
+        check(ForgeQuote.parse(weapon.replace("ARCHER","MAGE"))==null);
+        check(ForgeQuote.parse(weapon.replace("1024","1023"))==null);
+        check(ForgeQuote.parse(weapon.replace("|14|1024","|0|1024"))==null);
         System.out.println("Forge preview validated: stocks, stats and malformed packets");
         CombatPanel panel=new CombatPanel();
         panel.accept(read(UiProtocol.frame("TARGET1|4|80|100|8|1|숲의 군주")),100);

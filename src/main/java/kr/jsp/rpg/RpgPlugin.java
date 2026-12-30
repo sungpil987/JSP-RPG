@@ -16,7 +16,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 public final class RpgPlugin extends JavaPlugin implements Listener {
-    private enum Job {
+    enum Job {
         WARRIOR("전사", Material.IRON_SWORD, "회전 검기", "지면 강타", 100),
         MAGE("마법사", Material.BLAZE_ROD, "화염탄", "서리 폭발", 150),
         ARCHER("궁수", Material.BOW, "관통 사격", "화살 폭풍", 110),

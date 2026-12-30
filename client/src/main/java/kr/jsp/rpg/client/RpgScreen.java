@@ -18,7 +18,7 @@ final class RpgScreen extends Screen {
     private int recipe,forgeTicks;
     private String confirmToken="";
     private static final String[] SETS={"석실 수호","황혼 감시자","봉인 파수"};
-    private static final String[] PARTS={"투구","갑옷","각반","장화"};
+    private static final String[] PARTS={"투구","갑옷","각반","장화","전용 무기"};
     private static final String[] MATS={"수액 결정","폐허 파편","잿빛 강철","빙정석","태양 사금","용암핵"};
     private static final String[] AREAS={"woods","ruins","abyss","frost","dunes","volcano"};
     private static final String[] BONUSES={"2부위 공격 +3%  ·  4부위 받는 피해 −8%","2부위 치명타 +5%  ·  4부위 공격 +5%","2부위 방어 +4  ·  4부위 받는 피해 −6%"};
@@ -310,35 +310,56 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,label,x+10,y+10,MUTED);
         c.drawTextWithShadow(textRenderer,value,x+10,y+25,PALE);
     }
+    private int forgeGroup(){return recipe>=12?recipe-12:recipe/4;}
+
     private void forgePanel(DrawContext c,int x,int y,int w,int h){
-        int group=recipe/4,part=recipe%4;
+        int group=forgeGroup(),part=recipe>=12?4:recipe%4;
         for(int i=0;i<3;i++)tab(c,x+246*i,y,SETS[i],i==group,236);
         panel(c,x,y+40,282,h-40);
         panel(c,x+290,y+40,w-290,h-40);
         c.drawTextWithShadow(textRenderer,"제작 부위   ·   "+new String[]{"희귀","영웅","전설"}[group],x+18,y+59,GOLD);
-        for(int i=0;i<4;i++){
-            int ry=y+86+i*55;
-            c.fill(x+14,ry,x+268,ry+48,i==part?0xFF50402A:0xFF251E17);
-            c.fill(x+14,ry,x+17,ry+48,i==part?GOLD:0xFF594C3A);
+        for(int i=0;i<5;i++){
+            int ry=y+86+i*46;
+            c.fill(x+14,ry,x+268,ry+41,i==part?0xFF50402A:0xFF251E17);
+            c.fill(x+14,ry,x+17,ry+41,i==part?GOLD:0xFF594C3A);
             var icon=switch(i){
                 case 0->net.minecraft.item.Items.IRON_HELMET;
                 case 1->net.minecraft.item.Items.IRON_CHESTPLATE;
                 case 2->net.minecraft.item.Items.IRON_LEGGINGS;
-                default->net.minecraft.item.Items.IRON_BOOTS;
+                case 3->net.minecraft.item.Items.IRON_BOOTS;
+                default->net.minecraft.item.Items.IRON_SWORD;
             };
-            c.drawItem(icon.getDefaultStack(),x+27,ry+16);
-            c.drawTextWithShadow(textRenderer,SETS[group]+" "+PARTS[i],x+56,ry+19,i==part?GOLD:PALE);
+            c.drawItem(icon.getDefaultStack(),x+27,ry+12);
+            c.drawTextWithShadow(textRenderer,i==4?"내 직업 전용 무기":SETS[group]+" "+PARTS[i],x+56,ry+16,i==part?GOLD:PALE);
         }
         String trim=switch(group){case 0->"에메랄드 · 파수병";case 1->"다이아몬드 · 첨탑";default->"금 · 사구";};
-        c.drawTextWithShadow(textRenderer,"장식   "+trim,x+18,y+323,MUTED);
+        c.drawTextWithShadow(textRenderer,part==4?"현재 직업에 맞춰 제작됩니다":"장식   "+trim,x+18,y+323,MUTED);
         int sx=x+312;
         ForgeQuote q=JspClient.quote;
-        c.drawTextWithShadow(textRenderer,SETS[group]+" "+PARTS[part],sx,y+58,GOLD);
+        c.drawTextWithShadow(textRenderer,part==4?(q!=null&&q.id()==recipe?q.title():"전용 무기"):SETS[group]+" "+PARTS[part],sx,y+58,GOLD);
         if(q==null||q.id()!=recipe){
             c.drawTextWithShadow(textRenderer,"서버 제작 정보 대기 중",sx,y+84,MUTED);return;
         }
-        c.drawTextWithShadow(textRenderer,"Lv."+q.level()+"   ·   방어 +"+q.defense()+"   ·   치명타 +"+q.crit()+"%",sx,y+78,PALE);
-        c.drawTextWithShadow(textRenderer,BONUSES[group],sx,y+97,MUTED);
+        if(part==4){
+            var base=switch(q.job()){
+                case "ARCHER"->net.minecraft.item.Items.BOW;
+                case "MAGE","NECROMANCER"->net.minecraft.item.Items.BLAZE_ROD;
+                default->net.minecraft.item.Items.IRON_SWORD;
+            };
+            var stack=new net.minecraft.item.ItemStack(base);
+            stack.getOrCreateNbt().putInt("CustomModelData",q.model());
+            var matrices=c.getMatrices();
+            matrices.push();
+            matrices.translate(sx+344,y+56,0);
+            matrices.scale(3f,3f,1f);
+            c.drawItem(stack,0,0);
+            matrices.pop();
+            c.drawTextWithShadow(textRenderer,"Lv."+q.level()+"   ·   공격 +"+q.attack()+"   ·   치명타 +"+q.crit()+"%",sx,y+78,PALE);
+            c.drawTextWithShadow(textRenderer,jobName(q.job())+" 전용   ·   세트 효과 제외",sx,y+97,MUTED);
+        }else{
+            c.drawTextWithShadow(textRenderer,"Lv."+q.level()+"   ·   방어 +"+q.defense()+"   ·   치명타 +"+q.crit()+"%",sx,y+78,PALE);
+            c.drawTextWithShadow(textRenderer,BONUSES[group],sx,y+97,MUTED);
+        }
         for(int i=0;i<2;i++){
             int index=group*2+i,ry=y+125+i*38;
             int have=q.stock()[index],need=i==0?q.first():q.second();
@@ -532,13 +553,15 @@ final class RpgScreen extends Screen {
         if(page==6&&button==0){
             double mx=mouseX-x-40,my=mouseY-y-108;
             if(my>=0&&my<29&&mx>=0&&mx<738&&mx%246<236){
-                selectRecipe((int)(mx/246)*4+recipe%4);return true;
+                int tab=(int)(mx/246);
+                selectRecipe(recipe>=12?12+tab:tab*4+recipe%4);return true;
             }
-            if(mx>=14&&mx<268&&my>=86&&my<306&&(my-86)%55<48){
-                selectRecipe(recipe/4*4+(int)((my-86)/55));return true;
+            if(mx>=14&&mx<268&&my>=86&&my<316&&(my-86)%46<41){
+                int row=(int)((my-86)/46);
+                selectRecipe(row==4?12+forgeGroup():forgeGroup()*4+row);return true;
             }
             if(mx>=312&&mx<716&&my>=125&&my<201&&(my-125)%38<32){
-                selectedRegion=AREAS[recipe/4*2+(int)((my-125)/38)];page=2;return true;
+                selectedRegion=AREAS[forgeGroup()*2+(int)((my-125)/38)];page=2;return true;
             }
             ForgeQuote q=JspClient.quote;
             if(mx>=312&&mx<716&&my>=283&&my<311&&q!=null&&q.id()==recipe&&q.error().isEmpty()){

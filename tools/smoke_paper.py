@@ -296,6 +296,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
+            "Hunt forge verified 24 class weapon round trips",
             "Hunt forge verified 12 trimmed armor round trips",
             "Frontier guardians and modeled relics verified: 9", "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
             "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",

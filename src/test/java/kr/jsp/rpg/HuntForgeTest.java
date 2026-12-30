@@ -19,9 +19,15 @@ public class HuntForgeTest {
     }
     @Test public void recipesRequireAllCostsAndStorage(){
         assertNull(HuntForge.recipe(-1));
-        assertNull(HuntForge.recipe(12));
-        for(int i=0;i<12;i++){
+        assertNull(HuntForge.recipe(15));
+        for(int i=0;i<15;i++){
             var r=HuntForge.recipe(i);
+            assertEquals(i>=12,r.weapon());
+            if(r.weapon()){
+                assertEquals(i-12,r.group());
+                assertEquals(8+3*r.group(),r.attack());
+                assertEquals(0,r.defense());
+            }
             int a=r.first(),b=r.second(),g=r.gold(),l=r.level();
             assertEquals("",HuntForge.check(r,l,g,a,b,35,true));
             assertFalse(HuntForge.check(r,l-1,g,a,b,0,true).isEmpty());

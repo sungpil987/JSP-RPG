@@ -130,7 +130,43 @@ final class Equipment implements Listener {
         return item;
     }
 
+    ItemStack forgeWeapon(HuntForge.Recipe r,RpgPlugin.Job job){
+        ItemStack item=new ItemStack(job.weapon);
+        var meta=item.getItemMeta();
+        var data=meta.getPersistentDataContainer();
+        data.set(slot,PersistentDataType.STRING,"무기");
+        data.set(weapon,PersistentDataType.STRING,job.name());
+        data.set(k("relic_name"),PersistentDataType.STRING,r.title(job));
+        data.set(gearUid,PersistentDataType.STRING,UUID.randomUUID().toString());
+        data.set(req,PersistentDataType.INTEGER,r.level());
+        data.set(rarity,PersistentDataType.INTEGER,r.rank());
+        data.set(upgrade,PersistentDataType.INTEGER,0);
+        data.set(atk,PersistentDataType.INTEGER,r.attack());
+        data.set(def,PersistentDataType.INTEGER,0);
+        data.set(crit,PersistentDataType.INTEGER,r.crit());
+        meta.setUnbreakable(true);
+        meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        item.setItemMeta(meta);
+        refresh(item);
+        return item;
+    }
+
     void verifyForge(){
+        var ids=new java.util.HashSet<String>();
+        for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
+            var r=HuntForge.recipe(id);
+            var item=forgeWeapon(r,job);
+            var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
+            int model=1000+job.ordinal()*10+r.rank();
+            if(!isGear(copy)||copy.getType()!=job.weapon||!job.name().equals(str(copy,weapon))
+                    ||!"무기".equals(str(copy,slot))||!str(copy,setKey).isEmpty()
+                    ||!r.title(job).equals(str(copy,k("relic_name")))||n(copy,req)!=r.level()
+                    ||n(copy,atk)!=r.attack()||n(copy,crit)!=r.crit()||n(copy,rarity)!=r.rank()
+                    ||item.getItemMeta().getCustomModelData()!=model||copy.getItemMeta().getCustomModelData()!=model
+                    ||!str(item,gearUid).equals(str(copy,gearUid))||!ids.add(str(copy,gearUid)))
+                throw new IllegalStateException("Weapon round trip failed "+job+" "+id);
+        }
+        plugin.getLogger().info("Hunt forge verified "+ids.size()+" class weapon round trips");
         for(int id=0;id<12;id++){
             var r=HuntForge.recipe(id);
             var item=forgeArmor(r);
