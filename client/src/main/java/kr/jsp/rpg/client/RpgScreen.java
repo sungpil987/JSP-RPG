@@ -129,7 +129,7 @@ final class RpgScreen extends Screen {
         stat(c,sx,sy+121,sw,"성장 경험치",d.xp,100,d.xp+"%",0xFFB58A3D);
         rule(c,sx,sy+166,sw);
         row(c,sx,sy+181,"보유 골드",String.format("%,d",d.gold));
-        c.drawTextWithShadow(textRenderer,"공격 +"+d.attack+"   방어 +"+d.defense+"   치명타 "+d.critical()+"%",sx+195,sy+181,PALE);
+        c.drawTextWithShadow(textRenderer,"공격 +"+d.attack+"   방어 +"+d.defense+"   치명타 "+d.critical+"%",sx+195,sy+181,PALE);
         row(c,sx,sy+205,"발견한 지역",d.discoveries+" / 7");
         c.fill(sx,sy+238,sx+sw,sy+239,0xFF4B3B28);
         c.drawTextWithShadow(textRenderer,"장착 장비   ·   부위를 선택하면 가방에서 비교합니다",sx,sy+230,GOLD);
@@ -242,6 +242,7 @@ final class RpgScreen extends Screen {
         settingButton(c,sortX,sortY,100,raritySort?"정렬: 희귀도":"정렬: 기본순");
         int gx=x+14,gy=y+64,slot=54,step=59;
         int[] order=inventoryOrder(d);
+        if(selectedInventorySlot>=0&&!inventoryMatches(d,selectedInventorySlot))selectedInventorySlot=-1;
         for(int i=0;i<36;i++){
             int actual=order[i];
             int sx=gx+(i%9)*step,sy=gy+(i/9)*58;

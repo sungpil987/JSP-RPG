@@ -141,7 +141,7 @@ def main():
     if missing_set:
         raise SystemExit("Distinct set bonus regression: " + ", ".join(missing_set))
     screen_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
-    screen_contract = ['String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"}', 'for(int slot=0;slot<8;slot++)', 'item.equals("미장착")?MUTED:PALE']
+    screen_contract = ['String[] slots={"주무기","투구","갑옷","각반","장화","반지","목걸이","망토"}', 'for(int slot=0;slot<8;slot++)', 'item.equals("미장착")?MUTED:rarityColor(item)']
     missing_screen = [marker for marker in screen_contract if marker not in screen_source]
     if missing_screen:
         raise SystemExit("Accessory client screen regression: " + ", ".join(missing_screen))
