@@ -31,7 +31,6 @@ final class ClientBridge implements PluginMessageListener {
         String region=plugin.regions().idAt(p.getLocation());
         int found=plugin.regions().discoveredCount(p);
         String[] tracked=plugin.story().clientTrack(p);
-        String[] tracked=plugin.story().clientTrack(p);
         String payload=String.join("|","SYNC",Integer.toString(plugin.playerLevel(p)),
             Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
             Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
