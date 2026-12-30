@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
     static String[] trails;
+    static final TrailGuide guide=new TrailGuide();
     static int[] book;
     static ForgeQuote quote;
     static void forge(String command){
@@ -45,6 +46,7 @@ public final class JspClient implements ClientModInitializer {
 
     private static void updateCombat(net.minecraft.client.MinecraftClient client){
         if(lastWorld!=client.world){
+            guide.leaveWorld();
             lastWorld=client.world;
             combat.clear();
         }
@@ -134,6 +136,10 @@ public final class JspClient implements ClientModInitializer {
                     if(nextBook!=null)book=nextBook;
                     return;
                 }
+                if(payload.startsWith("NAV1|")){
+                    if(DATA.connected)guide.accept(payload);
+                    return;
+                }
                 if(payload.startsWith("TRAIL1|")){
                     String[] fields=payload.split("\\|",-1);
                     if(fields.length==10)trails=fields;
@@ -157,7 +163,7 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
-                trails=null;book=null;quote=null;
+                guide.clear();trails=null;book=null;quote=null;
                 focusSent=false;
                 heartbeat=0;
                 lastWorld=null;
@@ -167,8 +173,9 @@ public final class JspClient implements ClientModInitializer {
                 ticks=silence=0;
             }
             if(current==null)return;
-            if(DATA.connected&&++silence>=100){trails=null;book=null;quote=null;DATA=new RpgData();bar=null;}
+            if(DATA.connected&&++silence>=100){guide.clear();trails=null;book=null;quote=null;DATA=new RpgData();bar=null;}
             updateCombat(client);
+            if(client.player!=null)guide.route(client.player.getX(),client.player.getY(),client.player.getZ());
             handleSkills(client);
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(ClientPlayNetworking.canSend(CHANNEL)&&ticks++%10==0){

@@ -207,6 +207,18 @@ final class FrontierTrails {
         int sector=Math.floorMod((int)Math.round(Math.atan2(dx,-dz)*4/Math.PI),8);
         return new String[]{"북","북동","동","남동","남","남서","서","북서"}[sector]+" "+Math.round(Math.hypot(dx,dz))+"m";
     }
+    String navigation(RpgPlugin p,Player player,String zone){
+        StringBuilder out=new StringBuilder("NAV1");
+        for(Site site:SITES){
+            Location dest=centers.get(site);
+            out.append('|').append(site.name).append('~');
+            if(dest==null){out.append('-');continue;}
+            out.append(found(p,player,site)?'1':'0');
+            if(zone.equals(site.zone)&&dest.getWorld()==player.getWorld())
+                out.append('~').append(dest.getX()).append('~').append(dest.getY()).append('~').append(dest.getZ());
+        }
+        return out.toString();
+    }
     String status(RpgPlugin p,Player player,RuinGuardians guardians){
         StringBuilder out=new StringBuilder("TRAIL1");
         Location here=player.getLocation();

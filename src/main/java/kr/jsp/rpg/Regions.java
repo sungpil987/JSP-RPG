@@ -43,6 +43,7 @@ final class Regions implements Listener {
     void verifyGuardians(){guardians.verify(p,trails);}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void guardianDeath(EntityDeathEvent event){guardians.defeated(p,event.getEntity());}
+    String navigation(Player player,String zone){return trails.navigation(p,player,zone);}
     String trailStatus(Player player){return trails.status(p,player,guardians);}
     void start(){ensureFrontier();installTrails(trails);Bukkit.getScheduler().runTaskTimer(p,guardians::tick,4L,4L);if(Boolean.getBoolean("jsp.rpg.verify-trails"))installTrails(new FrontierTrails());Bukkit.getScheduler().runTaskTimer(p,this::update,40,40);}
     private void installTrails(FrontierTrails trails){

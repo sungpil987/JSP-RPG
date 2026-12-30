@@ -37,8 +37,28 @@ final class RpgHud {
             int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?panelFloor-62:12;
             c.fill(mapX,mapY,mapX+mapW,mapY+54,0xB516120D);c.fill(mapX,mapY,mapX+mapW,mapY+1,0xFFE0BD78);
             drawMiniMap(c,mapX+7,mapY+9);
-            c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
-            c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
+            var guide=JspClient.guide;
+            var site=guide.target();
+            if(guide.group()>=0&&player!=null){
+                String name=site==null?"자동 탐사":site.name();
+                String line=new String[]{"서리 봉우리","붉은 모래","화염 분화구"}[guide.group()]+" 이동";
+                if(site!=null&&site.local()){
+                    double px=player.getX(),py=player.getY(),pz=player.getZ();
+                    line=site.direction(px,py,pz,player.getYaw())+" "+Math.round(site.distance(px,py,pz))+"m";
+                    double dx=site.x()-px,dz=site.z()-pz;
+                    double factor=Math.max(1,Math.max(Math.abs(dx),Math.abs(dz))/14);
+                    int mx=mapX+7+MINI_CELLS+(int)Math.round(dx/factor);
+                    int my=mapY+9+MINI_CELLS+(int)Math.round(dz/factor);
+                    c.fill(mx-2,my-2,mx+3,my+3,0xFF291C0D);
+                    c.fill(mx-1,my-1,mx+2,my+2,0xFFFFD264);
+                }
+                c.drawTextWithShadow(font,font.trimToWidth(name,mapW-48),mapX+44,mapY+7,0xFFFFD987);
+                c.drawTextWithShadow(font,font.trimToWidth(line,mapW-48),mapX+44,mapY+22,0xFFFFF0D5);
+                c.drawTextWithShadow(font,(guide.automatic()?"자동":"지정")+"  "+guide.count(guide.group(),true)+"/"+guide.count(guide.group(),false),mapX+44,mapY+37,0xFFA4D5B4);
+            }else{
+                c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
+                c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
+            }
         }
         if(cfg.showVitals){
             int barW=Math.min(W<460?260:300,Math.max(120,W-32)),x=(W-barW)/2,y=bottom-36;

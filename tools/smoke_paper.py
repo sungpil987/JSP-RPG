@@ -46,6 +46,7 @@ def main():
     with tempfile.TemporaryDirectory() as classes:
         subprocess.run(["javac", "-encoding", "UTF-8", "--release", "17", "-d", classes,
                         str(ROOT / "src/main/java/kr/jsp/rpg/UiProtocol.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/TrailGuide.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/RpgData.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/SkillBar.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/CombatPanel.java"),

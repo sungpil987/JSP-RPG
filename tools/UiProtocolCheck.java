@@ -66,6 +66,27 @@ public final class UiProtocolCheck {
             if (version >= 4) check(data.inventoryInfo[35].attack()==8 && data.inventoryInfo[35].locked()==(version>=5));
             if (version == 7) check(data.accessories[2].equals("별 망토"));
         }
+        TrailGuide guide=new TrailGuide();
+        String nav="NAV1|월광~0~10~64~0|빙정~0~0~64~6|별빛~-"+ "|원격~0".repeat(6);
+        check(guide.accept(read(UiProtocol.frame(nav))));
+        check(guide.count(0,false)==2&&guide.count(0,true)==0);
+        guide.start(0);guide.route(0,64,0);
+        check(guide.pin()==1&&guide.target().direction(0,64,0,0).equals("직진"));
+        check(guide.target().direction(0,64,0,90).equals("왼쪽"));
+        check(guide.target().direction(0,64,1.5,0).equals("도착"));
+        check(guide.target().direction(0,58,6,0).equals("위쪽"));
+        check(!guide.accept(nav.replace("10","NaN"))&&!guide.accept(nav+"|extra"));
+        guide.route(10,64,0);check(guide.pin()==1);
+        check(guide.accept(nav.replace("빙정~0","빙정~1")));
+        guide.route(0,64,0);check(guide.pin()==0&&guide.target().direction(0,64,0,0).equals("왼쪽"));
+        guide.accept(nav.replace("월광~0","월광~1").replace("빙정~0","빙정~1"));
+        guide.route(0,64,0);check(guide.group()==-1);
+        guide.select(2);check(guide.target()==null);
+        guide.select(0);guide.leaveWorld();check(!guide.target().local());
+        guide.select(0);check(guide.target()==null);
+        guide.start(2);guide.route(0,64,0);check(guide.automatic()&&guide.target()==null);
+        guide.clear();check(guide.group()==-1&&guide.site(0)==null);
+        System.out.println("Trail guide passed: route, remote world, yaw, arrival, discovery, malformed packets");
         RpgData gearData=new RpgData();
         String snapshot="LOAD1|WARRIOR|10|0|4|0|8|1"+"|0|0|0".repeat(5)+"|3|4|2";
         gearData.acceptLoadout(read(UiProtocol.frame(snapshot)));

@@ -527,6 +527,10 @@ final class RpgScreen extends Screen {
         c.fill(x,y+24,x+w,y+25,0xFF6B5030);c.fill(x,y+1,x+1,y+24,0xFF6B5030);c.fill(x+w-1,y+1,x+w,y+24,0xFF6B5030);
         c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+8,PALE);
     }
+    private static final net.minecraft.util.Identifier COMPASS=routeArt("compass"),ATLAS=routeArt("map"),TOWER=routeArt("tower");
+    private static net.minecraft.util.Identifier routeArt(String key){
+        return new net.minecraft.util.Identifier("jsp_rpg","textures/skills/route_"+key+".png");
+    }
     private void world(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         if(selectedRegion.isEmpty())selectedRegion=regionIndex(d.region)>=0?d.region:"haven";
@@ -553,6 +557,20 @@ final class RpgScreen extends Screen {
         node(c,x+mapW*.30,y+mapH*.75,"붉은 모래","dunes",d,selectedRegion);
         node(c,x+mapW*.81,y+mapH*.36,"화염 분화구","volcano",d,selectedRegion);
         int sx=x+mapW+18,sy=y+8,sw=w-mapW-18,idx=Math.max(0,regionIndex(selectedRegion));
+        var guide=JspClient.guide;
+        int g=idx-4;
+        c.fill(x,y+288,x+mapW,y+358,0xFF201911);
+        c.drawTexture(ATLAS,x+9,y+296,0,0,26,26,26,26);
+        String label=g>=0?"권역 탐사   "+guide.count(g,true)+" / "+guide.count(g,false):"설원 · 사막 · 화산에서 유적 탐사";
+        c.drawTextWithShadow(textRenderer,label,x+42,y+304,GOLD);
+        String tracking=guide.group()<0?"추적 없음":(guide.automatic()?"자동 탐사":"직접 지정")+" · "+
+            (guide.target()==null?regionLabel(AREAS[guide.group()+3]):guide.target().name());
+        c.drawTextWithShadow(textRenderer,tracking,x+12,y+333,PALE);
+        boolean available=g>=0&&d.connected&&d.regionAvailable[idx]&&guide.count(g,false)>guide.count(g,true);
+        mapButton(c,x+232,y+297,126,available?"미발견 자동 안내":g<0?"권역 선택":!d.regionAvailable[idx]?"지역 잠김":guide.count(g,false)==0?"유적 없음":"탐사 완료",available);
+        mapButton(c,x+364,y+297,78,"해제",guide.group()>=0);
+        c.drawTextWithShadow(textRenderer,JspClient.HUD.showMap?"유적 선택 → 미니맵 안내":"HUD 설정에서 미니맵 켜기",x+234,y+333,MUTED);
+        c.drawTexture(COMPASS,sx+sw-25,sy-4,0,0,20,20,20,20);
         c.drawTextWithShadow(textRenderer,"대륙 탐험",sx,sy,GOLD);rule(c,sx,sy+18,sw);
         row(c,sx,sy+32,"현재 위치",regionName(d.region));
         row(c,sx,sy+55,"발견 지역",d.discoveries+" / 7");
@@ -573,7 +591,11 @@ final class RpgScreen extends Screen {
             for(int i=0;i<3;i++){
                 String site=JspClient.trails[1+(idx-4)*3+i];
                 int color=site.endsWith("완료")?0xFF9FCB9B:site.endsWith("미설치")?MUTED:PALE;
-                c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(site,sw-8),sx,sy+287+i*17,color);
+                int ry=sy+283+i*17;
+                boolean pinned=guide.pin()==g*3+i;
+                c.fill(sx,ry,sx+sw-8,ry+16,pinned?0xFF594729:0xFF241F19);
+                c.drawTexture(TOWER,sx+3,ry+1,0,0,14,14,14,14);
+                c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(site,sw-32),sx+21,ry+4,pinned?GOLD:color);
             }
         }else c.drawTextWithShadow(textRenderer,"지역 웨이스톤으로도 이동 가능",sx,sy+270,0xFF998A73);
     }
@@ -732,6 +754,18 @@ final class RpgScreen extends Screen {
                 if(Math.pow(mouseX-nx,2)+Math.pow(mouseY-ny,2)<=144){selectedRegion=ids[i];return true;}
             }
             int sideX=sx+mapW+18,sideY=sy+8,sideW=sw-mapW-18,idx=Math.max(0,regionIndex(selectedRegion));
+            var guide=JspClient.guide;
+            if(button==0&&mouseY>=sy+297&&mouseY<sy+325){
+                if(mouseX>=sx+364&&mouseX<sx+442){guide.stop();return true;}
+                if(mouseX>=sx+232&&mouseX<sx+358&&idx>=4&&d.connected&&d.regionAvailable[idx]){
+                    guide.start(idx-4);return true;
+                }
+            }
+            double rowY=mouseY-sideY-283;
+            if(button==0&&idx>=4&&d.connected&&d.regionAvailable[idx]&&JspClient.trails!=null
+                    &&mouseX>=sideX&&mouseX<sideX+sideW-8&&rowY>=0&&rowY<51&&rowY%17<16){
+                guide.select((idx-4)*3+(int)(rowY/17));return true;
+            }
             if(mouseX>=sideX&&mouseX<=sideX+sideW-8&&mouseY>=sideY+184&&mouseY<=sideY+212
                 &&d.connected&&d.regionAvailable[idx]&&!d.travelCooling&&!selectedRegion.equals(d.region)){
                 JspClient.travelRegion(selectedRegion);return true;
