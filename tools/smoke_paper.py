@@ -93,8 +93,18 @@ def main():
     if missing_minimap:
         raise SystemExit("Terrain minimap regression guard failed: " + ", ".join(missing_minimap))
     client_source = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "RpgScreen.java").read_text(encoding="utf-8")
-    if 'drawCenteredTextWithShadow(textRenderer,"해제"' not in client_source or "unequipEquipmentSlot(slot)" not in client_source:
-        raise SystemExit("Client equipment unequip UI regression")
+    client_contract = [
+        'drawCenteredTextWithShadow(textRenderer,"해제"',
+        "unequipEquipmentSlot(slot)",
+        'raritySort?"정렬: 희귀도":"정렬: 기본순"',
+        "int[] order=inventoryOrder(d)",
+        "int slot=inventoryOrder(JspClient.DATA)[visualSlot]",
+        "button==1",
+        "희귀도 정렬은 빈 칸을",
+    ]
+    missing_client = [marker for marker in client_contract if marker not in client_source]
+    if missing_client:
+        raise SystemExit("Client inventory management regression: " + ", ".join(missing_client))
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
