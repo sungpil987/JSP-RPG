@@ -303,16 +303,16 @@ final class RpgScreen extends Screen {
         settingButton(c,bx+68,by,38,"+");
         c.drawTextWithShadow(textRenderer,"HUD 크기",x+18,by+2,PALE);
         c.drawTextWithShadow(textRenderer,"전체 HUD 크기를 조절",x+18,by+16,MUTED);
-        String[] titles={"캐릭터·골드 패널","미니맵","퀘스트 추적","생명력·마나·경험치","상태 패널 위치","미니맵 위치","퀘스트 카드 위치","전투 퀵슬롯"};
-        String[] details={"레벨, 직업, 골드 표시","현재 권역과 발견 수 표시","서버에서 추적 중인 목표 표시","화면 아래 상태 게이지 표시","위쪽 / 아래쪽","위쪽 / 아래쪽","오른쪽 / 왼쪽","조작 설정의 JSP-RPG에서 스킬 키 변경"};
-        boolean[] values={cfg.showIdentity,cfg.showMap,cfg.showQuest,cfg.showVitals,cfg.statusBottom,cfg.mapBottom,cfg.questLeft,cfg.showSkills};
+        String[] titles={"캐릭터·골드 패널","미니맵","퀘스트 추적","생명력·마나·경험치","상태 패널 위치","미니맵 위치","퀘스트 카드 위치","전투 퀵슬롯","전투 정보창"};
+        String[] details={"레벨, 직업, 골드 표시","현재 권역과 발견 수 표시","서버에서 추적 중인 목표 표시","화면 아래 상태 게이지 표시","위쪽 / 아래쪽","위쪽 / 아래쪽","오른쪽 / 왼쪽","조작 설정의 JSP-RPG에서 스킬 키 변경","대상 체력과 피해 집계 · 끄면 서버 기본 표시"};
+        boolean[] values={cfg.showIdentity,cfg.showMap,cfg.showQuest,cfg.showVitals,cfg.statusBottom,cfg.mapBottom,cfg.questLeft,cfg.showSkills,cfg.showCombat};
         for(int i=0;i<titles.length;i++){
-            int ry=y+99+i*34;
+            int ry=y+99+i*28;
             c.drawTextWithShadow(textRenderer,titles[i],x+18,ry,PALE);
             c.drawTextWithShadow(textRenderer,details[i],x+18,ry+13,MUTED);
-            String value=(i<4||i==7)?(values[i]?"표시":"숨김"):values[i]?(i==6?"왼쪽":"아래쪽"):(i==6?"오른쪽":"위쪽");
+            String value=(i<4||i>=7)?(values[i]?"표시":"숨김"):values[i]?(i==6?"왼쪽":"아래쪽"):(i==6?"오른쪽":"위쪽");
             settingButton(c,bx,ry-2,106,value);
-            if(i<titles.length-1)c.fill(x+18,ry+29,x+w-18,ry+30,0xFF3A2D20);
+            if(i<titles.length-1)c.fill(x+18,ry+26,x+w-18,ry+27,0xFF3A2D20);
         }
     }
     private void settingButton(DrawContext c,int x,int y,int w,String label){
@@ -476,10 +476,10 @@ final class RpgScreen extends Screen {
                 if(mouseX>=bx+68&&mouseX<bx+106){JspClient.HUD.scale=Math.min(1.4f,JspClient.HUD.scale+.05f);JspClient.HUD.save();return true;}
             }
             if(mouseX>=bx&&mouseX<bx+106){
-                int index=(int)Math.floor((mouseY-(sy+97))/34);
-                if(index>=0&&index<8&&mouseY<sy+97+index*34+26){
+                int index=(int)Math.floor((mouseY-(sy+97))/28);
+                if(index>=0&&index<9&&mouseY<sy+97+index*28+25){
                     RpgHudConfig cfg=JspClient.HUD;
-                    switch(index){case 0->cfg.showIdentity=!cfg.showIdentity;case 1->cfg.showMap=!cfg.showMap;case 2->cfg.showQuest=!cfg.showQuest;case 3->cfg.showVitals=!cfg.showVitals;case 4->cfg.statusBottom=!cfg.statusBottom;case 5->cfg.mapBottom=!cfg.mapBottom;case 6->cfg.questLeft=!cfg.questLeft;case 7->cfg.showSkills=!cfg.showSkills;}
+                    switch(index){case 0->cfg.showIdentity=!cfg.showIdentity;case 1->cfg.showMap=!cfg.showMap;case 2->cfg.showQuest=!cfg.showQuest;case 3->cfg.showVitals=!cfg.showVitals;case 4->cfg.statusBottom=!cfg.statusBottom;case 5->cfg.mapBottom=!cfg.mapBottom;case 6->cfg.questLeft=!cfg.questLeft;case 7->cfg.showSkills=!cfg.showSkills;case 8->cfg.showCombat=!cfg.showCombat;}
                     cfg.save();return true;
                 }
             }

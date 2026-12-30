@@ -20,6 +20,27 @@ public final class JspClient implements ClientModInitializer {
     private static KeyBinding menuKey;
     private static final KeyBinding[] skills=new KeyBinding[4];
     static SkillBar bar;
+    static final CombatPanel combat=new CombatPanel();
+    private static boolean focusSent;
+    private static int heartbeat;
+    private static net.minecraft.client.world.ClientWorld lastWorld;
+
+    private static void updateCombat(net.minecraft.client.MinecraftClient client){
+        if(lastWorld!=client.world){
+            lastWorld=client.world;
+            combat.clear();
+        }
+        boolean enabled=HUD.showCombat&&DATA.connected&&client.player!=null&&!client.player.isDead();
+        if(!enabled)combat.clear();
+        if(!ClientPlayNetworking.canSend(CHANNEL))return;
+        if(enabled!=focusSent||(enabled&&++heartbeat>=40)){
+            PacketByteBuf message=PacketByteBufs.create();
+            message.writeString(enabled?"FOCUS1":"FOCUS0");
+            ClientPlayNetworking.send(CHANNEL,message);
+            focusSent=enabled;
+            heartbeat=0;
+        }
+    }
     static long now(){return System.nanoTime()/1_000_000L;}
     static String keyName(int i){return skills[i].getBoundKeyLocalizedText().getString();}
 
@@ -82,6 +103,10 @@ public final class JspClient implements ClientModInitializer {
             String payload=buf.readString(32767);
             client.execute(()->{
                 if(client.getNetworkHandler()!=handler || session!=handler)return;
+                if(payload.startsWith("TARGET1")||payload.startsWith("HIT1|")){
+                    if(focusSent&&HUD.showCombat)combat.accept(payload,now());
+                    return;
+                }
                 if(payload.startsWith("SK1|")){
                     SkillBar update=SkillBar.parse(payload,now());
                     if(update!=null)bar=update;
@@ -96,12 +121,17 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
+                focusSent=false;
+                heartbeat=0;
+                lastWorld=null;
+                combat.clear();
                 bar=null;
                 DATA=new RpgData();
                 ticks=silence=0;
             }
             if(current==null)return;
             if(DATA.connected&&++silence>=100){DATA=new RpgData();bar=null;}
+            updateCombat(client);
             handleSkills(client);
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(ClientPlayNetworking.canSend(CHANNEL)&&ticks++%10==0){

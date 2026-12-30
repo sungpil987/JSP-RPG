@@ -26,6 +26,8 @@ final class Visuals implements Listener {
     private final Set<TextDisplay> damageTexts=new HashSet<>();
     private final Map<UUID,String> packStatus=new HashMap<>();
     private final Map<UUID,CombatFeed> recentDamage=new HashMap<>();
+    private final Map<UUID,Long> focusUntil=new HashMap<>();
+    private final Set<UUID> aiming=new HashSet<>();
     private HttpServer http;
     private byte[] packHash;
     private String packUrl;
@@ -36,6 +38,7 @@ final class Visuals implements Listener {
     private final String[] secondary={"지면 강타","서리 폭발","화살 폭풍","독무","수호의 빛","망자의 고리","폭풍 창격","기공파"};
     Visuals(RpgPlugin plugin,NamespacedKey key){p=plugin;weapon=key;rarity=new NamespacedKey(p,"rarity");gearSlot=new NamespacedKey(p,"gear_slot");menuKey=new NamespacedKey(p,"menu_compass");creatureBoss=new NamespacedKey(p,"creature_boss");}
     void start(){
+        Bukkit.getScheduler().runTaskTimer(p,this::updateFocus,4L,4L);
         try(InputStream in=p.getResource("jsp-pack.zip")){
             if(in==null)throw new IOException("Missing bundled resource pack");
             byte[] data=in.readAllBytes();packHash=MessageDigest.getInstance("SHA-1").digest(data);
@@ -60,7 +63,7 @@ final class Visuals implements Listener {
         }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
         for(Player player:Bukkit.getOnlinePlayers())prepare(player);
     }
-    void stop(){if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
+    void stop(){focusUntil.clear();aiming.clear();if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
     void sendPack(Player player){
         p.equipment().refreshAccessoryModels(player);
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
@@ -84,7 +87,7 @@ final class Visuals implements Listener {
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
     private void toggle(Player player,String key){if(key.equals("damage"))recentDamage.remove(player.getUniqueId());p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
-    @EventHandler public void quit(PlayerQuitEvent e){packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
+    @EventHandler public void quit(PlayerQuitEvent e){focusMode(e.getPlayer(),false);packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
     private void prepare(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         for(ItemStack i:player.getInventory().getContents())if(isCompass(i))return;
@@ -122,6 +125,55 @@ final class Visuals implements Listener {
         if(e.getHand()!=EquipmentSlot.HAND||!isCompass(e.getItem()))return;
         if(e.getAction()==Action.RIGHT_CLICK_AIR||e.getAction()==Action.RIGHT_CLICK_BLOCK){e.setCancelled(true);open(e.getPlayer(),"main");}
     }
+    // Only clients renewing this lease replace the vanilla target and damage overlays.
+    void focusMode(Player player,boolean enabled){
+        UUID id=player.getUniqueId();
+        if(enabled){
+            focusUntil.put(id,nowMillis()+5000);
+            clearTarget(player);
+        }else{
+            focusUntil.remove(id);
+            aiming.remove(id);
+        }
+    }
+
+    private boolean focused(Player player){
+        return focusUntil.getOrDefault(player.getUniqueId(),Long.MIN_VALUE)>nowMillis()&&flag(player,"hud");
+    }
+
+    private void combatMessage(Player player,String message){
+        byte[] frame=UiProtocol.frame(message);
+        if(frame!=null)player.sendPluginMessage(p,ClientBridge.CHANNEL,frame);
+    }
+
+    private void updateFocus(){
+        long now=nowMillis();
+        for(Iterator<Map.Entry<UUID,Long>> it=focusUntil.entrySet().iterator();it.hasNext();){
+            var entry=it.next();
+            UUID id=entry.getKey();
+            Player player=Bukkit.getPlayer(id);
+            if(player==null||entry.getValue()<=now){
+                it.remove();
+                aiming.remove(id);
+                continue;
+            }
+            Monster mob=!player.isDead()&&flag(player,"hud")&&flag(player,"target")?target(player):null;
+            if(mob==null||mob.isDead()||!mob.isValid()){
+                if(aiming.remove(id))combatMessage(player,"TARGET1");
+                continue;
+            }
+            String name=mob.getCustomName();
+            if(name==null||name.isBlank())name=mob.getType().name().replace('_',' ');
+            name=ChatColor.stripColor(name).replace('|','/').replace('\n',' ').replace('\r',' ');
+            if(name.length()>96)name=name.substring(0,96);
+            double max=mob.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
+            boolean boss=mob.getPersistentDataContainer().has(creatureBoss,PersistentDataType.BYTE);
+            int distance=(int)Math.round(player.getLocation().distance(mob.getLocation()));
+            combatMessage(player,"TARGET1|"+mob.getEntityId()+"|"+mob.getHealth()+"|"+max+"|"+distance+"|"+(boss?1:0)+"|"+name);
+            aiming.add(id);
+        }
+    }
+
     void hud(Player player){
         boolean show=flag(player,"hud");
         BossBar b=bars.get(player.getUniqueId());
@@ -129,6 +181,11 @@ final class Visuals implements Listener {
         double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
         if(b==null){b=Bukkit.createBossBar("",BarColor.RED,BarStyle.SEGMENTED_10);b.addPlayer(player);bars.put(player.getUniqueId(),b);}
         b.setVisible(true);b.setTitle("§c♥ "+(int)Math.ceil(player.getHealth())+" / "+(int)max+"   §6Lv."+p.playerLevel(player)+" §f"+p.jobLabel(player));b.setProgress(Math.max(0,Math.min(1,player.getHealth()/max)));
+        if(focused(player)){
+            CombatFeed feed=recentDamage.get(player.getUniqueId());
+            if(feed!=null&&feed.render(nowMillis()).isEmpty())recentDamage.remove(player.getUniqueId());
+            return;
+        }
         Monster target=flag(player,"target")?target(player):null;
         if(target==null||target.getPersistentDataContainer().has(creatureBoss,PersistentDataType.BYTE))clearTarget(player);else{
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
@@ -157,7 +214,9 @@ final class Visuals implements Listener {
 
     private void feedback(Player player,double amount,boolean outgoing,boolean critical){
         CombatFeed feed=recentDamage.computeIfAbsent(player.getUniqueId(),id->new CombatFeed());
-        player.sendActionBar(feed.hit(nowMillis(),amount,outgoing,critical));
+        String summary=feed.hit(nowMillis(),amount,outgoing,critical);
+        if(focused(player))combatMessage(player,feed.snapshot(outgoing));
+        else player.sendActionBar(summary);
     }
 
     void damage(Player player,Entity mob,double amount,boolean critical){

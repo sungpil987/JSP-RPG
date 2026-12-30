@@ -4,6 +4,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CombatFeedTest {
+    @Test public void clientSnapshotsReuseTheDisplayedBurst() {
+        var feed = new CombatFeed();
+        feed.hit(1,1.25,true,true);
+        feed.hit(2,2.25,true,false);
+        feed.hit(3,.01,false,true);
+        assertEquals("HIT1|O|3.5|2|1",feed.snapshot(true));
+        assertEquals("HIT1|I|<0.1|1|0",feed.snapshot(false));
+    }
+
     @Test public void retaliationKeepsBothNumbersWithIndependentExpiry() {
         var feed = new CombatFeed();
         feed.hit(0,12,true,true);

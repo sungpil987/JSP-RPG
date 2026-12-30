@@ -38,7 +38,8 @@ final class RpgHud {
             bar(c,x,y+23,barW,4,d.xp,100,0xFFE5BE60);bar(c,x,y+30,barW,5,d.mana,Math.max(1,d.maxMana),0xFF438DC4);
         }
         if(skills)drawSkills(c,W,stripTop,d,JspClient.bar);
-        if(cfg.showQuest&&!d.questTitle.isEmpty()){
+        boolean fighting=cfg.showCombat&&drawCombat(c,W,cfg.questLeft,JspClient.combat,JspClient.now());
+        if(cfg.showQuest&&!d.questTitle.isEmpty()&&(!fighting||W>=480)){
             int cardW=Math.min(210,Math.max(148,W-24)),qx=cfg.questLeft?12:W-cardW-12,qy=76;
             c.fill(qx,qy,qx+cardW,qy+47,0xC916120D);c.fill(qx,qy,qx+cardW,qy+1,0xFFE0BD78);
             c.drawTextWithShadow(font,"퀘스트 추적",qx+8,qy+6,0xFFE5C77E);
@@ -48,6 +49,48 @@ final class RpgHud {
         if(!d.connected)c.drawCenteredTextWithShadow(font,"JSP-RPG 서버 데이터 연결 대기",W/2,H-61,0xFFB9B2A7);
         c.getMatrices().pop();
     }
+    private static boolean drawCombat(DrawContext c,int width,boolean questLeft,CombatPanel panel,long now){
+        var target=panel.target(now);
+        var dealt=panel.hit(true,now);
+        var taken=panel.hit(false,now);
+        if(target==null&&dealt==null&&taken==null)return false;
+        var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        int w=240,x=(width-w)/2,y=72;
+        if(width>=480){
+            x=questLeft?Math.max(228,x):Math.min(x,width-228-w);
+        }
+        if(target!=null){
+            int gold=target.boss()?0xFFFFB956:0xFFE1C490;
+            c.fill(x,y,x+w,y+28,0xE6131011);
+            c.fill(x,y,x+w,y+1,gold);
+            String title=(target.boss()?"◆ ":"")+target.name()+" · "+target.distance()+"m";
+            String life=(int)Math.ceil(target.hp())+" / "+(int)Math.ceil(target.max());
+            int right=x+w-7-font.getWidth(life);
+            c.drawTextWithShadow(font,font.trimToWidth(title,Math.max(0,right-x-13)),x+6,y+5,gold);
+            c.drawTextWithShadow(font,life,right,y+5,0xFFFFEDE0);
+            int fill=(int)Math.ceil((w-12)*target.hp()/target.max());
+            int trail=(int)Math.ceil((w-12)*panel.trail(now)/target.max());
+            c.fill(x+6,y+17,x+w-6,y+23,0xFF41262C);
+            c.fill(x+6,y+17,x+6+trail,y+23,0xFFFFCC83);
+            c.fill(x+6,y+17,x+6+fill,y+23,target.boss()?0xFFAE4D9B:0xFFC64245);
+            c.fill(x+6,y+17,x+6+fill,y+18,0xFFFA9490);
+            y+=30;
+        }
+        if(dealt!=null)hitCard(c,x,y,dealt,true);
+        if(taken!=null)hitCard(c,x+122,y,taken,false);
+        return true;
+    }
+
+    private static void hitCard(DrawContext c,int x,int y,CombatPanel.Hit hit,boolean outgoing){
+        var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+        int color=!outgoing?0xFFFF8A86:hit.criticals()>0?0xFFFFCE61:0xFFA3E2D0;
+        String text=(outgoing?"준 ":"받은 ")+hit.amount()+(hit.count()>1?" · "+hit.count()+"회":"")
+            +(hit.criticals()>0?" ✦"+hit.criticals():"");
+        c.fill(x,y,x+118,y+17,0xE6131011);
+        c.fill(x,y,x+2,y+17,color);
+        c.drawTextWithShadow(font,font.trimToWidth(text,110),x+5,y+5,color);
+    }
+
     private static void drawSkills(DrawContext c,int width,int y,RpgData d,SkillBar bar){
         var font=net.minecraft.client.MinecraftClient.getInstance().textRenderer;
         long now=JspClient.now();

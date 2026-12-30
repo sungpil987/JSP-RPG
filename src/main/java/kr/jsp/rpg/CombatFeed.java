@@ -42,6 +42,12 @@ final class CombatFeed {
         return render(now);
     }
 
+    String snapshot(boolean outgoing) {
+        Burst burst = outgoing ? dealt : taken;
+        return "HIT1|" + (outgoing ? "O" : "I") + "|" + number(burst.total)
+            + "|" + burst.count + "|" + burst.criticals;
+    }
+
     String render(long now) {
         String out = dealt.render(now,true), in = taken.render(now,false);
         if (out.isEmpty()) return in;

@@ -83,6 +83,25 @@ public final class UiProtocolCheck {
         check(SkillBar.parse(skills.replace("1250","3001"),1000)==null);
         check(SkillBar.parse(skills.replace("1250","-1"),1000)==null);
         check(SkillBar.parse(skills+"|0",1000)==null);
+        CombatPanel panel=new CombatPanel();
+        panel.accept(read(UiProtocol.frame("TARGET1|4|80|100|8|1|숲의 군주")),100);
+        check(panel.target(100).boss()&&panel.target(100).name().equals("숲의 군주"));
+        panel.accept("TARGET1|4|50|100|7|1|숲의 군주",300);
+        check(panel.trail(300)==80&&panel.trail(525)==65&&panel.trail(750)==50);
+        panel.accept("TARGET1|5|12|20|3|0|묘목",800);
+        panel.accept("TARGET1|5|NaN|20|3|0|묘목",900);
+        check(panel.trail(900)==12&&panel.target(1450)==null);
+        panel.accept("TARGET1|5|10|20|3|0|묘목",1500);
+        panel.accept("TARGET1",1501);
+        check(panel.target(1501)==null);
+        panel.accept("HIT1|O|3.5|2|1",1600);
+        panel.accept("HIT1|I|<0.1|1|0",1900);
+        panel.accept("HIT1|O|4.0|1|3",2000);
+        check(panel.hit(true,2000).criticals()==1&&panel.hit(true,2000).count()==2);
+        check(panel.hit(true,2900)==null&&panel.hit(false,2900).amount().equals("<0.1"));
+        panel.clear();
+        check(panel.hit(false,2900)==null);
+        System.out.println("Combat panel passed: trail, target swap, clear, packet validation and independent hits");
         System.out.println("Combat quickbar passed: four keys, cooldown, mana, weapon, level and expiry");
         System.out.println("UI protocol passed: framing, commands, malformed packets, Korean SYNC1-7, gear and regions");
     }

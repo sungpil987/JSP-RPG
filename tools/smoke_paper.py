@@ -41,6 +41,7 @@ def main():
                         str(ROOT / "src/main/java/kr/jsp/rpg/UiProtocol.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/RpgData.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/SkillBar.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/CombatPanel.java"),
                         str(ROOT / "tools/UiProtocolCheck.java")], check=True)
         subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")
@@ -224,7 +225,9 @@ def main():
         'floatDamage(target.getLocation().add(0,1.8,0),"§c§l-"+number)',
         'feedback(target,event.getFinalDamage(),false,false)',
         'feedback(player,amount,true,critical)',
-        'player.sendActionBar(feed.hit(nowMillis(),amount,outgoing,critical))',
+        'String summary=feed.hit(nowMillis(),amount,outgoing,critical)',
+        'if(focused(player))combatMessage(player,feed.snapshot(outgoing))',
+        'else player.sendActionBar(summary)',
     ]
     missing_visual = [marker for marker in visual_contract if marker not in visual_source]
     if missing_visual:

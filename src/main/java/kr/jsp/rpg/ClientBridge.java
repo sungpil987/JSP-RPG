@@ -22,7 +22,10 @@ final class ClientBridge implements PluginMessageListener {
     @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
         if(!CHANNEL.equals(channel))return;
         String request=UiProtocol.request(bytes);
-        if("SYNC".equals(request))send(player,1);
+        if("FOCUS1".equals(request)||"FOCUS0".equals(request)){
+            plugin.visuals().focusMode(player,"FOCUS1".equals(request));
+        }
+        else if("SYNC".equals(request))send(player,1);
         else if("SYNC2".equals(request))send(player,2);
         else if("SYNC3".equals(request))send(player,3);
         else if("SYNC4".equals(request))send(player,4);
