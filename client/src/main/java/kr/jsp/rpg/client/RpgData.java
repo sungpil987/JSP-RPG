@@ -20,7 +20,35 @@ final class RpgData {
     volatile int[] regionLevels={1,1,5,12,15,18,22};
     volatile boolean travelCooling=false,connected=false;
 
-    record GearInfo(String slot,int rarity,int upgrade,int requiredLevel,int attack,int defense,int critical,String job,boolean locked){}
+    static final java.util.List<String> SLOTS=java.util.List.of("무기","투구","갑옷","각반","장화","반지","목걸이","망토");
+    record Stats(int attack,int defense,int crit){}
+    private Stats[] baseline;
+    String jobId="";
+    void acceptLoadout(String payload){
+        String[] f=payload.split("\\|",-1);
+        if(f.length!=26||!f[0].equals("LOAD1")||!f[1].matches("[A-Z]{1,24}"))return;
+        Stats[] next=new Stats[8];
+        try{
+            for(int i=0;i<8;i++){
+                int pos=2+i*3;
+                int a=Integer.parseInt(f[pos]),d=Integer.parseInt(f[pos+1]),c=Integer.parseInt(f[pos+2]);
+                if(a<0||d<0||c<0)return;
+                next[i]=new Stats(a,d,c);
+            }
+        }catch(NumberFormatException invalid){return;}
+        baseline=next;
+        jobId=f[1];
+    }
+    Stats comparison(GearInfo info){
+        int i=SLOTS.indexOf(info.slot());
+        if(i<0||baseline==null)return null;
+        var old=baseline[i];
+        return new Stats(info.effectiveAttack()-old.attack(),info.effectiveDefense()-old.defense(),info.critical()-old.crit());
+    }
+    record GearInfo(String slot,int rarity,int upgrade,int requiredLevel,int attack,int defense,int critical,String job,boolean locked){
+        int effectiveAttack(){return attack>0?attack+2*upgrade:0;}
+        int effectiveDefense(){return defense>0?defense+upgrade:0;}
+    }
     RpgData(){for(int i=0;i<inventoryGear.length;i++){inventoryGear[i]="";inventoryInfo[i]=new GearInfo("",0,0,0,0,0,0,"",false);}}
 
     void accept(String message){

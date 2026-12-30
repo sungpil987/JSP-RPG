@@ -162,6 +162,19 @@ final class Equipment implements Listener {
     private ForgeStats itemStats(ItemStack item){
         return new ForgeStats(contribution(item,atk),contribution(item,def),contribution(item,crit));
     }
+    String loadout(Player p){
+        var fields=new StringBuilder("LOAD1|").append(plugin.playerJob(p));
+        var inv=p.getInventory();
+        ItemStack[] slots={inv.getItemInMainHand(),inv.getHelmet(),inv.getChestplate(),inv.getLeggings(),
+                inv.getBoots(),accessory(p,"반지"),accessory(p,"목걸이"),accessory(p,"망토")};
+        for(int i=0;i<slots.length;i++){
+            var item=slots[i];
+            boolean active=isGear(item)&&usable(p,item)&&(i==0?!str(item,weapon).isEmpty():
+                    i>=5||HuntForge.PARTS.get(i-1).equals(str(item,slot)));
+            fields.append('|').append(active?itemStats(item).fields():"0|0|0");
+        }
+        return fields.toString();
+    }
     ForgeStats forgeBaseline(Player p,HuntForge.Recipe r){
         var inv=p.getInventory();
         ItemStack item=switch(r.part()){

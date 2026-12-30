@@ -125,6 +125,10 @@ public final class JspClient implements ClientModInitializer {
                     quote=ForgeQuote.parse(payload);
                     return;
                 }
+                if(payload.startsWith("LOAD1|")){
+                    if(DATA.connected)DATA.acceptLoadout(payload);
+                    return;
+                }
                 if(payload.startsWith("BOOK1|")){
                     int[] nextBook=MonsterBook.parse(payload);
                     if(nextBook!=null)book=nextBook;

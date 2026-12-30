@@ -28,6 +28,12 @@ def entries():
     for job, names in SOURCES.items():
         for slot, svg, tint in zip([0, 1, 3], names, COLORS):
             yield f"{job}_{slot}", svg, tint
+    yield "gear_sword", "broadsword", "#f5c580"
+    yield "gear_shield", "checked-shield", "#9bcce9"
+    yield "gear_target", "archery-target", "#f8da7f"
+    yield "gear_jewel", "gem-pendant", "#dda5ff"
+    yield "gear_crest", "battle-gear", "#dfbe7b"
+    yield "gear_helm", "visored-helm", "#ebd5a4"
     yield "hud_heart", "heart-organ", "#ff8078"
     yield "hud_mana", "crystal-cluster", "#90d9ff"
     yield "hud_dealt", "sword-clash", "#ffdc91"
@@ -42,7 +48,7 @@ def generate():
     import cairosvg
     art = DEST / PREFIX
     art.mkdir(parents=True, exist_ok=True)
-    lines = ["Skill, HUD and forge icons by Lorc (http://lorcblog.blogspot.com), Game-icons.net",
+    lines = ["Skill, equipment, HUD and forge icons by Lorc (http://lorcblog.blogspot.com), Game-icons.net",
              "CC BY 3.0 https://creativecommons.org/licenses/by/3.0/",
              "Recolored, background removed and rasterized to 48px for JSP-RPG.",
              f"https://github.com/game-icons/icons/tree/{REV}/lorc", ""]
@@ -69,9 +75,9 @@ def verify(jar):
             if f"{key}.png <- lorc/{source}.svg" not in credits or REV not in credits:
                 raise ValueError("Missing attribution: " + key)
             hashes.add(hashlib.sha256(png).digest())
-        if len(hashes) != 32:
-            raise ValueError("Expected 32 distinct textures")
-        print("Verified Fabric JAR: 32 distinct 48px textures (25 skills, 3 forge, 4 HUD) and Lorc credits")
+        if len(hashes) != 38:
+            raise ValueError("Expected 38 distinct textures")
+        print("Verified Fabric JAR: 38 distinct 48px textures (25 skills, 3 forge, 4 HUD, 6 gear) and Lorc credits")
 
 
 if __name__ == "__main__":

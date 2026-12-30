@@ -66,6 +66,19 @@ public final class UiProtocolCheck {
             if (version >= 4) check(data.inventoryInfo[35].attack()==8 && data.inventoryInfo[35].locked()==(version>=5));
             if (version == 7) check(data.accessories[2].equals("별 망토"));
         }
+        RpgData gearData=new RpgData();
+        String snapshot="LOAD1|WARRIOR|10|0|4|0|8|1"+"|0|0|0".repeat(5)+"|3|4|2";
+        gearData.acceptLoadout(read(UiProtocol.frame(snapshot)));
+        var sword=new RpgData.GearInfo("무기",2,3,5,8,0,5,"WARRIOR",false);
+        var helm=new RpgData.GearInfo("투구",2,3,5,0,4,1,"",false);
+        var cape=new RpgData.GearInfo("망토",3,1,5,2,3,4,"",true);
+        check(gearData.comparison(sword).equals(new RpgData.Stats(4,0,1)));
+        check(gearData.comparison(helm).equals(new RpgData.Stats(0,-1,0)));
+        check(gearData.comparison(cape).equals(new RpgData.Stats(1,0,2)));
+        gearData.acceptLoadout(snapshot.replace("10","-1"));
+        gearData.acceptLoadout(snapshot+"|0");
+        check(gearData.comparison(sword).attack()==4);
+        System.out.println("Loadout comparisons passed: weapon, helmet, cape, upgrades and invalid frames");
         for(int i=0;i<4;i++){
             String cmd="CAST|"+i;
             check(UiProtocol.skillSlot(UiProtocol.request(UiProtocol.frame(cmd)))==i);
