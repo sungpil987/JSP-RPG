@@ -120,11 +120,11 @@ final class RpgScreen extends Screen {
         int px=(int)x,py=(int)y;c.fill(px-4,py-2,px+textRenderer.getWidth(label)+5,py+12,0x8D0E0B08);
         c.drawTextWithShadow(textRenderer,label,px,py,0xFFEDE1CA);
     }
-    private void node(DrawContext c,double x,double y,String label,boolean home,RpgData d){
-        int px=(int)x,py=(int)y;boolean found=home||d.discoveries>0;
-        c.fill(px-6,py-6,px+7,py+7,0xBB0D0A07);c.fill(px-3,py-3,px+4,py+4,home?GOLD:0xFFDFC77D);
-        c.fill(px-1,py-1,px+2,py+2,home?0xFFFFFFFF:0xFF704F2E);
-        if(found){c.fill(px+5,py-12,px+6,py-5,0xFFE5D09B);c.fill(px+6,py-12,px+14,py-8,0xFF8D493B);}
+    private void node(DrawContext c,double x,double y,String label,String region,RpgData d){
+        int px=(int)x,py=(int)y;boolean current=d.region.equals(region);
+        c.fill(px-6,py-6,px+7,py+7,0xBB0D0A07);c.fill(px-3,py-3,px+4,py+4,current?GOLD:0xFFDFC77D);
+        c.fill(px-1,py-1,px+2,py+2,current?0xFFFFFFFF:0xFF704F2E);
+        if(current){c.fill(px+5,py-12,px+6,py-5,0xFFE5D09B);c.fill(px+6,py-12,px+14,py-8,0xFF8D493B);}
         mapLabel(c,label,px+8,py-5);
     }
     private String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"미탐험 지역";};}
