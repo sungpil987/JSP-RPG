@@ -96,6 +96,12 @@ final class Story implements Listener {
         a.sendMessage("§6보상: 경험치 "+q.xp+" / 골드 "+q.gold+" / 강화 결정 "+q.shards);
         if(q.id.equals("m4"))a.sendMessage("§d[메인 스토리] 제1막 완료. 다음 이야기를 기대해 주세요.");
     }
+    String[] clientTrack(Player a){
+        Quest q=find(tracked(a));
+        if(q==null||!state(a,q).equals("active")||!p.getConfig().getBoolean(root(a)+".hud",true))return new String[]{"",""};
+        String target=goal(a,q)+(q.visit&&!visited(a,q)?" · 지역 방문 필요":"");
+        return new String[]{q.name.replace('|','/'),target.replace('|','/')};
+    }
     void hud(Player a){
         Quest q=find(tracked(a));BossBar b=bars.get(a.getUniqueId());
         if(q==null||!state(a,q).equals("active")||!p.getConfig().getBoolean(root(a)+".hud",true)){

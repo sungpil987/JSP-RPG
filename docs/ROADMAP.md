@@ -64,6 +64,8 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.36.0 HUD 자원바·좁은 화면 대응 | CI 통과 | Fabric HUD에 체력·마나·경험치 바를 함께 표시하고 폭 460px 미만에서 상단 레벨/골드·지역 패널을 축소. 게이지 값은 서버 동기화 데이터를 사용하고 0/max 경계에서 안전하게 그리도록 처리. Actions 52657268469에서 Fabric 클라이언트와 Paper 서버 빌드, Paper 기동·마을 가져오기 검사 통과. 실제 스케일별 가독성은 클라이언트 확인 필요. |
 
+| 0.37.0 퀘스트 추적 HUD 연동 | CI 대기 | 서버 Story의 실제 추적 퀘스트 이름, 처치 목표 진행도와 지역 방문 조건을 `jsp:rpg_ui`로 전송해 Fabric HUD 우측 카드에 표시. 추적 해제 시 숨김. 기존 퀘스트 저장 구조와 Paper BossBar는 유지. 실제 UI 갱신과 화면 가독성은 검증 대기. |
+
 ## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.

@@ -30,6 +30,14 @@ final class RpgHud {
         bar(c,x,y+13,barW,7,d.hp,Math.max(1,d.maxHp),0xFFE34C43);
         bar(c,x,y+23,barW,4,d.xp,100,0xFFE5BE60);
         bar(c,x,y+30,barW,5,d.mana,Math.max(1,d.maxMana),0xFF438DC4);
+        if(!d.questTitle.isEmpty()){
+            int cardW=Math.min(210,Math.max(148,width-24)),qx=width-cardW-12,qy=76;
+            c.fill(qx,qy,qx+cardW,qy+47,0xC916120D);
+            c.fill(qx,qy,qx+cardW,qy+1,0xFFE0BD78);
+            c.drawTextWithShadow(font,"퀘스트 추적",qx+8,qy+6,0xFFE5C77E);
+            c.drawTextWithShadow(font,font.trimToWidth(d.questTitle,cardW-16),qx+8,qy+19,0xFFF3E6D0);
+            c.drawTextWithShadow(font,font.trimToWidth(d.questGoal,cardW-16),qx+8,qy+33,0xFFB9C9CE);
+        }
         if(!d.connected)c.drawCenteredTextWithShadow(font,"JSP-RPG 서버 데이터 연결 대기",width/2,y-13,0xFFB9B2A7);
     }
     private static void bar(DrawContext c,int x,int y,int w,int h,int value,int max,int color){
