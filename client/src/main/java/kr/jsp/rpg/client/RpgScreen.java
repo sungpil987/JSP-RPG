@@ -210,13 +210,16 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"선택 장비",rx+12,gy+14,GOLD);
         rule(c,rx+12,gy+34,rw-24);
         String selected=selectedInventorySlot>=0?d.inventoryGear[selectedInventorySlot]:"";
+        RpgData.GearInfo info=selectedInventorySlot>=0?d.inventoryInfo[selectedInventorySlot]:null;
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"장비를 선택하세요":textRenderer.trimToWidth(selected,Math.max(30,rw-24)),rx+12,gy+53,selected.isEmpty()?MUTED:PALE);
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"우클릭으로 상세 정보":"희귀도 · "+rarityName(selected),rx+12,gy+79,selected.isEmpty()?MUTED:rarityColor(selected));
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"좌클릭으로 서버 장착":"가방 슬롯 · "+(selectedInventorySlot+1),rx+12,gy+101,0xFFC6A567);
-        c.drawTextWithShadow(textRenderer,"희귀도 정렬은 빈 칸을",rx+12,gy+139,MUTED);
-        c.drawTextWithShadow(textRenderer,"뒤로 보내고 같은 등급은",rx+12,gy+156,MUTED);
-        c.drawTextWithShadow(textRenderer,"원래 슬롯 순서를 유지합니다.",rx+12,gy+173,MUTED);
-        c.drawTextWithShadow(textRenderer,"서버 연결 "+(d.connected?"완료":"대기"),rx+12,gy+202,d.connected?0xFF9FCB9B:0xFFD49C76);
+        c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"장비 옵션 동기화 대기":"부위 · "+info.slot(),rx+12,gy+139,info==null||info.slot().isEmpty()?MUTED:PALE);
+        c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"새 클라이언트 데이터 필요":"요구 레벨 · "+info.requiredLevel(),rx+12,gy+156,MUTED);
+        c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"강화 +"+info.upgrade()+"  ·  "+jobName(info.job()),rx+12,gy+173,0xFFC6A567);
+        c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"공격 +"+info.attack()+"  방어 +"+info.defense(),rx+12,gy+190,PALE);
+        c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"치명타 +"+info.critical()+"%",rx+12,gy+207,0xFFE5BF66);
+        c.drawTextWithShadow(textRenderer,"서버 연결 "+(d.connected?"완료":"대기"),rx+12,gy+224,d.connected?0xFF9FCB9B:0xFFD49C76);
     }
     private void filterChip(DrawContext c,int x,int y,int w,String label,boolean active){
         int fill=active?0xFF493923:0xFF211A14;
@@ -253,6 +256,9 @@ final class RpgScreen extends Screen {
     }
     private String rarityName(String name){
         return switch(rarityRank(name)){case 6->"신화";case 5->"전설";case 4->"영웅";case 3->"희귀";case 2->"고급";default->"일반";};
+    }
+    private String jobName(String job){
+        return switch(job){case "WARRIOR"->"전사";case "MAGE"->"마법사";case "ARCHER"->"궁수";case "ASSASSIN"->"암살자";case "PALADIN"->"성기사";case "NECROMANCER"->"강령술사";case "LANCER"->"창술사";case "MONK"->"무투가";default->job.isEmpty()?"공용":job;};
     }
     private int rarityColor(String name){
         if(name.contains("신화"))return 0xFFD95A63;
