@@ -91,6 +91,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.56.0 던전 테마 Paper 런타임 검증 | CI 통과 | [Actions run 52708276035](https://github.com/sungpil987/JSP-RPG/actions/runs/52708276035)에서 Java 17 Paper 패키지와 Fabric 클라이언트 빌드 통과. CI 전용 JVM 옵션으로 임시 검증 월드를 만들어 침묵의 지하성·이끼 성소·잿불 요새를 각각 생성하고 5개 방의 테마 바닥/벽, 4개 출입구, 통로 바닥/천장, 보스 링과 최종실 마감 블록을 실제 Paper 블록 상태로 검사. 기존 운영 월드와 플레이어 데이터에는 검증 월드를 만들지 않음. 실제 유저 선택·전투·보상·재접속 확인은 아직 필요하며, 이번 항목은 검증 보강이므로 전체 진행률은 올리지 않음. |
 | 0.57.0 테마별 던전 공략 증표 | CI 통과 | [Actions run 52710155926](https://github.com/sungpil987/JSP-RPG/actions/runs/52710155926)에서 Java 17 Paper 빌드, Fabric 빌드와 Paper 1.20.1 기동·던전 테마 런타임 검사·마을/리소스팩/48개 무기/백업 smoke 통과. 던전 클리어 시 테마별 이름과 PDC 식별자를 가진 증표(침묵 석실 파편·이끼 성소 심장·잿불 요새 핵)를 1개 지급하고, 가방이 가득 차면 바닥 드롭으로 보존. 실제 보상 획득·재접속/보관 확인은 클라이언트 플레이 대기. |
 | 0.58.0 던전 증표 수집 현황 GUI | CI 통과 | [Actions run 52711286853](https://github.com/sungpil987/JSP-RPG/actions/runs/52711286853)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·던전 테마 런타임·마을/팩/무기/백업 smoke 통과. 던전 선택 GUI에 침묵 석실 파편·이끼 성소 심장·잿불 요새 핵 3종과 플레이어 인벤토리에서 계산한 보유 수량을 표시. 0.57 증표의 PDC 테마 ID를 사용하며 아이템/플레이어 저장 스키마는 변경하지 않음. 실제 획득 후 카운트 갱신과 화면 가독성은 클라이언트 플레이 검증 대기. |
+| 0.59.0 테마별 일일 던전 의뢰 | CI 통과 | [Actions run 52712568350](https://github.com/sungpil987/JSP-RPG/actions/runs/52712568350)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 석실 런타임·마을/팩/무기/백업 smoke 통과. 침묵 석실·이끼 성소·잿불 요새 각각의 일일 의뢰를 길드 퀘스트 일지에 추가. 활성 상태에서 해당 테마 던전을 클리어하면 그 의뢰만 완료되고, 기존 한국 시간 일일 갱신·추적/HUD·보상 수령 체계를 사용. 전투 중 일반 몬스터 처치가 의뢰 진행도를 올리지 않도록 분리. 실제 수락-클리어-보상 수령/자정 초기화는 플레이 확인 대기. |
 
 ## Estimated completion by area
 
@@ -104,8 +105,8 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 22% |
 | World, town, and travel | 23% |
 | Story and quests | 15% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 10% |
-| **Overall** | **About 30%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 11% |
+| **Overall** | **About 31%** |
 
 ## Next work
 
