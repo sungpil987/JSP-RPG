@@ -134,6 +134,36 @@ final class Equipment implements Listener {
     }
     List<String> statsLines(Player p){return List.of("§c공격 +"+stat(p,atk),"§b방어 +"+stat(p,def),"§e치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%","§6골드 "+gold(p),"§d강화 결정 "+count(p),"§5세트 방어구 "+setPieces(p)+"/4");}
     int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
+    String clientGearName(ItemStack item){
+        if(!isGear(item))return "";
+        String name=item.getItemMeta().hasDisplayName()?item.getItemMeta().getDisplayName():item.getType().name().replace("_"," ");
+        name=name.replaceAll("§[0-9a-fk-or]","").replace('|','/').replace('\n',' ').replace('\r',' ');
+        if(name.length()>72)name=name.substring(0,72);
+        return name+(item.getAmount()>1?" ×"+item.getAmount():"");
+    }
+    boolean equipFromInventory(Player p,int index){
+        if(index<0||index>=36){p.sendMessage("§c잘못된 인벤토리 슬롯입니다.");return false;}
+        ItemStack incoming=p.getInventory().getItem(index);
+        if(!isGear(incoming)){p.sendMessage("§c이 슬롯에는 장착 가능한 JSP-RPG 장비가 없습니다.");return false;}
+        if(!usable(p,incoming)){p.sendMessage("§c직업 또는 필요 레벨이 맞지 않아 장착할 수 없습니다.");return false;}
+        String target=str(incoming,slot);ItemStack previous;
+        switch(target){
+            case "무기" -> {
+                int held=p.getInventory().getHeldItemSlot();
+                if(index==held){p.sendMessage("§e이미 주무기로 들고 있습니다.");return true;}
+                previous=p.getInventory().getItem(held);
+                p.getInventory().setItem(held,incoming);
+                p.getInventory().setItem(index,previous);
+            }
+            case "투구" -> {previous=p.getInventory().getHelmet();p.getInventory().setHelmet(incoming);p.getInventory().setItem(index,previous);}
+            case "갑옷" -> {previous=p.getInventory().getChestplate();p.getInventory().setChestplate(incoming);p.getInventory().setItem(index,previous);}
+            case "각반" -> {previous=p.getInventory().getLeggings();p.getInventory().setLeggings(incoming);p.getInventory().setItem(index,previous);}
+            case "장화" -> {previous=p.getInventory().getBoots();p.getInventory().setBoots(incoming);p.getInventory().setItem(index,previous);}
+            default -> {p.sendMessage("§c알 수 없는 장비 슬롯입니다.");return false;}
+        }
+        p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.7f,1.1f);
+        p.sendMessage("§a장비를 교체했습니다.");return true;
+    }
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {

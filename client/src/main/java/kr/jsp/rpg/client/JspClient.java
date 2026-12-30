@@ -20,6 +20,13 @@ public final class JspClient implements ClientModInitializer {
     private static KeyBinding menuKey;
     private static int ticks;
 
+    static void equipInventorySlot(int slot){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
+        PacketByteBuf request=PacketByteBufs.create();request.writeString("EQUIP|"+slot);
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
+
     @Override public void onInitializeClient(){
         menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J,"category.jsp_rpg.ui"));
         ClientPlayNetworking.registerGlobalReceiver(CHANNEL,(client,handler,buf,responder)->{

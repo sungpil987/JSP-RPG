@@ -3,6 +3,7 @@ package kr.jsp.rpg;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Base64;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -23,6 +24,10 @@ final class ClientBridge implements PluginMessageListener {
         String request=new String(bytes,StandardCharsets.UTF_8);
         if("SYNC".equals(request))send(player,false);
         else if("SYNC2".equals(request))send(player,true);
+        else if(request.startsWith("EQUIP|")){
+            try{if(plugin.equipment().equipFromInventory(player,Integer.parseInt(request.substring(6))))send(player,true);}
+            catch(NumberFormatException ignored){player.sendMessage("§c장비 요청을 읽을 수 없습니다.");}
+        }
     }
     private String equipped(org.bukkit.inventory.ItemStack item){
         if(item==null||item.getType().isAir()||!item.hasItemMeta())return "미장착";
@@ -48,6 +53,7 @@ final class ClientBridge implements PluginMessageListener {
             fields.add(plugin.primary(p));fields.add(plugin.secondary(p));fields.add(plugin.progression().ultimate(p));
             fields.add(Integer.toString(plugin.progression().points(p)));
             for(int i=0;i<4;i++)fields.add(Integer.toString(plugin.progression().rank(p,i)));
+            for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
         }
         String payload=String.join("|",fields);
         plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));

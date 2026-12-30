@@ -1,5 +1,8 @@
 package kr.jsp.rpg.client;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
 final class RpgData {
     volatile int level=1,hp=20,maxHp=20,mana=0,maxMana=100,xp=0,discoveries=0;
     volatile long gold=0;
@@ -9,12 +12,15 @@ final class RpgData {
     volatile int attack=0,defense=0,critical=5,shards=0,setPieces=0,skillPoints=0;
     volatile String primary="",secondary="",ultimate="";
     volatile int[] skillRanks={0,0,0,0};
+    volatile String[] inventoryGear=new String[36];
     volatile boolean connected=false;
+
+    RpgData(){for(int i=0;i<inventoryGear.length;i++)inventoryGear[i]="";}
 
     void accept(String message){
         String[] p=message.split("\\|",-1);
         boolean v1=p.length==18&&p[0].equals("SYNC");
-        boolean v2=p.length==31&&p[0].equals("SYNC2");
+        boolean v2=p[0].equals("SYNC2")&&(p.length==31||p.length==67);
         if(!v1&&!v2)return;
         try{
             level=Integer.parseInt(p[1]);hp=Integer.parseInt(p[2]);maxHp=Integer.parseInt(p[3]);
@@ -26,8 +32,15 @@ final class RpgData {
                 shards=Integer.parseInt(p[21]);setPieces=Integer.parseInt(p[22]);
                 primary=p[23];secondary=p[24];ultimate=p[25];skillPoints=Integer.parseInt(p[26]);
                 skillRanks=new int[]{Integer.parseInt(p[27]),Integer.parseInt(p[28]),Integer.parseInt(p[29]),Integer.parseInt(p[30])};
+                if(p.length==67){
+                    String[] items=new String[36];
+                    for(int i=0;i<items.length;i++)items[i]=new String(Base64.getUrlDecoder().decode(p[31+i]),StandardCharsets.UTF_8);
+                    inventoryGear=items;
+                }
+            }else{
+                inventoryGear=new String[36];for(int i=0;i<inventoryGear.length;i++)inventoryGear[i]="";
             }
             connected=true;
-        }catch(NumberFormatException ignored){connected=false;}
+        }catch(RuntimeException ignored){connected=false;}
     }
 }
