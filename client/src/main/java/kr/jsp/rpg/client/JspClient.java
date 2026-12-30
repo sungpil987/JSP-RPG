@@ -17,6 +17,15 @@ public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
     static String[] trails;
     static int[] book;
+    static ForgeQuote quote;
+    static void forge(String command){
+        quote=null;
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(!DATA.connected||client.getNetworkHandler()==null||!ClientPlayNetworking.canSend(CHANNEL))return;
+        PacketByteBuf request=PacketByteBufs.create();
+        request.writeString(command);
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
     static void requestBook(){
         var client=net.minecraft.client.MinecraftClient.getInstance();
         if(!DATA.connected||client.getNetworkHandler()==null||!ClientPlayNetworking.canSend(CHANNEL))return;
@@ -112,6 +121,10 @@ public final class JspClient implements ClientModInitializer {
             String payload=buf.readString(32767);
             client.execute(()->{
                 if(client.getNetworkHandler()!=handler || session!=handler)return;
+                if(payload.startsWith("FORGE1|")){
+                    quote=ForgeQuote.parse(payload);
+                    return;
+                }
                 if(payload.startsWith("BOOK1|")){
                     int[] nextBook=MonsterBook.parse(payload);
                     if(nextBook!=null)book=nextBook;
@@ -140,7 +153,7 @@ public final class JspClient implements ClientModInitializer {
             var current=client.getNetworkHandler();
             if(session!=current){
                 session=current;
-                trails=null;book=null;
+                trails=null;book=null;quote=null;
                 focusSent=false;
                 heartbeat=0;
                 lastWorld=null;
@@ -150,7 +163,7 @@ public final class JspClient implements ClientModInitializer {
                 ticks=silence=0;
             }
             if(current==null)return;
-            if(DATA.connected&&++silence>=100){trails=null;book=null;DATA=new RpgData();bar=null;}
+            if(DATA.connected&&++silence>=100){trails=null;book=null;quote=null;DATA=new RpgData();bar=null;}
             updateCombat(client);
             handleSkills(client);
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());

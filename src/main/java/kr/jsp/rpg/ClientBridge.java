@@ -10,6 +10,8 @@ import org.bukkit.plugin.messaging.PluginMessageListener;
 final class ClientBridge implements PluginMessageListener {
     static final String CHANNEL="jsp:rpg_ui";
     private final RpgPlugin plugin;
+    private final HuntForge forge=new HuntForge();
+    void forget(Player player){forge.forget(player);}
     ClientBridge(RpgPlugin plugin){this.plugin=plugin;}
     void register(){
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin,CHANNEL);
@@ -24,6 +26,18 @@ final class ClientBridge implements PluginMessageListener {
         String request=UiProtocol.request(bytes);
         if("FOCUS1".equals(request)||"FOCUS0".equals(request)){
             plugin.visuals().focusMode(player,"FOCUS1".equals(request));
+        }
+        else if(request.startsWith("FORGE1|")||request.startsWith("MAKE1|")){
+            String answer;
+            if(request.startsWith("MAKE1|"))answer=forge.craft(plugin,player,request.substring(6));
+            else{
+                try{answer=forge.preview(plugin,player,Integer.parseInt(request.substring(7)),"");}
+                catch(NumberFormatException bad){return;}
+            }
+            if(answer!=null){
+                byte[] packet=UiProtocol.frame(answer);
+                if(packet!=null)player.sendPluginMessage(plugin,CHANNEL,packet);
+            }
         }
         else if("BOOK1".equals(request)){
             byte[] book=UiProtocol.frame(Bestiary.packet(plugin,player));

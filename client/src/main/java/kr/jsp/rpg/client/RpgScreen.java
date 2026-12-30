@@ -14,10 +14,22 @@ final class RpgScreen extends Screen {
     private String inventorySearch="";
     private boolean searchFocused=false;
     private String selectedRegion="";
-    private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정","도감"};
+    private static final String[] TABS={"캐릭터","장비","월드맵","퀘스트","설정","도감","제작"};
+    private int recipe,forgeTicks;
+    private String confirmToken="";
+    private static final String[] SETS={"석실 수호","황혼 감시자","봉인 파수"};
+    private static final String[] PARTS={"투구","갑옷","각반","장화"};
+    private static final String[] MATS={"수액 결정","폐허 파편","잿빛 강철","빙정석","태양 사금","용암핵"};
+    private static final String[] AREAS={"woods","ruins","abyss","frost","dunes","volcano"};
+    private static final String[] BONUSES={"2부위 공격 +3%  ·  4부위 받는 피해 −8%","2부위 치명타 +5%  ·  4부위 공격 +5%","2부위 방어 +4  ·  4부위 받는 피해 −6%"};
+    private void selectRecipe(int id){
+        recipe=id;forgeTicks=0;confirmToken="";
+        JspClient.forge("FORGE1|"+id);
+    }
     private int bookGroup,bookIndex,bookTicks;
     @Override public void tick(){
         super.tick();
+        if(page==6&&++forgeTicks>=100&&confirmToken.isEmpty())selectRecipe(recipe);
         if(page==5&&++bookTicks>=40){bookTicks=0;JspClient.requestBook();}
     }
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
@@ -36,7 +48,7 @@ final class RpgScreen extends Screen {
         c.getMatrices().scale(scale,scale,1f);
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
-        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":page==5?"몬스터 도감":"HUD 설정",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":page==5?"몬스터 도감":page==6?"사냥 재료 공방":"HUD 설정",x+24,y+34,PALE);
         c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
         int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/TABS.length),tabStep=tabW+12;
         for(int i=0;i<TABS.length;i++)tab(c,tabX+i*tabStep,tabY,TABS[i],page==i,tabW);
@@ -46,6 +58,7 @@ final class RpgScreen extends Screen {
         else if(page==1)equipment(c,x+40,y+108,w-80,h-140);
         else if(page==2)world(c,x+40,y+108,w-80,h-140);
         else if(page==3)quest(c,x+40,y+108,w-80,h-140);
+        else if(page==6)forgePanel(c,x+40,y+108,w-80,h-140);
         else if(page==5)journal(c,x+40,y+108,w-80,h-140);
         else hudSettings(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
@@ -297,6 +310,51 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,label,x+10,y+10,MUTED);
         c.drawTextWithShadow(textRenderer,value,x+10,y+25,PALE);
     }
+    private void forgePanel(DrawContext c,int x,int y,int w,int h){
+        int group=recipe/4,part=recipe%4;
+        for(int i=0;i<3;i++)tab(c,x+246*i,y,SETS[i],i==group,236);
+        panel(c,x,y+40,282,h-40);
+        panel(c,x+290,y+40,w-290,h-40);
+        c.drawTextWithShadow(textRenderer,"제작 부위   ·   "+new String[]{"희귀","영웅","전설"}[group],x+18,y+59,GOLD);
+        for(int i=0;i<4;i++){
+            int ry=y+86+i*55;
+            c.fill(x+14,ry,x+268,ry+48,i==part?0xFF50402A:0xFF251E17);
+            c.fill(x+14,ry,x+17,ry+48,i==part?GOLD:0xFF594C3A);
+            var icon=switch(i){
+                case 0->net.minecraft.item.Items.IRON_HELMET;
+                case 1->net.minecraft.item.Items.IRON_CHESTPLATE;
+                case 2->net.minecraft.item.Items.IRON_LEGGINGS;
+                default->net.minecraft.item.Items.IRON_BOOTS;
+            };
+            c.drawItem(icon.getDefaultStack(),x+27,ry+16);
+            c.drawTextWithShadow(textRenderer,SETS[group]+" "+PARTS[i],x+56,ry+19,i==part?GOLD:PALE);
+        }
+        String trim=switch(group){case 0->"에메랄드 · 파수병";case 1->"다이아몬드 · 첨탑";default->"금 · 사구";};
+        c.drawTextWithShadow(textRenderer,"장식   "+trim,x+18,y+323,MUTED);
+        int sx=x+312;
+        ForgeQuote q=JspClient.quote;
+        c.drawTextWithShadow(textRenderer,SETS[group]+" "+PARTS[part],sx,y+58,GOLD);
+        if(q==null||q.id()!=recipe){
+            c.drawTextWithShadow(textRenderer,"서버 제작 정보 대기 중",sx,y+84,MUTED);return;
+        }
+        c.drawTextWithShadow(textRenderer,"Lv."+q.level()+"   ·   방어 +"+q.defense()+"   ·   치명타 +"+q.crit()+"%",sx,y+78,PALE);
+        c.drawTextWithShadow(textRenderer,BONUSES[group],sx,y+97,MUTED);
+        for(int i=0;i<2;i++){
+            int index=group*2+i,ry=y+125+i*38;
+            int have=q.stock()[index],need=i==0?q.first():q.second();
+            c.fill(sx,ry,sx+404,ry+32,0xFF251F19);
+            c.drawTextWithShadow(textRenderer,MATS[index]+"   "+have+" / "+need,sx+10,ry+11,have>=need?0xFFA4D5B4:0xFFFFA695);
+            c.drawTextWithShadow(textRenderer,regionName(AREAS[index])+"  ›",sx+240,ry+11,GOLD);
+        }
+        c.drawTextWithShadow(textRenderer,"재료를 클릭하면 사냥터 지도를 엽니다.",sx,y+206,MUTED);
+        c.drawTextWithShadow(textRenderer,"제작비 "+q.gold()+" G     보유 "+JspClient.DATA.gold+" G",sx,y+232,GOLD);
+        c.drawTextWithShadow(textRenderer,"일반 1개 · 권역 보스와 유적 수호자 3개",sx,y+252,MUTED);
+        boolean enabled=q.error().isEmpty();
+        String label=!enabled?q.error():q.token().equals(confirmToken)?"재료와 골드 사용 확정":"제작하기";
+        mapButton(c,sx,y+283,404,label,enabled);
+        c.drawTextWithShadow(textRenderer,q.message(),sx,y+325,PALE);
+    }
+
     private void journal(DrawContext c,int x,int y,int w,int h){
         for(int i=0;i<MonsterBook.GROUP.length;i++)
             tab(c,x+i*120,y,MonsterBook.GROUP[i],bookGroup==i,110);
@@ -467,8 +525,30 @@ final class RpgScreen extends Screen {
         mouseY/=scale;
         int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/TABS.length),tabStep=tabW+12;
         if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+TABS.length*tabStep){if((mouseX-tabX)%tabStep>=tabW)return false;searchFocused=false;page=(int)((mouseX-tabX)/tabStep);
+            if(page==6)selectRecipe(recipe);
             if(page==5){bookTicks=0;JspClient.requestBook();}
             return true;
+        }
+        if(page==6&&button==0){
+            double mx=mouseX-x-40,my=mouseY-y-108;
+            if(my>=0&&my<29&&mx>=0&&mx<738&&mx%246<236){
+                selectRecipe((int)(mx/246)*4+recipe%4);return true;
+            }
+            if(mx>=14&&mx<268&&my>=86&&my<306&&(my-86)%55<48){
+                selectRecipe(recipe/4*4+(int)((my-86)/55));return true;
+            }
+            if(mx>=312&&mx<716&&my>=125&&my<201&&(my-125)%38<32){
+                selectedRegion=AREAS[recipe/4*2+(int)((my-125)/38)];page=2;return true;
+            }
+            ForgeQuote q=JspClient.quote;
+            if(mx>=312&&mx<716&&my>=283&&my<311&&q!=null&&q.id()==recipe&&q.error().isEmpty()){
+                if(q.token().equals(confirmToken)){
+                    confirmToken="";forgeTicks=0;
+                    JspClient.forge("MAKE1|"+q.token());
+                }else confirmToken=q.token();
+                return true;
+            }
+            confirmToken="";
         }
         if(page==5&&button==0){
             int sx=x+40,sy=y+108;

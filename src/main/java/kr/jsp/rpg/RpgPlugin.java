@@ -105,7 +105,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         creatures=new Creatures(this,mobKey);
         getServer().getPluginManager().registerEvents(creatures,this);
         creatures.start();
-        if(Boolean.getBoolean("jsp.rpg.verify-trails"))regions.verifyGuardians();
+        if(Boolean.getBoolean("jsp.rpg.verify-trails")){regions.verifyGuardians();gear.verifyForge();}
         clientBridge=new ClientBridge(this);clientBridge.register();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
@@ -119,7 +119,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
     @Override public void onDisable(){if(regions!=null)regions.stop();if(clientBridge!=null)clientBridge.unregister();if(story!=null)story.stop();if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
-    @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
+    @EventHandler public void onQuit(PlayerQuitEvent e){if(clientBridge!=null)clientBridge.forget(e.getPlayer());states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onJoin(PlayerJoinEvent e){
         Player player=e.getPlayer();
         String key=path(player)+".onboarding.town-pending";

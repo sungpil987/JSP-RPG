@@ -51,6 +51,7 @@ def main():
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/CombatPanel.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/EffectTiming.java"),
                         str(ROOT / "client/src/main/java/kr/jsp/rpg/client/MonsterBook.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/ForgeQuote.java"),
                         str(ROOT / "tools/UiProtocolCheck.java")], check=True)
         subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")
@@ -295,6 +296,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
+            "Hunt forge verified 12 trimmed armor round trips",
             "Frontier guardians and modeled relics verified: 9", "Frontier trail readback: 9 sites,", "Frontier trails reindexed without block writes: 9",
             "JSP-RPG frontier world verified: frost shrine, dune gate, and volcanic waystone built in a separate world.",
         ]

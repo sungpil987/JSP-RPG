@@ -93,6 +93,55 @@ final class Equipment implements Listener {
         give(p,i);p.sendMessage("§6◆ 전리품 획득: "+i.getItemMeta().getDisplayName());
         if(rank>=3)p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,0.8f,1.4f);
     }
+    ItemStack forgeArmor(HuntForge.Recipe recipe){
+        Material type=switch(recipe.part()){
+            case 0->Material.IRON_HELMET;case 1->Material.IRON_CHESTPLATE;
+            case 2->Material.IRON_LEGGINGS;default->Material.IRON_BOOTS;
+        };
+        ItemStack item=new ItemStack(type);
+        var m=(org.bukkit.inventory.meta.ArmorMeta)item.getItemMeta();
+        var data=m.getPersistentDataContainer();
+        String part=HuntForge.PARTS.get(recipe.part()),set=setName(recipe.rank());
+        data.set(slot,PersistentDataType.STRING,part);
+        data.set(setKey,PersistentDataType.STRING,set);
+        data.set(k("relic_name"),PersistentDataType.STRING,set+" "+part);
+        data.set(gearUid,PersistentDataType.STRING,UUID.randomUUID().toString());
+        data.set(req,PersistentDataType.INTEGER,recipe.level());
+        data.set(rarity,PersistentDataType.INTEGER,recipe.rank());
+        data.set(upgrade,PersistentDataType.INTEGER,0);
+        data.set(atk,PersistentDataType.INTEGER,0);
+        data.set(def,PersistentDataType.INTEGER,recipe.defense());
+        data.set(crit,PersistentDataType.INTEGER,recipe.crit());
+        var color=switch(recipe.group()){
+            case 0->org.bukkit.inventory.meta.trim.TrimMaterial.EMERALD;
+            case 1->org.bukkit.inventory.meta.trim.TrimMaterial.DIAMOND;
+            default->org.bukkit.inventory.meta.trim.TrimMaterial.GOLD;
+        };
+        var pattern=switch(recipe.group()){
+            case 0->org.bukkit.inventory.meta.trim.TrimPattern.SENTRY;
+            case 1->org.bukkit.inventory.meta.trim.TrimPattern.SPIRE;
+            default->org.bukkit.inventory.meta.trim.TrimPattern.DUNE;
+        };
+        m.setTrim(new org.bukkit.inventory.meta.trim.ArmorTrim(color,pattern));
+        m.setUnbreakable(true);
+        m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        item.setItemMeta(m);
+        refresh(item);
+        return item;
+    }
+
+    void verifyForge(){
+        for(int id=0;id<12;id++){
+            var r=HuntForge.recipe(id);
+            var item=forgeArmor(r);
+            var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
+            if(!isGear(copy)||!(copy.getItemMeta() instanceof org.bukkit.inventory.meta.ArmorMeta armor)
+                    ||!armor.hasTrim()||n(copy,req)!=r.level()||n(copy,def)!=r.defense()||n(copy,crit)!=r.crit()
+                    ||!setName(r.rank()).equals(str(copy,setKey))||!HuntForge.PARTS.get(r.part()).equals(str(copy,slot)))
+                throw new IllegalStateException("Invalid crafted armor "+id);
+        }
+        plugin.getLogger().info("Hunt forge verified 12 trimmed armor round trips");
+    }
     private ItemStack create(Player p,int rank,int tier){
         int kind=ThreadLocalRandom.current().nextInt(8);
         Material mat=switch(kind){

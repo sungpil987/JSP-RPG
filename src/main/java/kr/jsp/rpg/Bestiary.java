@@ -84,6 +84,7 @@ final class Bestiary {
         int n=old+1;
         p.getConfig().set(key,n);
         p.changed();
+        HuntForge.drop(p,player,id);
         int gold=bonus(n);
         if(gold==0)return;
         boolean collection=n==1&&completes(index,counts(p,player));
