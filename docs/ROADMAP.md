@@ -67,6 +67,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.37.0 퀘스트 추적 HUD 연동 | CI 통과 | 서버 Story의 실제 추적 퀘스트 이름, 처치 목표 진행도와 지역 방문 조건을 `jsp:rpg_ui`로 전송해 Fabric HUD 우측 카드에 표시. 추적 해제 시 숨김. 기존 퀘스트 저장 구조와 Paper BossBar는 유지. 실제 UI 갱신과 화면 가독성은 검증 대기. |
 
 | 0.38.0 퀘스트 일지 탭 | CI 통과 | Actions run 52660546226에서 Fabric client build, Maven plugin package, Paper 1.20.1 startup/town import smoke가 모두 통과. J키 메뉴에 활성 추적 의뢰 이름과 서버 목표를 표시하고 연결 전/추적 없음 상태를 구분. 실제 플레이 화면 입력·가독성은 사용자 클라이언트 확인 대기. |
+| 0.39.0 HUD 개인화 | CI 대기 | J키 메뉴에서 HUD 크기(75–140%), 영역 표시 여부와 상태 패널·미니맵·퀘스트 카드 배치를 조절하고 클라이언트 JSON 설정으로 저장. 작은 화면에서 겹침과 조작 감도는 실제 플레이 검증 대기. |
 
 ## Estimated completion by area
 
@@ -89,7 +90,7 @@ These conservative estimates are against the full requested game, not percentage
 2. Check the actual town arrival, region travel, NPC placement, and that existing world/player data remain intact after upgrading.
 3. Fix confirmed client-side failures; verify model scale/hand alignment across all 48 class-rank combinations and add repeatable combat checks where a player/client harness can exercise them.
 4. Test the dungeon wave progression and restart cleanup end-to-end, then replace its generated stone layout with an actually downloaded, inspected licensed map and retain safe independent world handling.
-5. Verify the new quest page in the 1.20.1 Fabric client, then build a real equipment page from synchronized inventory data. Continue licensed UI texture integration when source files are retrievable.
+5. Verify HUD settings and quest page in the 1.20.1 Fabric client, then build a real equipment page from synchronized inventory data. Continue licensed UI texture integration when source files are retrievable.
 6. Continue with differentiated advancement branches, equipment 2.0, and authored connected region maps.
 
 No gameplay completion percentage should increase from a successful compile or server boot alone.

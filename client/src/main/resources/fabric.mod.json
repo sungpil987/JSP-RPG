@@ -3,7 +3,7 @@
   "id": "jsp_rpg_client",
   "version": "${version}",
   "name": "JSP-RPG Client",
-  "description": "Server-connected RPG HUD and fullscreen character/world map interface for JSP-RPG.",
+  "description": "Server-connected RPG HUD, quest tracking, and fullscreen character/world map interface for JSP-RPG.",
   "environment": "client",
   "entrypoints": {
     "client": ["kr.jsp.rpg.client.JspClient"]

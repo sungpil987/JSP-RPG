@@ -6,7 +6,7 @@ import net.minecraft.text.Text;
 
 final class RpgScreen extends Screen {
     private int page=0;
-    private static final String[] TABS={"캐릭터","월드맵","퀘스트"};
+    private static final String[] TABS={"캐릭터","월드맵","퀘스트","HUD 설정"};
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
     @Override public boolean shouldPause(){return false;}
@@ -16,15 +16,16 @@ final class RpgScreen extends Screen {
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
-        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"대륙 탐험도":"퀘스트 일지",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"대륙 탐험도":page==2?"퀘스트 일지":"HUD 설정",x+24,y+34,PALE);
         c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/3),tabStep=tabW+12;
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/4),tabStep=tabW+12;
         for(int i=0;i<TABS.length;i++)tab(c,tabX+i*tabStep,tabY,TABS[i],page==i,tabW);
         c.fill(x+22,y+97,x+w-22,y+h-23,0xC90B0907);
         c.fill(x+23,y+98,x+w-23,y+99,0xFF5C492F);
         if(page==0)character(c,x+40,y+113,w-80,h-150);
         else if(page==1)world(c,x+40,y+108,w-80,h-140);
-        else quest(c,x+40,y+108,w-80,h-140);
+        else if(page==2)quest(c,x+40,y+108,w-80,h-140);
+        else hudSettings(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
         super.render(c,mouseX,mouseY,delta);
     }
@@ -119,6 +120,35 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,"진행 상태는 서버에서 갱신됩니다.",bx+14,by+bh-13,MUTED);
     }
 
+    private void hudSettings(DrawContext c,int x,int y,int w,int h){
+        RpgHudConfig cfg=JspClient.HUD;
+        panel(c,x,y,w,h);
+        c.drawTextWithShadow(textRenderer,"화면 배치와 표시",x+18,y+15,GOLD);
+        c.drawTextWithShadow(textRenderer,"설정은 이 클라이언트에 저장됩니다.",x+18,y+31,MUTED);
+        rule(c,x+18,y+49,w-36);
+        int bx=x+w-104,by=y+60;
+        settingButton(c,bx,by,38,"−");
+        c.drawCenteredTextWithShadow(textRenderer,String.format("%.0f%%",cfg.scale*100),bx+52,by+7,PALE);
+        settingButton(c,bx+68,by,38,"+");
+        c.drawTextWithShadow(textRenderer,"HUD 크기",x+18,by+2,PALE);
+        c.drawTextWithShadow(textRenderer,"전체 HUD 크기를 조절",x+18,by+16,MUTED);
+        String[] titles={"캐릭터·골드 패널","미니맵","퀘스트 추적","생명력·마나·경험치","상태 패널 위치","미니맵 위치","퀘스트 카드 위치"};
+        String[] details={"레벨, 직업, 골드 표시","현재 권역과 발견 수 표시","서버에서 추적 중인 목표 표시","화면 아래 상태 게이지 표시","위쪽 / 아래쪽","위쪽 / 아래쪽","오른쪽 / 왼쪽"};
+        boolean[] values={cfg.showIdentity,cfg.showMap,cfg.showQuest,cfg.showVitals,cfg.statusBottom,cfg.mapBottom,cfg.questLeft};
+        for(int i=0;i<titles.length;i++){
+            int ry=y+99+i*34;
+            c.drawTextWithShadow(textRenderer,titles[i],x+18,ry,PALE);
+            c.drawTextWithShadow(textRenderer,details[i],x+18,ry+13,MUTED);
+            String value=i<4?(values[i]?"표시":"숨김"):values[i]?(i==6?"왼쪽":"아래쪽"):(i==6?"오른쪽":"위쪽");
+            settingButton(c,bx,ry-2,106,value);
+            if(i<titles.length-1)c.fill(x+18,ry+29,x+w-18,ry+30,0xFF3A2D20);
+        }
+    }
+    private void settingButton(DrawContext c,int x,int y,int w,String label){
+        c.fill(x,y,x+w,y+25,0xFF35291D);c.fill(x,y,x+w,y+1,0xFFB08B4F);
+        c.fill(x,y+24,x+w,y+25,0xFF6B5030);c.fill(x,y+1,x+1,y+24,0xFF6B5030);c.fill(x+w-1,y+1,x+w,y+24,0xFF6B5030);
+        c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+8,PALE);
+    }
     private void world(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         int mapW=Math.min(450,w-232),mapH=Math.min(280,h-16);
@@ -174,8 +204,23 @@ final class RpgScreen extends Screen {
     }
     @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
-        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/3),tabStep=tabW+12;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+3*tabStep){page=Math.min(2,(int)((mouseX-tabX)/tabStep));return true;}
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/4),tabStep=tabW+12;
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+4*tabStep){page=Math.min(3,(int)((mouseX-tabX)/tabStep));return true;}
+        if(page==3){
+            int sx=x+40,sy=y+108,sw=w-80,bx=sx+sw-104;
+            if(mouseY>=sy+60&&mouseY<=sy+85){
+                if(mouseX>=bx&&mouseX<bx+38){JspClient.HUD.scale=Math.max(.75f,JspClient.HUD.scale-.05f);JspClient.HUD.save();return true;}
+                if(mouseX>=bx+68&&mouseX<bx+106){JspClient.HUD.scale=Math.min(1.4f,JspClient.HUD.scale+.05f);JspClient.HUD.save();return true;}
+            }
+            if(mouseX>=bx&&mouseX<bx+106){
+                int index=(int)((mouseY-(sy+97))/34);
+                if(index>=0&&index<7){
+                    RpgHudConfig cfg=JspClient.HUD;
+                    switch(index){case 0->cfg.showIdentity=!cfg.showIdentity;case 1->cfg.showMap=!cfg.showMap;case 2->cfg.showQuest=!cfg.showQuest;case 3->cfg.showVitals=!cfg.showVitals;case 4->cfg.statusBottom=!cfg.statusBottom;case 5->cfg.mapBottom=!cfg.mapBottom;case 6->cfg.questLeft=!cfg.questLeft;}
+                    cfg.save();return true;
+                }
+            }
+        }
         return super.mouseClicked(mouseX,mouseY,button);
     }
 }

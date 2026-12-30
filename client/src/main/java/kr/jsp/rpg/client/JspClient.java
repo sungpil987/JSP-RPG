@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
     static final RpgData DATA=new RpgData();
+    static final RpgHudConfig HUD=RpgHudConfig.load();
     private static KeyBinding menuKey;
     private static int ticks;
 
@@ -34,7 +35,7 @@ public final class JspClient implements ClientModInitializer {
         });
         HudRenderCallback.EVENT.register((context,tickDelta)->{
             var client=net.minecraft.client.MinecraftClient.getInstance();
-            if(client.player!=null&&client.world!=null)RpgHud.render(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),DATA);
+            if(client.player!=null&&client.world!=null)RpgHud.render(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),DATA,HUD);
         });
     }
 }
