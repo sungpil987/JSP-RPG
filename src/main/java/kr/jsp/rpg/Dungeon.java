@@ -184,7 +184,7 @@ final class Dungeon implements Listener {
             }else{
                 mob=switch(theme){
                     case "grove"->{if(wave==1){CaveSpider hunter=world.spawn(spawn,CaveSpider.class);hunter.setCustomName("§2Lv.7 이끼 사냥꾼");yield hunter;}Husk guard=world.spawn(spawn,Husk.class);guard.setCustomName("§aLv.4 숲의 포자병");yield guard;}
-                    case "ember"->{if(wave==1){WitherSkeleton guard=world.spawn(spawn,WitherSkeleton.class);guard.setCustomName("§cLv.7 용암 파수병");yield guard;}ZombifiedPiglin guard=world.spawn(spawn,ZombifiedPiglin.class);guard.setCustomName("§6Lv.4 잿불 보병");yield guard;}
+                    case "ember"->{if(wave==1){WitherSkeleton guard=world.spawn(spawn,WitherSkeleton.class);guard.setCustomName("§cLv.7 용암 파수병");yield guard;}PigZombie guard=world.spawn(spawn,PigZombie.class);guard.setCustomName("§6Lv.4 잿불 보병");yield guard;}
                     default->{Zombie guard=world.spawn(spawn,Zombie.class);guard.setAdult();guard.setCustomName(wave==1?"§6Lv.7 석실 파수병":"§cLv.4 망각의 병사");yield guard;}
                 };
             }
