@@ -326,6 +326,9 @@ final class RpgScreen extends Screen {
         node(c,x+mapW*.57,y+mapH*.57,"안개 숲","woods",d,selectedRegion);
         node(c,x+mapW*.70,y+mapH*.43,"황혼 폐허","ruins",d,selectedRegion);
         node(c,x+mapW*.60,y+mapH*.70,"잿빛 전장","abyss",d,selectedRegion);
+        node(c,x+mapW*.29,y+mapH*.25,"서리 봉우리","frost",d,selectedRegion);
+        node(c,x+mapW*.30,y+mapH*.75,"붉은 모래","dunes",d,selectedRegion);
+        node(c,x+mapW*.81,y+mapH*.36,"화염 분화구","volcano",d,selectedRegion);
         int sx=x+mapW+18,sy=y+8,sw=w-mapW-18,idx=Math.max(0,regionIndex(selectedRegion));
         c.drawTextWithShadow(textRenderer,"대륙 탐험",sx,sy,GOLD);rule(c,sx,sy+18,sw);
         row(c,sx,sy+32,"현재 위치",regionName(d.region));
@@ -339,7 +342,7 @@ final class RpgScreen extends Screen {
         boolean canTravel=d.connected&&d.regionAvailable[idx]&&!d.travelCooling&&!selectedRegion.equals(d.region);
         mapButton(c,sx,sy+184,Math.max(100,sw-8),"선택 지역으로 이동",canTravel);
         c.drawTextWithShadow(textRenderer,"노드를 선택한 뒤 이동을 누르세요.",sx,sy+224,0xFF998A73);
-        c.drawTextWithShadow(textRenderer,"현재 구현 지역 4곳 · 클릭 이동",sx,sy+246,0xFF998A73);
+        c.drawTextWithShadow(textRenderer,"대륙 7개 지역 · 사냥터 6곳",sx,sy+246,0xFF998A73);
     }
     private void mapButton(DrawContext c,int x,int y,int w,String label,boolean enabled){
         int bg=enabled?0xFF5B4728:0xFF28221B;
@@ -347,8 +350,8 @@ final class RpgScreen extends Screen {
         c.fill(x,y+27,x+w,y+28,enabled?GOLD:0xFF4E3C28);
         c.drawCenteredTextWithShadow(textRenderer,label,x+w/2,y+9,enabled?PALE:MUTED);
     }
-    private String regionLabel(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"지역";};}
-    private int regionIndex(String id){return switch(id){case "haven"->0;case "woods"->1;case "ruins"->2;case "abyss"->3;default->-1;};}
+    private String regionLabel(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"지역";};}
+    private int regionIndex(String id){return switch(id){case "haven"->0;case "woods"->1;case "ruins"->2;case "abyss"->3;case "frost"->4;case "dunes"->5;case "volcano"->6;default->-1;};}
     private void mapLabel(DrawContext c,String label,double x,double y){
         int px=(int)x,py=(int)y;c.fill(px-4,py-2,px+textRenderer.getWidth(label)+5,py+12,0x8D0E0B08);
         c.drawTextWithShadow(textRenderer,label,px,py,0xFFEDE1CA);
@@ -428,8 +431,8 @@ final class RpgScreen extends Screen {
         if(page==2){
             RpgData d=JspClient.DATA;
             int sx=x+40,sy=y+108,sw=w-80,mapW=Math.min(450,sw-232),mapH=Math.min(280,h-156);
-            double[][] points={{.49,.48},{.57,.57},{.70,.43},{.60,.70}};
-            String[] ids={"haven","woods","ruins","abyss"};
+            double[][] points={{.49,.48},{.57,.57},{.70,.43},{.60,.70},{.29,.25},{.30,.75},{.81,.36}};
+            String[] ids={"haven","woods","ruins","abyss","frost","dunes","volcano"};
             for(int i=0;i<ids.length;i++){
                 double nx=sx+mapW*points[i][0],ny=sy+mapH*points[i][1];
                 if(Math.pow(mouseX-nx,2)+Math.pow(mouseY-ny,2)<=144){selectedRegion=ids[i];return true;}
