@@ -153,7 +153,7 @@ final class Dungeon implements Listener {
         Run active=runs.get(player.getUniqueId());if(active!=null){player.teleport(room(active.slot(),active.wave()));return;}
         int slot=slot(player);String selected=theme(player);build(slot,selected);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode(),slot);
         player.setGameMode(GameMode.ADVENTURE);player.teleport(room(slot,0));
-        player.sendTitle("§5침묵의 지하성","§7첫 번째 봉인이 풀립니다",10,45,10);
+        player.sendTitle("§5"+themeTitle(selected),"§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
         startWave(player,slot,0,hard,selected,System.currentTimeMillis());
@@ -163,7 +163,7 @@ final class Dungeon implements Listener {
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         player.teleport(center.clone().add(0,0,-3));
         String waveName=switch(wave){case 0->theme.equals("grove")?"§a숲의 포자병":theme.equals("ember")?"§6잿불 보병":"§c망각의 병사";case 1->theme.equals("grove")?"§2이끼 사냥꾼":theme.equals("ember")?"§c용암 파수병":"§6석실 파수병";case 2->theme.equals("grove")?"§b서리 궁수":theme.equals("ember")?"§6화염 투척병":"§b활 파수꾼";default->"§4"+themeTitle(theme)+" 수호자";};
-        player.sendTitle(wave==3?"§4수호자 출현":"§c구역 "+(wave+1),wave==3?"§7봉인의 수호자":"§f"+waveName+" · "+count+"마리",5,35,10);
+        player.sendTitle(wave==3?"§4보스 출현":"§c구역 "+(wave+1),wave==3?"§7"+themeTitle(theme)+" 수호자":"§f"+waveName+" · "+count+"마리",5,35,10);
         // Spawn the complete wave before death events can advance the encounter.
         for(int i=0;i<count;i++){
             Location spawn=center.clone().add((i%2==0?1:-1)*(2+i%3),0,i%2==0?2:-1);
@@ -209,7 +209,8 @@ final class Dungeon implements Listener {
         boolean phaseTwo=health<=max*.5;
         BossBar bar=bossBars.computeIfAbsent(id,ignored->{BossBar created=Bukkit.createBossBar("",BarColor.PURPLE,BarStyle.SEGMENTED_10);created.addPlayer(player);return created;});
         bar.setColor(phaseTwo?BarColor.RED:BarColor.PURPLE);
-        bar.setTitle("§5◆ 봉인의 수호자 §f"+(phaseTwo?"2페이즈":"1페이즈")+" §c"+(int)Math.ceil(health)+" / "+(int)Math.ceil(max)+" HP");
+        Run run=runs.get(id);String bossName=run==null?"봉인의 수호자":themeTitle(run.theme())+" 수호자";
+        bar.setTitle("§5◆ "+bossName+" §f"+(phaseTwo?"2페이즈":"1페이즈")+" §c"+(int)Math.ceil(health)+" / "+(int)Math.ceil(max)+" HP");
         bar.setProgress(Math.max(0,Math.min(1,health/max)));
         bar.setVisible(true);
     }
@@ -295,7 +296,7 @@ final class Dungeon implements Listener {
         String path=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-clears";plugin.getConfig().set(path,plugin.getConfig().getInt(path)+1);
         if(run.hard()){String hardPath=plugin.playerPath(player)+".dungeon."+themeKey(run.theme())+"-hard-clears";plugin.getConfig().set(hardPath,plugin.getConfig().getInt(hardPath)+1);}plugin.changed();
         int gold=run.hard()?400:100,shards=run.hard()?10:5;
-        player.sendTitle("§6던전 공략 완료",run.hard()?"§f경험치 +750 · 골드 +400":"§f경험치 +500 · 골드 +100",10,60,15);
+        player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료",run.hard()?"§f경험치 +750 · 골드 +400":"§f경험치 +500 · 골드 +100",10,60,15);
         player.sendMessage("§a[보상] §f강화 결정 +"+shards+" · 장비 1개(희귀도 2~5)");
         player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
         leave(player,false);
