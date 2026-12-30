@@ -73,7 +73,7 @@ def main():
     if missing_map:
         raise SystemExit("World map regression guard failed: " + ", ".join(missing_map))
     visual_map = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
-    if 'page.equals("world")?54:45' not in visual_map or 'h.page.equals("world")?54:45' not in visual_map:
+    if 'page.equals("world")?54:45' not in visual_map or 'menu.page.equals("world")?54:45' not in visual_map:
         raise SystemExit("World map inventory size or click bounds regression")
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setPieces(p)>=2?1.03:1.0", "setPieces(target)>=4?.08:0", "세트 · "]
