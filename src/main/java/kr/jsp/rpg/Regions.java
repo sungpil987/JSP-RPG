@@ -54,6 +54,7 @@ final class Regions implements Listener {
     private boolean discovered(Player player,String id){
         return p.getConfig().getBoolean(p.playerPath(player)+".regions.discovered."+id,false);
     }
+    int discoveredCount(Player player){return (int)Z.stream().filter(z->discovered(player,z.id)).count();}
     private void discover(Player player,Zone zone){
         if(discovered(player,zone.id))return;
         p.getConfig().set(p.playerPath(player)+".regions.discovered."+zone.id,true);

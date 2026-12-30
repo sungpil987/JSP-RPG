@@ -1,0 +1,40 @@
+package kr.jsp.rpg.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
+import net.minecraft.text.Text;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import org.lwjgl.glfw.GLFW;
+
+public final class JspClient implements ClientModInitializer {
+    static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
+    static final RpgData DATA=new RpgData();
+    private static KeyBinding menuKey;
+    private static int ticks;
+
+    @Override public void onInitializeClient(){
+        menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu","key.categories.gameplay",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J));
+        ClientPlayNetworking.registerGlobalReceiver(CHANNEL,(client,handler,buf,responder)->{
+            String payload=buf.readString(32767);
+            client.execute(()->DATA.accept(payload));
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client->{
+            while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
+            if(client.getNetworkHandler()!=null&&++ticks%40==0){
+                PacketByteBuf request=PacketByteBufs.create();request.writeString("SYNC");
+                ClientPlayNetworking.send(CHANNEL,request);
+            }
+        });
+        HudRenderCallback.EVENT.register((context,tickDelta)->{
+            var client=net.minecraft.client.MinecraftClient.getInstance();
+            if(client.player!=null&&client.world!=null)RpgHud.render(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),DATA);
+        });
+    }
+}

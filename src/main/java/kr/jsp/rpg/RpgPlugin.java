@@ -44,6 +44,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private Story story;
     private DataBackups dataBackups;
     private Dungeon dungeon;
+    private ClientBridge clientBridge;
     Story story(){return story;}
     Progression progression(){return progression;}
     String baseJobLabel(Player p){return job(p).name;}
@@ -55,6 +56,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     Dungeon dungeon(){return dungeon;}
     int mana(Player p){return state(p).mana;}
     int maxMana(Player p){return job(p).max;}
+    double getMaxHealth(Player p){return Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();}
     int experience(Player p){return xp(p);}
     String cooldownLabel(Player p,int i){return ready(state(p),i,System.currentTimeMillis());}
     private final Set<UUID> rewarded=new HashSet<>();
@@ -102,6 +104,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         creatures=new Creatures(this,mobKey);
         getServer().getPluginManager().registerEvents(creatures,this);
         creatures.start();
+        clientBridge=new ClientBridge(this);clientBridge.register();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){
                 State s=state(p); Job j=job(p); s.mana=Math.min(j.max,s.mana+progression.regen(p));
@@ -113,7 +116,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this,this::flush,200L,200L);
     }
     private String ready(State s,int i,long now){return s.ready[i]<=now?"§a✓":"§c"+((s.ready[i]-now+999)/1000)+"s";}
-    @Override public void onDisable(){if(story!=null)story.stop();if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
+    @Override public void onDisable(){if(clientBridge!=null)clientBridge.unregister();if(story!=null)story.stop();if(creatures!=null)creatures.stop();if(visuals!=null)visuals.stop();flush();}
     @EventHandler public void onQuit(PlayerQuitEvent e){states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onJoin(PlayerJoinEvent e){
         Player player=e.getPlayer();

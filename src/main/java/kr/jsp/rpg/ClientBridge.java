@@ -1,0 +1,35 @@
+package kr.jsp.rpg;
+
+import java.nio.charset.StandardCharsets;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.messaging.PluginMessageListener;
+
+final class ClientBridge implements PluginMessageListener {
+    static final String CHANNEL="jsp:rpg_ui";
+    private final RpgPlugin plugin;
+    ClientBridge(RpgPlugin plugin){this.plugin=plugin;}
+    void register(){
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin,CHANNEL);
+        plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin,CHANNEL,this);
+    }
+    void unregister(){
+        plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin,CHANNEL,this);
+        plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin,CHANNEL);
+    }
+    @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
+        if(!CHANNEL.equals(channel)||bytes.length>64)return;
+        String request=new String(bytes,StandardCharsets.UTF_8);
+        if("SYNC".equals(request))send(player);
+    }
+    void send(Player p){
+        double max=plugin.getMaxHealth(p);
+        String region=plugin.regions().idAt(p.getLocation());
+        int found=plugin.regions().discoveredCount(p);
+        String payload=String.join("|","SYNC",Integer.toString(plugin.playerLevel(p)),
+            Integer.toString((int)Math.ceil(p.getHealth())),Integer.toString((int)Math.ceil(max)),
+            Integer.toString(plugin.mana(p)),Integer.toString(plugin.maxMana(p)),
+            Integer.toString(plugin.experience(p)%100),plugin.jobLabel(p),
+            Long.toString(plugin.equipment().balance(p)),region,Integer.toString(found));
+        plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));
+    }
+}
