@@ -40,6 +40,12 @@ public final class JspClient implements ClientModInitializer {
         PacketByteBuf request=PacketByteBufs.create();request.writeString("UNEQUIP|"+slot);
         ClientPlayNetworking.send(CHANNEL,request);
     }
+    static void toggleGearLock(int slot){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
+        PacketByteBuf request=PacketByteBufs.create();request.writeString("LOCK|"+slot);
+        ClientPlayNetworking.send(CHANNEL,request);
+    }
 
     @Override public void onInitializeClient(){
         menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J,"category.jsp_rpg.ui"));
@@ -50,7 +56,7 @@ public final class JspClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
             if(client.getNetworkHandler()!=null&&++ticks%40==0){
-                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC4");
+                PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC5");
                 ClientPlayNetworking.send(CHANNEL,newest);
                 PacketByteBuf compatible=PacketByteBufs.create();compatible.writeString("SYNC3");
                 ClientPlayNetworking.send(CHANNEL,compatible);
