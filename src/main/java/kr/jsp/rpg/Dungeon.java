@@ -28,7 +28,7 @@ final class Dungeon implements Listener {
     private final Map<UUID, GameMode> returnModes = new HashMap<>();
     private final Set<UUID> dungeonMobs = new HashSet<>();
     private World world;
-    private record Run(int slot, int wave, Location origin, boolean hard, long startedAt) {}
+    private record Run(int slot, int wave, Location origin, boolean hard, String theme, long startedAt) {}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
@@ -38,10 +38,11 @@ final class Dungeon implements Listener {
     void start(){
         world=Bukkit.getWorld(WORLD);
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
-        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0);verifyLayout();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
+        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
     void open(Player player){
-        Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5침묵의 지하성");holder.inventory=inv;
+        String selected=theme(player);
+        Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5"+themeTitle(selected));holder.inventory=inv;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE," ",List.of());for(int i=0;i<27;i++)inv.setItem(i,pane);
         Run run=runs.get(player.getUniqueId());
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
@@ -53,8 +54,13 @@ final class Dungeon implements Listener {
             List.of(run==null?"§7클릭하여 난이도 변경":"§7진행 중인 도전에는 적용되지 않음",
                 hard?"§7강한 적 · 경험치/재화 추가":"§7기본 난이도 · 첫 도전에 추천")));
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
+        inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
+            "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§8진행 중인 도전에는 적용되지 않음")));
         player.openInventory(inv);
     }
+    private String theme(Player player){String value=plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.theme","crypt");return List.of("crypt","grove","ember").contains(value)?value:"crypt";}
+    private String themeTitle(String id){return switch(id){case "grove"->"망각의 숲 성소";case "ember"->"잿불 요새";default->"침묵의 지하성";};}
+    private String themeKey(String id){return switch(id){case "grove"->"moss-sanctum";case "ember"->"ember-bastion";default->"silent-crypt";};}
     private String formatRecord(long millis){if(millis<=0)return "기록 없음";return String.format(Locale.ROOT,"%d:%02d",millis/60000,(millis/1000)%60);}
     private ItemStack icon(Material type,String title,List<String> lore){ItemStack item=new ItemStack(type);ItemMeta meta=item.getItemMeta();meta.setDisplayName(title);meta.setLore(lore);item.setItemMeta(meta);return item;}
 
