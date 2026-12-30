@@ -66,6 +66,8 @@ Progress measures implemented and verified player-facing scope, not the number o
 
 | 0.37.0 퀘스트 추적 HUD 연동 | CI 통과 | 서버 Story의 실제 추적 퀘스트 이름, 처치 목표 진행도와 지역 방문 조건을 `jsp:rpg_ui`로 전송해 Fabric HUD 우측 카드에 표시. 추적 해제 시 숨김. 기존 퀘스트 저장 구조와 Paper BossBar는 유지. 실제 UI 갱신과 화면 가독성은 검증 대기. |
 
+| 0.38.0 퀘스트 일지 탭 | CI 대기 | Fabric J키 메뉴에 퀘스트 탭 추가. 활성 추적 의뢰 이름과 실제 서버 목표를 표시하며 연결 전/추적 없음 상태를 명확히 구분. 기존 서버 퀘스트 메뉴와 저장 데이터를 재사용하고 퀘스트 완료나 보상을 임의로 꾸며내지 않음. UI 빌드와 실제 입력/가독성 검증은 대기. |
+
 ## Estimated completion by area
 
 These conservative estimates are against the full requested game, not percentages of code written.

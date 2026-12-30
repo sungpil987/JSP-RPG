@@ -6,7 +6,7 @@ import net.minecraft.text.Text;
 
 final class RpgScreen extends Screen {
     private int page=0;
-    private static final String[] TABS={"캐릭터","월드맵"};
+    private static final String[] TABS={"캐릭터","월드맵","퀘스트"};
     private static final int GOLD=0xFFE1C17A,PALE=0xFFF0E4CE,MUTED=0xFFB5A58D,INK=0xFF120E0B;
     RpgScreen(){super(Text.literal("JSP-RPG"));}
     @Override public boolean shouldPause(){return false;}
@@ -16,14 +16,15 @@ final class RpgScreen extends Screen {
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
-        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":"대륙 탐험도",x+24,y+34,PALE);
+        c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"대륙 탐험도":"퀘스트 일지",x+24,y+34,PALE);
         c.drawTextWithShadow(textRenderer,JspClient.DATA.connected?"●  서버 연결됨":"○  서버 데이터 대기",x+w-148,y+24,JspClient.DATA.connected?0xFF9FCB9B:0xFFD49C76);
-        int tabX=x+24,tabY=y+59;
-        for(int i=0;i<TABS.length;i++)tab(c,tabX+i*124,tabY,TABS[i],page==i);
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/3),tabStep=tabW+12;
+        for(int i=0;i<TABS.length;i++)tab(c,tabX+i*tabStep,tabY,TABS[i],page==i,tabW);
         c.fill(x+22,y+97,x+w-22,y+h-23,0xC90B0907);
         c.fill(x+23,y+98,x+w-23,y+99,0xFF5C492F);
         if(page==0)character(c,x+40,y+113,w-80,h-150);
-        else world(c,x+40,y+108,w-80,h-140);
+        else if(page==1)world(c,x+40,y+108,w-80,h-140);
+        else quest(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
         super.render(c,mouseX,mouseY,delta);
     }
@@ -40,13 +41,13 @@ final class RpgScreen extends Screen {
             c.fill(p[0]-1,p[1]-1,p[0]+2,p[1]+2,0xFF21180F);
         }
     }
-    private void tab(DrawContext c,int x,int y,String label,boolean active){
+    private void tab(DrawContext c,int x,int y,String label,boolean active,int tabW){
         int bg=active?0xFF493923:0xFF211A14;
-        c.fill(x,y,x+112,y+28,bg);
-        c.fill(x,y,x+112,y+1,active?0xFFC6A567:0xFF59452E);
-        c.fill(x,y+27,x+112,y+29,active?GOLD:0xFF4E3C28);
-        c.fill(x,y+1,x+1,y+27,0xFF79603B);c.fill(x+111,y+1,x+112,y+27,0xFF79603B);
-        c.drawCenteredTextWithShadow(textRenderer,label,x+56,y+9,active?PALE:MUTED);
+        c.fill(x,y,x+tabW,y+28,bg);
+        c.fill(x,y,x+tabW,y+1,active?0xFFC6A567:0xFF59452E);
+        c.fill(x,y+27,x+tabW,y+29,active?GOLD:0xFF4E3C28);
+        c.fill(x,y+1,x+1,y+27,0xFF79603B);c.fill(x+tabW-1,y+1,x+tabW,y+27,0xFF79603B);
+        c.drawCenteredTextWithShadow(textRenderer,label,x+tabW/2,y+9,active?PALE:MUTED);
     }
     private void character(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
@@ -94,6 +95,30 @@ final class RpgScreen extends Screen {
         c.fill(bx+1,by+1,bx+1+(int)((bw-2)*ratio),by+bh-1,color);
         c.fill(bx+1,by+1,bx+1+(int)((bw-2)*ratio),by+2,0x66FFFFFF);
     }
+    private void quest(DrawContext c,int x,int y,int w,int h){
+        RpgData d=JspClient.DATA;
+        panel(c,x,y,w,h);
+        c.drawTextWithShadow(textRenderer,"활성 의뢰",x+18,y+16,GOLD);
+        rule(c,x+18,y+37,w-36);
+        if(!d.connected){
+            c.drawCenteredTextWithShadow(textRenderer,"서버 데이터에 연결되면 추적 퀘스트가 표시됩니다.",x+w/2,y+68,MUTED);
+            return;
+        }
+        if(d.questTitle.isEmpty()){
+            c.drawCenteredTextWithShadow(textRenderer,"현재 추적 중인 퀘스트가 없습니다.",x+w/2,y+65,PALE);
+            c.drawCenteredTextWithShadow(textRenderer,"서버 퀘스트 일지에서 의뢰를 수락하고 추적을 설정하세요.",x+w/2,y+86,MUTED);
+            return;
+        }
+        int bx=x+18,by=y+51,bw=w-36,bh=Math.min(126,h-70);
+        c.fill(bx,by,bx+bw,by+bh,0xFF211A14);
+        c.fill(bx,by,bx+bw,by+2,GOLD);
+        c.drawTextWithShadow(textRenderer,"◆  "+d.questTitle,bx+14,by+14,PALE);
+        c.drawTextWithShadow(textRenderer,"현재 목표",bx+14,by+42,0xFFC6A567);
+        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(d.questGoal,Math.max(40,bw-28)),bx+14,by+59,0xFFE8DFCE);
+        c.fill(bx+14,by+bh-18,bx+bw-14,by+bh-17,0xFF5D492F);
+        c.drawTextWithShadow(textRenderer,"진행 상태는 서버에서 갱신됩니다.",bx+14,by+bh-13,MUTED);
+    }
+
     private void world(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         int mapW=Math.min(450,w-232),mapH=Math.min(280,h-16);
@@ -149,8 +174,8 @@ final class RpgScreen extends Screen {
     }
     @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
         int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
-        int tabX=x+24,tabY=y+59;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+236){page=(int)((mouseX-tabX)/124);return true;}
+        int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-72)/3),tabStep=tabW+12;
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+3*tabStep){page=Math.min(2,(int)((mouseX-tabX)/tabStep));return true;}
         return super.mouseClicked(mouseX,mouseY,button);
     }
 }
