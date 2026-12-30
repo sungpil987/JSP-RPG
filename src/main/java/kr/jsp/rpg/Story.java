@@ -136,7 +136,7 @@ final class Story implements Listener {
     private List<Quest> group(String id){return Q.stream().filter(q->q.group.equals(id)).toList();}
     void open(Player a,String page){
         Menu h=new Menu(page,"");Inventory inv=menu(h,"§8JSP ◆ 퀘스트 일지");
-        inv.setItem(4,icon(9113,"§6제1막 · 침묵하는 숲","§7"+group("main").stream().filter(q->claimed(a,q.id)).count()+"/4 챕터 완료"));
+        inv.setItem(4,icon(9113,"§6메인 스토리 · 제1·2막","§7"+group("main").stream().filter(q->claimed(a,q.id)).count()+"/7 챕터 완료"));
         String[] groups={"main","side","daily","repeat"};String[] names={"메인 스토리","서브 퀘스트","일일 의뢰","반복 의뢰"};
         for(int j=0;j<4;j++)inv.setItem(10+j*2,icon(9113+j,(page.equals(groups[j])?"§e":"§7")+names[j],groups[j].equals("daily")?"§7매일 00:00 한국 시간 갱신":"§7클릭하여 목록 보기"));
         List<Quest> list=group(page);
