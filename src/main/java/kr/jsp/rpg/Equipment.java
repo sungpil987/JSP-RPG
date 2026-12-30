@@ -230,8 +230,12 @@ final class Equipment implements Listener {
     }
     int[] clientStats(Player p){return new int[]{stat(p,atk),stat(p,def),Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p)),count(p),setPieces(p)};}
     String clientGearDetail(ItemStack item){
+        return clientGearDetail(item,true);
+    }
+    String clientGearDetail(ItemStack item,boolean includeLock){
         if(!isGear(item))return "";
         String raw=String.join("~",str(item,slot),Integer.toString(n(item,rarity)),Integer.toString(n(item,upgrade)),Integer.toString(n(item,req)),Integer.toString(n(item,atk)),Integer.toString(n(item,def)),Integer.toString(n(item,crit)),str(item,weapon),isLocked(item)?"1":"0");
+        if(!includeLock)raw=raw.substring(0,raw.lastIndexOf('~'));
         return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     String clientGearName(ItemStack item){

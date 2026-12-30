@@ -5,7 +5,8 @@ import net.minecraft.client.gui.DrawContext;
 final class RpgHud {
     private RpgHud(){}
     static void render(DrawContext c,int width,int height,RpgData d,RpgHudConfig cfg){
-        float scale=cfg.scale;
+        float scale=Math.min(cfg.scale,Math.min(width/340f,height/230f));
+        if(scale<=0)return;
         c.getMatrices().push();
         c.getMatrices().scale(scale,scale,1f);
         int W=(int)(width/scale),H=(int)(height/scale);
@@ -17,11 +18,11 @@ final class RpgHud {
             c.drawTextWithShadow(font,String.format("%,d G",d.gold),21,y+22,0xFFE8DFCE);
         }
         if(cfg.showMap){
-            int mapW=W<460?104:114,mapX=W-mapW-12,mapY=cfg.mapBottom?H-118:12;
+            int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom?H-118:12;
             c.fill(mapX,mapY,mapX+mapW,mapY+54,0xB516120D);c.fill(mapX,mapY,mapX+mapW,mapY+1,0xFFE0BD78);
             drawMiniMap(c,mapX+7,mapY+9);
             c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
-            c.drawTextWithShadow(font,"발견 "+d.discoveries+"/4",mapX+44,mapY+30,0xFFB9C9CE);
+            c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
         }
         if(cfg.showVitals){
             int barW=Math.min(W<460?260:300,Math.max(120,W-32)),x=(W-barW)/2,y=H-48;
@@ -101,7 +102,7 @@ final class RpgHud {
         r=Math.max(0,Math.min(255,r+delta));g=Math.max(0,Math.min(255,g+delta));b=Math.max(0,Math.min(255,b+delta));
         return (a<<24)|(r<<16)|(g<<8)|b;
     }
-    private static String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";default->"미탐험 지역";};}
+    private static String regionName(String id){return switch(id){case "haven"->"은빛 쉼터";case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"미탐험 지역";};}
     private static void bar(DrawContext c,int x,int y,int w,int h,int value,int max,int color){
         c.fill(x,y,x+w,y+h,0xCC17120E);
         int fill=(int)(w*Math.max(0,Math.min(1,value/(double)Math.max(1,max))));

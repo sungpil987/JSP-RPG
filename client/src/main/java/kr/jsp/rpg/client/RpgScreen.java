@@ -19,9 +19,16 @@ final class RpgScreen extends Screen {
     RpgScreen(){super(Text.literal("JSP-RPG"));}
     @Override public boolean shouldPause(){return false;}
 
+    private float menuScale(){
+        return Math.min(1f,Math.min(Math.max(1,width)/848f,Math.max(1,height)/528f));
+    }
+
     @Override public void render(DrawContext c,int mouseX,int mouseY,float delta){
         renderBackground(c);
-        int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
+        float scale=menuScale();
+        int w=820,h=500,x=(Math.round(width/scale)-w)/2,y=(Math.round(height/scale)-h)/2;
+        c.getMatrices().push();
+        c.getMatrices().scale(scale,scale,1f);
         panel(c,x,y,w,h);
         c.drawTextWithShadow(textRenderer,"JSP  /  RPG",x+24,y+17,GOLD);
         c.drawTextWithShadow(textRenderer,page==0?"모험가 기록":page==1?"장비와 능력치":page==2?"대륙 탐험도":page==3?"퀘스트 일지":"HUD 설정",x+24,y+34,PALE);
@@ -36,6 +43,7 @@ final class RpgScreen extends Screen {
         else if(page==3)quest(c,x+40,y+108,w-80,h-140);
         else hudSettings(c,x+40,y+108,w-80,h-140);
         c.drawTextWithShadow(textRenderer,"J  화면 전환   ·   ESC  닫기",x+24,y+h-17,0xFF897A65);
+        c.getMatrices().pop();
         super.render(c,mouseX,mouseY,delta);
     }
 
@@ -132,9 +140,12 @@ final class RpgScreen extends Screen {
     private String equippedName(RpgData d,int slot){return slot<5?d.gear[slot]:d.accessories[slot-5];}
     private void equipment(DrawContext c,int x,int y,int w,int h){
         panel(c,x,y,w,h);
+        if(inventoryMode)inventoryGrid(c,x,y,w,h);
+        else equippedPanel(c,x,y,w,h);
         tab(c,x+w-176,y+4,"장착",!inventoryMode,72);
         tab(c,x+w-96,y+4,"가방",inventoryMode,80);
-        if(inventoryMode){inventoryGrid(c,x,y,w,h);return;}
+    }
+    private void equippedPanel(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         int left=Math.min(300,(w-18)*2/5),rightX=x+left+18,rightW=w-left-18;
         panel(c,x,y,left,h);
@@ -179,7 +190,8 @@ final class RpgScreen extends Screen {
         filterChip(c,x+74,y+35,54,"무기",inventoryFilter==1);
         filterChip(c,x+134,y+35,54,"방어구",inventoryFilter==2);
         filterChip(c,x+194,y+35,48,"잠금",inventoryFilter==3);
-        int searchX=x+250,searchW=Math.max(72,w-378),searchY=y+35;
+        filterChip(c,x+248,y+35,58,"장신구",inventoryFilter==4);
+        int searchX=x+314,searchW=Math.max(72,w-442),searchY=y+35;
         c.fill(searchX,searchY,searchX+searchW,searchY+25,0xFF17130F);
         c.fill(searchX,searchY,searchX+searchW,searchY+1,searchFocused?GOLD:0xFF6B5030);
         c.fill(searchX,searchY+24,searchX+searchW,searchY+25,0xFF6B5030);
@@ -231,8 +243,11 @@ final class RpgScreen extends Screen {
     private boolean inventoryMatches(RpgData data,int slot){
         String name=data.inventoryGear[slot];
         if(name.isEmpty())return inventoryFilter==0&&inventorySearch.isEmpty();
-        if(inventoryFilter==1&&!name.contains("무기"))return false;
-        if(inventoryFilter==2&&(data.inventoryInfo[slot].slot().isEmpty()||data.inventoryInfo[slot].slot().equals("무기")))return false;
+        String type=data.inventoryInfo[slot].slot();
+        boolean accessory=type.equals("반지")||type.equals("목걸이")||type.equals("망토");
+        if(inventoryFilter==1&&!type.equals("무기"))return false;
+        if(inventoryFilter==2&&(type.isEmpty()||type.equals("무기")||accessory))return false;
+        if(inventoryFilter==4&&!accessory)return false;
         if(inventoryFilter==3&&!data.inventoryInfo[slot].locked())return false;
         return inventorySearch.isEmpty()||name.toLowerCase(java.util.Locale.ROOT).contains(inventorySearch.toLowerCase(java.util.Locale.ROOT));
     }
@@ -383,13 +398,16 @@ final class RpgScreen extends Screen {
         int steps=(int)Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(int i=0;i<=steps;i++){int x=(int)(x0+(x1-x0)*i/Math.max(1,steps)),y=(int)(y0+(y1-y0)*i/Math.max(1,steps));c.fill(x,y,x+2,y+2,color);}
     }
     @Override public boolean mouseClicked(double mouseX,double mouseY,int button){
-        int w=Math.min(820,width-28),h=Math.min(500,height-28),x=(width-w)/2,y=(height-h)/2;
+        float scale=menuScale();
+        int w=820,h=500,x=(Math.round(width/scale)-w)/2,y=(Math.round(height/scale)-h)/2;
+        mouseX/=scale;
+        mouseY/=scale;
         int tabX=x+24,tabY=y+59,tabW=Math.min(112,(w-96)/5),tabStep=tabW+12;
-        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+5*tabStep){page=Math.min(4,(int)((mouseX-tabX)/tabStep));return true;}
+        if(mouseY>=tabY&&mouseY<=tabY+30&&mouseX>=tabX&&mouseX<tabX+5*tabStep){if((mouseX-tabX)%tabStep>=tabW)return false;searchFocused=false;page=Math.min(4,(int)((mouseX-tabX)/tabStep));return true;}
         if(page==1){
             int sx=x+40,sy=y+108,sw=w-80;
             if(mouseY>=sy+4&&mouseY<=sy+29){
-                if(mouseX>=sx+sw-176&&mouseX<sx+sw-104){inventoryMode=false;return true;}
+                if(mouseX>=sx+sw-176&&mouseX<sx+sw-104){inventoryMode=false;searchFocused=false;return true;}
                 if(mouseX>=sx+sw-96&&mouseX<sx+sw-16){inventoryMode=true;return true;}
             }
             if(inventoryMode&&mouseY>=sy+35&&mouseY<=sy+60){
@@ -398,7 +416,8 @@ final class RpgScreen extends Screen {
                 if(mouseX>=sx+74&&mouseX<sx+128){inventoryFilter=1;return true;}
                 if(mouseX>=sx+134&&mouseX<sx+188){inventoryFilter=2;return true;}
                 if(mouseX>=sx+194&&mouseX<sx+242){inventoryFilter=3;return true;}
-                int searchX=sx+250,searchW=Math.max(72,sw-378);
+                if(mouseX>=sx+248&&mouseX<sx+306){inventoryFilter=4;return true;}
+                int searchX=sx+314,searchW=Math.max(72,sw-442);
                 if(mouseX>=searchX&&mouseX<searchX+searchW){
                     if(mouseX>=searchX+searchW-24)inventorySearch="";else searchFocused=true;
                     return true;

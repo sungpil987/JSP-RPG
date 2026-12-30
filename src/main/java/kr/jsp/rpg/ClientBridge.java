@@ -20,8 +20,8 @@ final class ClientBridge implements PluginMessageListener {
         plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin,CHANNEL);
     }
     @Override public void onPluginMessageReceived(String channel,Player player,byte[] bytes){
-        if(!CHANNEL.equals(channel)||bytes.length>64)return;
-        String request=new String(bytes,StandardCharsets.UTF_8);
+        if(!CHANNEL.equals(channel))return;
+        String request=UiProtocol.request(bytes);
         if("SYNC".equals(request))send(player,1);
         else if("SYNC2".equals(request))send(player,2);
         else if("SYNC3".equals(request))send(player,3);
@@ -31,7 +31,7 @@ final class ClientBridge implements PluginMessageListener {
         else if("SYNC7".equals(request))send(player,7);
         else if("DUNGEON".equals(request))plugin.dungeon().open(player);
         else if(request.startsWith("LOCK|")){
-            try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,5);}
+            try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,7);}
             catch(NumberFormatException ignored){player.sendMessage("§c잠금 요청을 읽을 수 없습니다.");}
         }
         else if(request.startsWith("EQUIP|")){
@@ -41,7 +41,7 @@ final class ClientBridge implements PluginMessageListener {
             try{if(plugin.equipment().unequipSlot(player,Integer.parseInt(request.substring(8))))send(player,7);}
             catch(NumberFormatException ignored){player.sendMessage("§c장비 해제 요청을 읽을 수 없습니다.");}
         }else if(request.startsWith("TRAVEL|")){
-            plugin.regions().travel(player,request.substring(7));send(player,3);
+            plugin.regions().travel(player,request.substring(7));send(player,7);
         }
     }
     private String equipped(org.bukkit.inventory.ItemStack item){
@@ -72,15 +72,17 @@ final class ClientBridge implements PluginMessageListener {
             if(version>=3){
                 for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(Base64.getUrlEncoder().withoutPadding().encodeToString(plugin.equipment().clientGearName(item).getBytes(StandardCharsets.UTF_8)));
                 String[] ids={"haven","woods","ruins","abyss","frost","dunes","volcano"};
+                if(version<6)ids=java.util.Arrays.copyOf(ids,4);
                 for(String id:ids)fields.add(plugin.regions().available(p,id)?"1":"0");
                 for(String id:ids)fields.add(plugin.regions().clientDiscovered(p,id)?"1":"0");
                 for(String id:ids)fields.add(Integer.toString(plugin.regions().requiredLevel(id)));
                 fields.add(plugin.regions().travelCooling(p)?"1":"0");
-                if(version>=4)for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(plugin.equipment().clientGearDetail(item));
+                if(version>=4)for(org.bukkit.inventory.ItemStack item:p.getInventory().getStorageContents())fields.add(version==4?plugin.equipment().clientGearDetail(item,false):plugin.equipment().clientGearDetail(item));
                 if(version>=7)for(String accessory:List.of("반지","목걸이","망토"))fields.add(equipped(plugin.equipment().accessoryForClient(p,accessory)));
             }
         }
         String payload=String.join("|",fields);
-        plugin.getServer().sendPluginMessage(plugin,CHANNEL,payload.getBytes(StandardCharsets.UTF_8));
+        byte[] frame=UiProtocol.frame(payload);
+        if(frame!=null)p.sendPluginMessage(plugin,CHANNEL,frame);
     }
 }

@@ -36,6 +36,12 @@ def paper_jar(destination):
 
 
 def main():
+    with tempfile.TemporaryDirectory() as classes:
+        subprocess.run(["javac", "-encoding", "UTF-8", "--release", "17", "-d", classes,
+                        str(ROOT / "src/main/java/kr/jsp/rpg/UiProtocol.java"),
+                        str(ROOT / "client/src/main/java/kr/jsp/rpg/client/RpgData.java"),
+                        str(ROOT / "tools/UiProtocolCheck.java")], check=True)
+        subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")
     dungeon_contract = [
         "room(run.slot(),run.wave())",
@@ -110,6 +116,8 @@ def main():
     if missing_accessory:
         raise SystemExit("Accessory equipment regression: " + ", ".join(missing_accessory))
     bridge_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "ClientBridge.java").read_text(encoding="utf-8")
+    if "p.sendPluginMessage(plugin,CHANNEL,frame)" not in bridge_source or "getServer().sendPluginMessage" in bridge_source:
+        raise SystemExit("UI reply must only reach its owner")
     if '"SYNC7".equals(request)' not in bridge_source or 'fields.add(equipped(plugin.equipment().accessoryForClient' not in bridge_source:
         raise SystemExit("Accessory SYNC7 contract regression")
     accessory_craft_contract = ['private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals)', 'trophyCount(p,theme)<1', 'gold(p)<cost||count(p)<crystals', 'p.getInventory().firstEmpty()<0', 'consumeTrophy(p,theme)', 'private ItemStack craftedAccessory(String target,String title)', 'UUID.randomUUID().toString()', 'inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작"', 'inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작"', 'inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작"', 'clicked==18||clicked==20||clicked==24']
@@ -165,8 +173,8 @@ def main():
     if 'p.length==116&&p[0].equals("SYNC4")' not in data_source or 'p.length==116&&p[0].equals("SYNC5")' not in data_source or 'p.length==125&&p[0].equals("SYNC6")' not in data_source or 'p.length==128&&p[0].equals("SYNC7")' not in data_source or "inventoryInfo=info" not in data_source or "if(v2||v3||v4||v5||v6||v7)" not in data_source:
         raise SystemExit("SYNC4-SYNC7 client parser regression")
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
-    if 'newest.writeString("SYNC7")' not in client_main or 'regions.writeString("SYNC3")' not in client_main or 'request.writeString("LOCK|"+slot)' not in client_main:
-        raise SystemExit("SYNC4-SYNC7 compatibility polling regression")
+    if 'newest.writeString("SYNC7")' not in client_main or client_main.count('writeString("SYNC') != 1 or 'request.writeString("LOCK|"+slot)' not in client_main:
+        raise SystemExit("Single SYNC7 polling regression")
     equipment_contract = ["gear_set", "private int setPieces(Player p)", "setAttackMultiplier(p)", "setDamageReduction(target)", "setTwoBonus(set)", "setFourBonus(set)", 'sets.getOrDefault("석실 수호",0)>=2', 'sets.getOrDefault("황혼 감시자",0)>=2', 'sets.getOrDefault("봉인 파수",0)>=2', 'sets.getOrDefault("고대 수호",0)>=4', "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:

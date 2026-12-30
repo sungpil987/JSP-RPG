@@ -15,41 +15,42 @@ import org.lwjgl.glfw.GLFW;
 
 public final class JspClient implements ClientModInitializer {
     static final Identifier CHANNEL=new Identifier("jsp","rpg_ui");
-    static final RpgData DATA=new RpgData();
+    static RpgData DATA=new RpgData();
     static final RpgHudConfig HUD=RpgHudConfig.load();
     private static KeyBinding menuKey;
-    private static int ticks;
+    private static int ticks, silence;
+    private static net.minecraft.client.network.ClientPlayNetworkHandler session;
 
     static void travelRegion(String id){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null)return;
+        if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL))return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("TRAVEL|"+id);
         ClientPlayNetworking.send(CHANNEL,request);
     }
 
     static void openDungeonMenu(){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null)return;
+        if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL))return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("DUNGEON");
         ClientPlayNetworking.send(CHANNEL,request);
     }
 
     static void equipInventorySlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
+        if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL)||slot<0||slot>=36)return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("EQUIP|"+slot);
         ClientPlayNetworking.send(CHANNEL,request);
     }
 
     static void unequipEquipmentSlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null||slot<0||slot>7)return;
+        if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL)||slot<0||slot>7)return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("UNEQUIP|"+slot);
         ClientPlayNetworking.send(CHANNEL,request);
     }
     static void toggleGearLock(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
-        if(client.getNetworkHandler()==null||slot<0||slot>=36)return;
+        if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL)||slot<0||slot>=36)return;
         PacketByteBuf request=PacketByteBufs.create();request.writeString("LOCK|"+slot);
         ClientPlayNetworking.send(CHANNEL,request);
     }
@@ -58,26 +59,31 @@ public final class JspClient implements ClientModInitializer {
         menuKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.jsp_rpg.menu",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_J,"category.jsp_rpg.ui"));
         ClientPlayNetworking.registerGlobalReceiver(CHANNEL,(client,handler,buf,responder)->{
             String payload=buf.readString(32767);
-            client.execute(()->DATA.accept(payload));
+            client.execute(()->{
+                if(client.getNetworkHandler()!=handler || session!=handler)return;
+                RpgData next=new RpgData();
+                next.accept(payload);
+                if(next.connected){DATA=next;silence=0;}
+            });
         });
         ClientTickEvents.END_CLIENT_TICK.register(client->{
+            var current=client.getNetworkHandler();
+            if(session!=current){
+                session=current;
+                DATA=new RpgData();
+                ticks=silence=0;
+            }
+            if(current==null)return;
+            if(DATA.connected&&++silence>=100)DATA=new RpgData();
             while(menuKey.wasPressed())if(client.currentScreen==null)client.setScreen(new RpgScreen());
-            if(client.getNetworkHandler()!=null&&++ticks%40==0){
-                PacketByteBuf legacy=PacketByteBufs.create();legacy.writeString("SYNC");
-                ClientPlayNetworking.send(CHANNEL,legacy);
-                PacketByteBuf compatible=PacketByteBufs.create();compatible.writeString("SYNC2");
-                ClientPlayNetworking.send(CHANNEL,compatible);
-                PacketByteBuf regions=PacketByteBufs.create();regions.writeString("SYNC3");
-                ClientPlayNetworking.send(CHANNEL,regions);
-                PacketByteBuf extended=PacketByteBufs.create();extended.writeString("SYNC6");
-                ClientPlayNetworking.send(CHANNEL,extended);
+            if(ClientPlayNetworking.canSend(CHANNEL)&&ticks++%10==0){
                 PacketByteBuf newest=PacketByteBufs.create();newest.writeString("SYNC7");
                 ClientPlayNetworking.send(CHANNEL,newest);
             }
         });
         HudRenderCallback.EVENT.register((context,tickDelta)->{
             var client=net.minecraft.client.MinecraftClient.getInstance();
-            if(client.player!=null&&client.world!=null)RpgHud.render(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),DATA,HUD);
+            if(DATA.connected&&client.player!=null&&client.world!=null&&!client.options.hudHidden)RpgHud.render(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),DATA,HUD);
         });
     }
 }
