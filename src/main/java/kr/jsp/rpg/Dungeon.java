@@ -38,7 +38,7 @@ final class Dungeon implements Listener {
     void start(){
         world=Bukkit.getWorld(WORLD);
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
-        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0);plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
+        if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0);verifyLayout();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
     void open(Player player){
         Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5침묵의 지하성");holder.inventory=inv;
@@ -115,6 +115,15 @@ final class Dungeon implements Listener {
                 for(int x=cx+7;x<=cx+ROOM_GAP-7;x++)world.getBlockAt(x,79,cz).setType(Material.CHISELED_DEEPSLATE,false);
             }
         }
+    }
+    private void verifyLayout(){
+        Location first=room(0,0),boss=room(0,3),finalRoom=room(0,4);
+        boolean doorway=true;
+        for(int z=-2;z<=2;z++)doorway&=world.getBlockAt(first.getBlockX()+6,80,first.getBlockZ()+z).getType()==Material.AIR;
+        boolean bossRing=world.getBlockAt(boss.getBlockX()+4,79,boss.getBlockZ()).getType()==Material.POLISHED_BLACKSTONE_BRICKS;
+        boolean finalTrim=world.getBlockAt(finalRoom.getBlockX()+5,79,finalRoom.getBlockZ()).getType()==Material.GILDED_BLACKSTONE;
+        if(!doorway||!bossRing||!finalTrim)throw new IllegalStateException("Dungeon chamber layout validation failed.");
+        plugin.getLogger().info("Dungeon layout verified: five-wide passage, boss ring, and gilded final-room trim.");
     }
     void enter(Player player){
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}

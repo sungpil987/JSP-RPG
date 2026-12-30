@@ -136,7 +136,7 @@ def main():
                     break
                 if process.poll() is not None:
                     break
-            required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.",
+            required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified: five-wide passage, boss ring, and gilded final-room trim.",
         "Five-wide passage matches its corridor",
         "Material.GILDED_BLACKSTONE",
         "Material.CHISELED_DEEPSLATE"]
