@@ -97,6 +97,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.62.0 세 테마 주간 던전 도전 | CI 통과 | [Actions run 52722282128](https://github.com/sungpil987/JSP-RPG/actions/runs/52722282128)에서 Paper/Fabric 빌드와 Paper 1.20.1 기동·세 테마 방 생성/검사·마을/팩/48개 무기/백업 smoke 통과. 퀘스트 일지에 주간 탭과 ‘삼중 봉인의 정복’ 의뢰 추가. 한국 시간 ISO 주차 키로 저장하고, 침묵 석실·이끼 성소·잿불 요새를 각각 한 번씩 클리어해야 진행도 3/3 및 보상 수령 가능. 일일 의뢰 데이터와 상태는 변경하지 않음. 실제 주간 경계 초기화 및 세 테마 실플레이는 미검증. |
 | 0.63.0 던전 증표 길드 교환 | CI 통과 | [Actions run 52725746360](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360)에서 Java 17 Paper 플러그인과 Fabric 클라이언트 빌드, Paper 1.20.1 기동 및 던전 테마 생성/검사·마을 임포트·리소스팩·48개 무기·백업 smoke와 증표 교환 회귀 가드를 통과. 던전 메뉴에서 교환 GUI를 열어 현재 테마 증표 1개를 강화 결정 4개로, 세 테마 증표 각 1개를 강화 결정 18개로 교환할 수 있음. 교환 전 수량을 전부 검사하고, 부족하면 어떤 증표도 소모하지 않음. 기존 증표 PDC ID와 플레이어 저장 형식은 그대로 사용. 실제 메뉴 클릭, 아이템 차감/결정 지급, 재접속 후 보유 상태는 플레이 검증 대기. 서버 패키지: [artifact 18230666273](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18230666273), Fabric: [artifact 18229543351](https://github.com/sungpil987/JSP-RPG/actions/runs/52725746360/artifacts/18229543351).
 | 0.64.0 장신구 장착·전투 능력 연동 | CI 통과 | [Actions run 52729349712](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712)에서 Paper 플러그인/Fabric 클라이언트 빌드, Paper 1.20.1 기동·던전·마을·팩·48개 무기·백업 smoke, 기존 Java 17 테스트 8개를 통과. 전리품 생성에 반지·목걸이·망토를 추가하고 각 부위별 공격/방어/치명타 옵션을 부여. Fabric SYNC7로 3칸을 표시하며 가방에서 장착, 기존 장신구와 교체, 빈 가방 슬롯을 확인한 해제를 지원. 서버 config 아래 아이템스택으로 저장하고 기존 장비·플레이어 진행도·SYNC1~SYNC6 파서는 유지. 실제 장신구 드롭 확률, 장착/교체/해제, 옵션 피해 반영과 재접속 저장은 클라이언트 플레이 확인 대기. 서버: [artifact 18231048915](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18231048915), Fabric: [artifact 18232346739](https://github.com/sungpil987/JSP-RPG/actions/runs/52729349712/artifacts/18232346739).
+| 0.70.0 전투 단축키와 퀵슬롯 | CI 통과 · 실플레이 대기 | 주력기 R, 보조기 G, 회피 V, 궁극기 X를 기존 서버 스킬 처리에 연결. 키 변경, 표시 설정 저장, 마나·장비·레벨 제한과 남은 시간 표시. [Actions 52749871426](https://github.com/sungpil987/JSP-RPG/actions/runs/52749871426)에서 Java 17 및 Fabric 빌드, 요청·대기시간·상태 파싱 테스트, Paper 기동, 던전 생성, 마을 임포트, 리소스팩 HTTP 전달, 무기 48개 바인딩, 백업 검사 통과. 별도 화면 배치 계산 512건 통과. 실제 키 입력 및 렌더링은 미검증. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52749871426/artifacts/18240910902) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52749871426/artifacts/18239403970) |
 | 0.69.0 개인별 HUD 및 장비·지도 통신 | CI 통과 · 실플레이 대기 | Fabric 문자열 길이와 Paper 패킷을 맞추고 응답을 요청자에게만 전송. SYNC7 단일 갱신, 5초 무응답 시 데이터 초기화, 구형 지역·잠금 필드 호환, 메뉴 확대 비율과 클릭 좌표 일치, 가방 장신구 분리 및 HUD 지역 7개 반영. [Actions 52748821173](https://github.com/sungpil987/JSP-RPG/actions/runs/52748821173)에서 양쪽 빌드, 한글 SYNC 1~7 모의 패킷과 경계값, Paper 기동, 던전 생성, 마을 임포트, 팩 HTTP 전달, 무기 48개 연결 및 백업 검사 통과. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52748821173/artifacts/18239008624) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52748821173/artifacts/18240531629) |
 | 0.68.0 희귀도별 장신구 외형 | CI 통과 | 반지·목걸이·망토 각각 6개 희귀도에 색상 구분 모델을 연결해 총 18개 CMD 오버라이드 추가. Paper smoke에서 18개 CMD가 각각 ZIP 안의 정확한 모델로 연결되는지 검사. [Actions run 52746316142](https://github.com/sungpil987/JSP-RPG/actions/runs/52746316142)에서 Fabric 빌드, Java 17 Paper 빌드/기동, 던전·마을·팩·무기·백업 및 장신구 모델 검증 통과. 실제 클라이언트 렌더링은 미검증. 서버 [artifact 18239086955](https://github.com/sungpil987/JSP-RPG/actions/runs/52746316142/artifacts/18239086955), Fabric [artifact 18239347063](https://github.com/sungpil987/JSP-RPG/actions/runs/52746316142/artifacts/18239347063). |
 | 0.67.0 장신구 외형 바인딩 | CI 통과 | 반지·목걸이·망토별 Game-icons.net 아이콘 모델과 서버 CMD 연결, 기존 장착품의 팩 전송 시 자동 CMD 보정. Actions 52742271882 및 52744384301에서 Paper/Fabric 빌드, Paper 기동·기존 자원 smoke·장신구 모델 경로 검사 통과. 클라이언트에서 손/인벤토리 표시와 크기는 미검증. |
@@ -110,17 +111,19 @@ These conservative estimates are against the full requested game, not percentage
 | Area | Estimate |
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
-| Combat and classes | 25% |
+| Combat and classes | 26% |
 | Equipment and economy | 27% |
-| Art, HUD, and client experience | 24% |
+| Art, HUD, and client experience | 25% |
 | World, town, and travel | 23% |
 | Story and quests | 15% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 15% |
-| **Overall** | **About 38%** |
+| **Overall** | **About 39%** |
 
-The scope estimate restores the 37% overall and 23% UI checkpoint from b52a76f, lost in subsequent edits. One further point reflects the implemented private client sync, scaled interaction and gear classification. These estimates do not count a live client pass. Area estimates are independent judgments, not a weighted score.
+The 0.69 baseline was 38%. The 0.70 estimate adds one point for four remappable combat actions, live cooldown data and the configurable quickbar. These are scope estimates. They do not count a live gameplay pass or a weighted average of categories.
 
 ## Next work
+
+**0.70 combat acceptance** — Install both matching packages. Rebind R, G, V and X under Controls → JSP-RPG. Check the four labels after reconnect. Compare each cooldown with right-click, Shift + right-click, F and Shift + F. Verify the same mana is spent only once per cast. Test unarmed dodge, insufficient mana, level 9 and 10 ultimate access, chat and inventory input, and F1. Toggle J → 설정 → 전투 퀵슬롯 and restart. At small GUI sizes the HUD may shrink or return lower panels to the top to keep the vanilla hotbar visible. Confirm two players see independent cooldowns.
 
 **0.69 client acceptance** — Use the matching server and Fabric artifacts together. With two players holding different gold, quests and accessories, open J simultaneously. Check no cross-player updates, verify the bag filters, lock and swap slot 35, travel to the seventh region, then disconnect and join a different server. Test click alignment at scaled GUI sizes 320×240, 480×270 and 960×540. Check F1, a silent connection, and recovery after reconnect.
 
