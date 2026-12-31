@@ -465,8 +465,7 @@ def main():
                                     # combat lock; this does not change the plugin's combat state.
                                     process.stdin.write(
                                         "effect give JspPlaytest minecraft:regeneration 12 4 true\n"
-                                        "kill @e[type=minecraft:zombie,distance=..8]\n"
-                                        "kill @e[type=minecraft:husk,distance=..8]\n"
+                                        "kill @e[type=!minecraft:player,distance=..12]\n"
                                     )
                                     process.stdin.flush()
                                     combat_guard_buffer = True
