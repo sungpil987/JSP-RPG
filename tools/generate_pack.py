@@ -1,6 +1,7 @@
 """Build 1.20.1 pack from pinned upstream art, preserving author credits."""
 import base64, json, pathlib, zipfile, re
 import cairosvg
+from weapon_models import original_models
 OUT=pathlib.Path('src/main/resources/jsp-pack.zip')
 OUT.parent.mkdir(parents=True,exist_ok=True)
 files={}
@@ -129,14 +130,18 @@ axe=bb('pso2_axe1')
 ornate_sword=bb('pso2_sword1')
 horse_lance=bb('horse_lance')
 horse_axe=bb('horse_axe')
+original=original_models()
+for name,data in original.items():
+    put(f'assets/jsp/models/item/original/{name}.json',data)
+def own(name):return 'jsp:item/original/'+name
 sets=[
     ([diamondblade,greatsword,foulblade,odachi,axe,mace],'iron_sword'),
     ([staff,magicka_staff,green,moon,magma,crystal],'blaze_rod'),
-    ([bow,longbow,egypt_bow,skinny_bow,crossbow,hookshot],'bow'),
-    ([dagger,fox_dagger,katana,sai,ninja_claw,odachi],'iron_sword'),
+    ([bow,longbow,egypt_bow,skinny_bow,own('emerald_recurve'),own('astral_recurve')],'bow'),
+    ([dagger,fox_dagger,katana,sai,ninja_claw,own('shadow_fang')],'iron_sword'),
     ([goldblade,diamondblade,mace,ornate_sword,spear,greatsword],'iron_sword'),
     ([moon,green,magma,wolf_staff,lix_staff,riven_staff],'blaze_rod'),
-    ([spear,lance,horse_lance,horse_axe,axe,mace],'iron_sword'),
+    ([spear,lance,horse_lance,own('storm_lance'),own('solar_lance'),own('astral_lance')],'iron_sword'),
     ([fightstick,nunchaku,ninja_claw,sai,baton,ninja_baton],'iron_sword'),
 ]
 overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass','gold_nugget','amethyst_shard','phantom_membrane')}
@@ -213,13 +218,17 @@ for accessory,base in enumerate(('gold_nugget','amethyst_shard','phantom_membran
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base]),(base,cmd)
         validate_model(ref)
 assert len(manifest)==48 and len({entry['cmd'] for entry in manifest})==48
+assert {entry['model'] for entry in manifest if entry['model'].startswith('jsp:item/original/')}=={own(name) for name in original}
+for name,data in original.items():
+    assert len(data['elements'])>=9 and all(key in data['display'] for key in ('gui','firstperson_righthand','thirdperson_righthand'))
+    validate_model(own(name))
 for base in ('iron_sword','blaze_rod','bow'):
     expected=[entry['cmd'] for entry in manifest if entry['base']==base]
     actual=[entry['predicate']['custom_model_data'] for entry in overrides[base]]
     assert actual==sorted(expected),(base,'CMD order matters for Minecraft threshold matching')
 put('jsp-weapon-manifest.json',{'schema':1,'weapons':manifest})
 print('Verified 48 class/rank weapons and 18 accessory type/rank model bindings with textures')
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.107.1'}})
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.108.0'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):

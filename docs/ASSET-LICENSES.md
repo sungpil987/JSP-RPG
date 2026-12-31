@@ -27,3 +27,5 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - v0.90.0 selective reforging uses Lorc's [Crossed Swords](https://game-icons.net/1x1/lorc/crossed-swords.html), [Checked Shield](https://game-icons.net/1x1/lorc/checked-shield.html) and [Archery Target](https://game-icons.net/1x1/lorc/archery-target.html), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gold and silver-blue recoloring, rasterized at 64 px from [pinned SVG sources](https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc).
 
 - v0.91.0 bulk cleanup uses [Crown Coin](https://game-icons.net/1x1/lorc/crown-coin.html) and [Anvil](https://game-icons.net/1x1/lorc/anvil.html) by Lorc under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gold tint and 64 px rasterization from the pinned Game-icons.net revision listed above.
+
+- v0.108.0: Six original JSP-RPG cuboid models (Storm/Solar/Astral lances, Emerald/Astral recurves, Shadow Fang). Authored geometry and display transforms in tools/weapon_models.py; references Minecraft base block textures without redistributing them. No additional third-party downloads.
