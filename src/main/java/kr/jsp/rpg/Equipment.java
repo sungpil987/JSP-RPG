@@ -639,9 +639,13 @@ final class Equipment implements Listener {
         if(name.length()>72)name=name.substring(0,72);
         return name+(item.getAmount()>1?" ×"+item.getAmount():"");
     }
-    private boolean canManageGear(Player p){
+    private boolean canViewGear(Player p){
         if(!p.isOnline()||p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE))return false;
         if(plugin.dungeon()!=null&&plugin.dungeon().active(p)){p.sendMessage("§c던전 진행 중에는 장비를 변경할 수 없습니다. 퇴장 후 공방을 이용하세요.");return false;}
+        return true;
+    }
+    private boolean canManageGear(Player p){
+        if(!canViewGear(p))return false;
         if(plugin.inCombat(p)){p.sendMessage("§c전투 중에는 장비를 변경할 수 없습니다. 전투 종료 후 5초 뒤 이용하세요.");return false;}
         return true;
     }
@@ -1202,7 +1206,7 @@ final class Equipment implements Listener {
     }
 
     void open(Player p){
-        if(!canManageGear(p))return;
+        if(!canViewGear(p))return;
         Menu h=new Menu();Inventory inv=Bukkit.createInventory(h,27,"§8◆ JSP 장비 공방");h.inventory=inv;
         ItemStack pane=button(Material.GRAY_STAINED_GLASS_PANE," ");for(int i=0;i<27;i++)inv.setItem(i,pane);
         ItemStack hand=p.getInventory().getItemInMainHand();
@@ -1246,9 +1250,9 @@ final class Equipment implements Listener {
             if(clicked==49?e.getClick()!=ClickType.LEFT:
                     (clicked<9||clicked>=45||(!protect&&e.getClick()!=ClickType.LEFT)))return;
             Bukkit.getScheduler().runTask(plugin,()->{
-                if(!canManageGear(p)||p.getOpenInventory().getTopInventory().getHolder()!=menu)return;
-                if(clicked==49)open(p);
-                else selectWorkshopItem(p,menu,clicked-9,protect);
+                if(p.getOpenInventory().getTopInventory().getHolder()!=menu)return;
+                if(clicked==49){if(canViewGear(p))open(p);}
+                else if(canManageGear(p))selectWorkshopItem(p,menu,clicked-9,protect);
             });
             return;
         }
@@ -1257,6 +1261,7 @@ final class Equipment implements Listener {
         if((clicked==23||clicked==25)&&!menu.reforging&&e.getClick()==ClickType.LEFT){
             Bukkit.getScheduler().runTask(plugin,()->{
                 if(!p.isOnline()||p.getOpenInventory().getTopInventory()!=menu.inventory)return;
+                if(!canManageGear(p))return;
                 if(clicked==23)openBatch(p);else openTransfer(p);
             });
             return;
@@ -1275,7 +1280,7 @@ final class Equipment implements Listener {
         }
         if(clicked==1&&e.getClick()==ClickType.LEFT){
             Bukkit.getScheduler().runTask(plugin,()->{
-                if(canManageGear(p)&&p.getOpenInventory().getTopInventory().getHolder()==menu)openWorkshopBag(p);
+                if(canViewGear(p)&&p.getOpenInventory().getTopInventory().getHolder()==menu)openWorkshopBag(p);
             });
             return;
         }

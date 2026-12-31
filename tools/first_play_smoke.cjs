@@ -263,6 +263,8 @@ async function run() {
     assert(pick >= 9);
     assert(JSON.stringify(bot.currentWindow.slots[pick].nbt).includes('30 G · 결정 2개'));
     const protectedItem = item => JSON.stringify(item?.nbt ?? {}).includes('잠금 · 드롭');
+    // The preceding combat keeps equipment mutations locked briefly; wait for the explicit server window.
+    await delay(5200);
     await click(pick, 'protect sword in workshop bag', bot, 1);
     assert(protectedItem(bot.currentWindow.slots[pick]));
     assert.equal(bot.heldItem?.name, 'compass');
