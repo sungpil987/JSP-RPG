@@ -10,6 +10,11 @@ final class RpgScreen extends Screen {
     private boolean inventoryMode=false;
     private boolean raritySort=false;
     private int selectedInventorySlot=-1,partFilter=-1;
+    private String selectedName="";
+    private RpgData.GearInfo selectedInfo;
+    private void selectInventory(RpgData d,int slot){selectedInventorySlot=slot;selectedName=d.inventoryGear[slot];selectedInfo=d.inventoryInfo[slot];}
+    private boolean selectionCurrent(RpgData d){return selectedInventorySlot>=0&&selectedInventorySlot<36&&selectedInfo!=null&&d.selectionMatches(selectedInventorySlot,selectedName,selectedInfo);}
+    private boolean canEquipSelection(RpgData d){return selectionCurrent(d)&&d.connected&&d.canEquip(selectedInfo);}
     private void browsePart(int part){
         page=1;inventoryMode=true;partFilter=part;selectedInventorySlot=-1;
         inventoryFilter=0;inventorySearch="";searchFocused=false;
@@ -236,7 +241,7 @@ final class RpgScreen extends Screen {
     private void inventoryGrid(DrawContext c,int x,int y,int w,int h){
         RpgData d=JspClient.DATA;
         c.drawTextWithShadow(textRenderer,partFilter<0?"장비 가방":RpgData.SLOTS.get(partFilter)+" 비교  ·  전체로 해제",x+16,y+15,GOLD);
-        c.drawTextWithShadow(textRenderer,"좌 장착   ·   우 비교   ·   중 잠금/해제",x+220,y+15,MUTED);
+        c.drawTextWithShadow(textRenderer,"클릭 비교   ·   중클릭 잠금/해제",x+220,y+15,MUTED);
         filterChip(c,x+14,y+35,54,"전체",inventoryFilter==0&&partFilter<0);
         filterChip(c,x+74,y+35,54,"무기",inventoryFilter==1);
         filterChip(c,x+134,y+35,54,"방어구",inventoryFilter==2);
@@ -253,7 +258,7 @@ final class RpgScreen extends Screen {
         settingButton(c,sortX,sortY,100,raritySort?"정렬: 희귀도":"정렬: 기본순");
         int gx=x+14,gy=y+64,slot=54,step=59;
         int[] order=inventoryOrder(d);
-        if(selectedInventorySlot>=0&&!inventoryMatches(d,selectedInventorySlot))selectedInventorySlot=-1;
+        if(selectedInventorySlot>=0&&(!inventoryMatches(d,selectedInventorySlot)||!selectionCurrent(d)))selectedInventorySlot=-1;
         for(int i=0;i<36;i++){
             int actual=order[i];
             int sx=gx+(i%9)*step,sy=gy+(i/9)*58;
@@ -278,6 +283,7 @@ final class RpgScreen extends Screen {
                 }
                 var detail=d.inventoryInfo[actual];
                 c.drawCenteredTextWithShadow(textRenderer,detail.slot()+(detail.upgrade()>0?" +"+detail.upgrade():""),sx+27,sy+39,color);
+                if(!d.canEquip(detail)){c.fill(sx+2,sy+3,sx+slot-2,sy+38,0x55100C0B);c.drawCenteredTextWithShadow(textRenderer,"!",sx+slot-9,sy+23,0xFFFFA695);}
             }
             if(actual>=0&&d.inventoryInfo[actual].locked())c.drawCenteredTextWithShadow(textRenderer,"L",sx+slot-9,sy+8,0xFFFFD77A);
             c.fill(sx+2,sy+50,sx+slot-2,sy+51,0xFF54432D);
@@ -289,14 +295,19 @@ final class RpgScreen extends Screen {
         String selected=selectedInventorySlot>=0?d.inventoryGear[selectedInventorySlot]:"";
         RpgData.GearInfo info=selectedInventorySlot>=0?d.inventoryInfo[selectedInventorySlot]:null;
         c.drawTextWithShadow(textRenderer,selected.isEmpty()?"장비를 선택하세요":textRenderer.trimToWidth(selected,Math.max(30,rw-24)),rx+12,gy+53,selected.isEmpty()?MUTED:PALE);
-        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"우클릭으로 상세 정보":"희귀도 · "+rarityName(selected),rx+12,gy+79,selected.isEmpty()?MUTED:rarityColor(selected));
-        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"좌클릭으로 서버 장착":"가방 슬롯 · "+(selectedInventorySlot+1),rx+12,gy+101,0xFFC6A567);
+        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"클릭하여 상세 정보":"희귀도 · "+rarityName(selected),rx+12,gy+79,selected.isEmpty()?MUTED:rarityColor(selected));
+        c.drawTextWithShadow(textRenderer,selected.isEmpty()?"하단 버튼으로 장착":"가방 슬롯 · "+(selectedInventorySlot+1),rx+12,gy+101,0xFFC6A567);
         c.drawTextWithShadow(textRenderer,info!=null&&info.locked()?"잠금됨 · 드롭/분해 보호":"중클릭으로 잠금 설정/해제",rx+12,gy+122,info!=null&&info.locked()?0xFFFFD77A:MUTED);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"장비 옵션 동기화 대기":"부위 · "+info.slot(),rx+12,gy+139,info==null||info.slot().isEmpty()?MUTED:PALE);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"새 클라이언트 데이터 필요":"요구 레벨 · "+info.requiredLevel(),rx+12,gy+156,MUTED);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"강화 +"+info.upgrade()+"  ·  "+jobName(info.job()),rx+12,gy+173,0xFFC6A567);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"공격 +"+info.effectiveAttack()+"  방어 +"+info.effectiveDefense(),rx+12,gy+190,PALE);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"치명타 +"+info.critical()+"%",rx+12,gy+207,0xFFE5BF66);
+        boolean equip=canEquipSelection(d);
+        int actionX=x+w-174,actionY=gy+298;
+        c.fill(actionX,actionY,actionX+160,actionY+28,equip?0xFF384C31:0xFF29241F);
+        c.fill(actionX,actionY,actionX+160,actionY+1,equip?0xFF9FCB9B:0xFF63584A);
+        c.drawCenteredTextWithShadow(textRenderer,equip?"선택 장비 장착": "장착 불가",actionX+80,actionY+10,equip?PALE:MUTED);
         if(info==null||selected.isEmpty()||info.slot().isEmpty())return;
         var diff=d.comparison(info);
         if(diff==null)return;
@@ -306,7 +317,9 @@ final class RpgScreen extends Screen {
         c.fill(gx,gy+246,x+w-14,gy+288,0xFF241D16);
         c.fill(gx,gy+246,x+w-14,gy+247,GOLD);
         c.drawTextWithShadow(textRenderer,"현재 "+info.slot()+" 대비   ·   강화 포함",gx+12,gy+254,GOLD);
-        c.drawTextWithShadow(textRenderer,"세트·상한 제외",gx+12,gy+270,MUTED);
+        String old=equippedName(d,RpgData.SLOTS.indexOf(info.slot()));
+        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(old,175),gx+12,gy+270,MUTED);
+        c.drawTextWithShadow(textRenderer,"장비 옵션 차이 · 세트 효과 및 상한 미반영",gx+12,gy+307,MUTED);
         gearIcon(c,0,gx+195,gy+255,22);
         delta(c,gx+224,gy+263,"공격",diff.attack(),"");
         gearIcon(c,1,gx+345,gy+255,22);
@@ -736,23 +749,26 @@ final class RpgScreen extends Screen {
                         browsePart(slot);return true;
                     }
                     if(mouseX>=sx+left-64&&mouseX<=sx+left-14&&mouseY>=ry+7&&mouseY<=ry+27
-                        &&JspClient.DATA.connected&&!equippedName(JspClient.DATA,slot).equals("미장착")){
+                        &&button==0&&JspClient.DATA.connected&&!equippedName(JspClient.DATA,slot).equals("미장착")){
                         JspClient.unequipEquipmentSlot(slot);return true;
                     }
                 }
             }
             if(inventoryMode){
                 int gx=sx+14,gy=sy+64,step=59,rowStep=58;
+                if(button==0&&mouseX>=sx+sw-174&&mouseX<sx+sw-14&&mouseY>=gy+298&&mouseY<gy+326){
+                    if(canEquipSelection(JspClient.DATA)){JspClient.equipInventorySlot(selectedInventorySlot);selectedInventorySlot=-1;}
+                    return true;
+                }
                 int col=(int)((mouseX-gx)/step),row=(int)((mouseY-gy)/rowStep);
                 int dx=(int)mouseX-gx-col*step,dy=(int)mouseY-gy-row*rowStep;
                 if(col>=0&&col<9&&row>=0&&row<4&&dx>=0&&dx<54&&dy>=0&&dy<53){
                     int visualSlot=row*9+col;
                     int slot=inventoryOrder(JspClient.DATA)[visualSlot];
                     if(slot>=0&&!JspClient.DATA.inventoryGear[slot].isEmpty()){
-                        selectedInventorySlot=slot;
-                        if(button==1)return true;
-                        if(button==2&&JspClient.DATA.connected){JspClient.toggleGearLock(slot);return true;}
-                        if(button==0&&JspClient.DATA.connected){JspClient.equipInventorySlot(slot);return true;}
+                        selectInventory(JspClient.DATA,slot);
+                        if(button==2&&JspClient.DATA.connected){JspClient.toggleGearLock(slot);selectedInventorySlot=-1;return true;}
+                        if(button==0||button==1)return true;
                     }
                     return true;
                 }

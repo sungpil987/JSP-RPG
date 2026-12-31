@@ -109,6 +109,13 @@ public final class UiProtocolCheck {
         check(gearData.comparison(sword).equals(new RpgData.Stats(4,0,1)));
         check(gearData.comparison(helm).equals(new RpgData.Stats(0,-1,0)));
         check(gearData.comparison(cape).equals(new RpgData.Stats(1,0,2)));
+        check(!gearData.canEquip(sword));gearData.level=5;
+        check(gearData.canEquip(sword));check(gearData.canEquip(cape));
+        check(!gearData.canEquip(new RpgData.GearInfo("무기",2,0,1,1,0,0,"MAGE",false)));
+        gearData.inventoryGear[3]="검";gearData.inventoryInfo[3]=sword;
+        check(gearData.selectionMatches(3,"검",sword));
+        check(!gearData.selectionMatches(3,"검",cape));check(!gearData.selectionMatches(3,"다른 검",sword));
+        check(!gearData.selectionMatches(-1,"검",sword));
         gearData.acceptLoadout(snapshot.replace("10","-1"));
         gearData.acceptLoadout(snapshot+"|0");
         check(gearData.comparison(sword).attack()==4);

@@ -45,6 +45,8 @@ final class RpgData {
         var old=baseline[i];
         return new Stats(info.effectiveAttack()-old.attack(),info.effectiveDefense()-old.defense(),info.critical()-old.crit());
     }
+    boolean canEquip(GearInfo info){return info!=null&&SLOTS.contains(info.slot())&&level>=info.requiredLevel()&&(info.job().isEmpty()||info.job().equals(jobId));}
+    boolean selectionMatches(int slot,String name,GearInfo info){return slot>=0&&slot<inventoryGear.length&&!name.isEmpty()&&name.equals(inventoryGear[slot])&&info.equals(inventoryInfo[slot]);}
     record GearInfo(String slot,int rarity,int upgrade,int requiredLevel,int attack,int defense,int critical,String job,boolean locked){
         int effectiveAttack(){return attack>0?attack+2*upgrade:0;}
         int effectiveDefense(){return defense>0?defense+upgrade:0;}

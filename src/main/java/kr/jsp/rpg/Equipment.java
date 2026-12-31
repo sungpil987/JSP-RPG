@@ -547,7 +547,7 @@ final class Equipment implements Listener {
             if(item==null){p.sendMessage("§e해제할 "+target+"가 없습니다.");return false;}
             int storage=p.getInventory().firstEmpty();
             if(storage<0){p.sendMessage("§c가방이 가득 차서 장신구를 해제할 수 없습니다.");return false;}
-            p.getInventory().setItem(storage,item.clone());accessory(p,target,null);p.updateInventory();
+            p.getInventory().setItem(storage,item.clone());accessory(p,target,null);commitWorkshop(p);p.updateInventory();
             p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);p.sendMessage("§a"+target+"를 가방으로 옮겼습니다.");return true;
         }
         int storage=p.getInventory().firstEmpty();
@@ -570,13 +570,13 @@ final class Equipment implements Listener {
             case 4->p.getInventory().setBoots(null);
             default->{return false;}
         }
-        p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);
+        commitWorkshop(p);p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);
         p.sendMessage("§a장비를 가방으로 옮겼습니다.");return true;
     }
     boolean equipFromInventory(Player p,int index){
         if(index<0||index>=36){p.sendMessage("§c잘못된 인벤토리 슬롯입니다.");return false;}
         ItemStack incoming=p.getInventory().getItem(index);
-        if(!isGear(incoming)){p.sendMessage("§c이 슬롯에는 장착 가능한 JSP-RPG 장비가 없습니다.");return false;}
+        if(!isGear(incoming)||incoming.getAmount()!=1){p.sendMessage("§c이 슬롯에는 장착 가능한 JSP-RPG 장비가 없습니다.");return false;}
         if(!usable(p,incoming)){p.sendMessage("§c직업 또는 필요 레벨이 맞지 않아 장착할 수 없습니다.");return false;}
         String target=str(incoming,slot);ItemStack previous;
         switch(target){
@@ -594,7 +594,7 @@ final class Equipment implements Listener {
             case "반지","목걸이","망토" -> {previous=accessory(p,target);accessory(p,target,incoming);p.getInventory().setItem(index,previous);}
             default -> {p.sendMessage("§c알 수 없는 장비 슬롯입니다.");return false;}
         }
-        p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.7f,1.1f);
+        commitWorkshop(p);p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.7f,1.1f);
         p.sendMessage("§a"+target+" 장비를 교체했습니다.");return true;
     }
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}

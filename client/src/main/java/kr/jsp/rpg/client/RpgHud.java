@@ -30,8 +30,8 @@ final class RpgHud {
         if(cfg.showIdentity){
             int panelW=W<460?132:150,y=cfg.statusBottom&&canLower?panelFloor-46:12;
             c.fill(12,y,12+panelW,y+38,0xB516120D);c.fill(12,y,12+panelW,y+1,0xFFE0BD78);
-            c.drawTextWithShadow(font,"Lv."+d.level+"  "+d.job,21,y+7,0xFFFFD98D);
-            c.drawTextWithShadow(font,String.format("%,d G",d.gold),21,y+22,0xFFE8DFCE);
+            c.drawTextWithShadow(font,font.trimToWidth("Lv."+d.level+"  "+d.job,panelW-18),21,y+7,0xFFFFD98D);
+            c.drawTextWithShadow(font,font.trimToWidth(String.format("%,d G",d.gold),panelW-18),21,y+22,0xFFE8DFCE);
         }
         if(cfg.showMap){
             int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?panelFloor-62:12;
@@ -56,7 +56,7 @@ final class RpgHud {
                 c.drawTextWithShadow(font,font.trimToWidth(line,mapW-48),mapX+44,mapY+22,0xFFFFF0D5);
                 c.drawTextWithShadow(font,guide.pin()>=9?"에메랄드 우클릭":(guide.automatic()?"자동":"지정")+"  "+guide.count(guide.group(),true)+"/"+guide.count(guide.group(),false),mapX+44,mapY+37,0xFFA4D5B4);
             }else{
-                c.drawTextWithShadow(font,regionName(d.region),mapX+44,mapY+14,0xFFF4E4C7);
+                c.drawTextWithShadow(font,font.trimToWidth(regionName(d.region),mapW-48),mapX+44,mapY+14,0xFFF4E4C7);
                 c.drawTextWithShadow(font,"발견 "+d.discoveries+"/7",mapX+44,mapY+30,0xFFB9C9CE);
             }
         }
