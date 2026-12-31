@@ -156,6 +156,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.118.0 활 발사 판정과 강화 결과 | CI 통과 · 실제 사격 대기 | 발사 시 활의 사용 조건 확인, 공격·세트·치명타 수치 보존. 추적되지 않는 일반 화살은 기본 피해 유지. 강화 성공 시 장비 공격·방어 변화 표시. 34개 단위 검사 및 Paper 수습 무기 +1 공격력 2→4 확인. 발사 후 교체·관통 사격은 실플레이 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214/artifacts/18309413954) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214/artifacts/18309512587) |
 | 0.119.0 궁수 일반 사격 복구 | CI 통과 · 실화면 대기 | 전용 활과 보조 손 화살로 우클릭 일반 사격. 보조 손에 화살이 없으면 기존 관통 사격, Shift+우클릭은 화살 폭풍. 최초 궁수 선택 시 화살 16개 지급. Paper 자동 접속으로 중복 선택, 일반 화살 발사체 생성과 1개 소모, 전사 복귀 및 재시작 확인. 사격 후 무기 교체 피해와 실제 키 조작은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768/artifacts/18312785003) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768/artifacts/18311449472) |
 | 0.120.0 초반 화살 보급 | CI 통과 · 실화면 대기 | 마을 상인 또는 첫 사냥 보상 수령 후 길드에서 16발당 15골드. 던전 내부 구매 제한. Paper 자동 접속으로 길드 잠금 중 수량·잔액 유지, 해금 후 16발 증가와 240→225골드, 이후 +1 강화와 재시작 확인. 마을 상인 직접 거래 및 화살 초과 배송은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18314835615) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18313868161) |
+| 0.120.1 공격 스킬 적중 피드백 | CI 통과 · 실화면 대기 | 주력기·보조기·궁극기의 피해 확정 대상 수 또는 적중 없음 표시. Paper 자동 접속에서 전사 지면 강타로 시험용 허스크 5마리 처치 및 5마리 표시, 의뢰 보상과 강화 확인. 다른 직업·빗나감·실제 클라이언트는 별도 점검. 1월 1일 기준판 0.120.0 유지. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52929768842) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52929768842/artifacts/18315287164) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52929768842/artifacts/18315196850) |
 
 ## Estimated completion by area
 
@@ -172,7 +173,7 @@ These conservative estimates are against the full requested game, not percentage
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.120.0 keeps the overall estimate at about 50%. Equipment and economy reach 46% with a verified early ammunition purchase and subsequent weapon upgrade. Next, verify damage after bow swaps and piercing in play, complete set exchanges and unassisted combat.
+0.120.1 keeps the overall estimate at about 50% and combat at 29% pending broader live skill checks. Equipment and economy reach 46% with a verified early ammunition purchase and subsequent weapon upgrade. Next, verify damage after bow swaps and piercing in play, complete set exchanges and unassisted combat.
 
 ## January 1 first-play readiness gates
 
