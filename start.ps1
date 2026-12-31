@@ -6,12 +6,21 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$javaCommand = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-if (!$javaCommand) { throw 'Install 64-bit Java 17: https://adoptium.net/temurin/releases/?version=17' }
-$javaPath = $javaCommand.Source
-$javaVersion = (& $javaPath --version | Select-Object -First 1)
-if ($LASTEXITCODE -ne 0 -or $javaVersion -notmatch '^(?:openjdk|java)\s+(\d+)\b' -or [int]$Matches[1] -lt 17) {
-    throw 'JSP-RPG needs Java 17 or newer. Check which Java is first on PATH.'
+$javaPath = $null
+if ($env:JAVA_HOME) {
+    $configuredJava = Join-Path $env:JAVA_HOME 'bin/java.exe'
+    if (Test-Path $configuredJava -PathType Leaf) { $javaPath = $configuredJava }
+}
+if (!$javaPath) {
+    $javaCommand = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$javaCommand) { throw 'Install 64-bit Java 17: https://adoptium.net/temurin/releases/?version=17' }
+    $javaPath = $javaCommand.Source
+}
+$javaOutput = & $javaPath --version
+$javaExit = $LASTEXITCODE
+$javaVersion = [regex]::Match(($javaOutput -join "`n"), '(?m)^\s*(?:openjdk|java)\s+(\d+)\b')
+if ($javaExit -ne 0 -or !$javaVersion.Success -or [int]$javaVersion.Groups[1].Value -lt 17) {
+    throw "JSP-RPG needs Java 17 or newer. Found: $javaPath"
 }
 if (!(Test-Path 'plugins/JSP-RPG.jar' -PathType Leaf)) {
     throw 'Extract the entire jsp-rpg-server Actions artifact into one folder before running start.bat.'
