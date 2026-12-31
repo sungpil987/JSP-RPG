@@ -174,7 +174,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.130.1 PvP 치명타 피해자 Fabric 핫픽스 | CI 통과 · 실화면 대기 | Fabric `CombatPanel`이 받은 피해 치명타(`HIT1|I|...|criticals`)를 일반 피해와 동일하게 저장하고 치명타 수를 HUD 요약에 반영한다. 서버 `CombatFeed`도 incoming critical을 더 이상 버리지 않아 피해자 액션바와 플러그인 피드가 공격자와 같은 치명타 정보를 공유한다. 0.130.0에서 남은 서버-클라이언트 불일치를 수정한 호환 핫픽스이며, 기존 프로토콜 필드·장비·플레이어 데이터는 유지한다. 최종 Actions 53039821394에서 Java BUILD SUCCESS, Fabric UI·Windows 런처, Paper 첫 플레이·던전·재시작 smoke와 `UI protocol passed`, `First-play protocol smoke passed`를 확인했다. 실제 두 클라이언트의 금색 치명타 색상·가독성은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394/artifacts/18361266595) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394/artifacts/18361071287) |
 | 0.131.0 PvP 치명타 HUD 색상 | CI 통과 · 실화면 대기 | Fabric 전투 카드가 받은 피해를 항상 빨간색으로 표시하던 문제를 수정해, 수신 치명타가 하나라도 포함된 3초 집계 카드를 공격자와 동일한 금색으로 표시한다. 상세 줄에 `✦ 치명타 n`을 붙여 피해자도 일반 피해와 즉시 구분한다. 순수 `CombatPanel.hitColor`를 서버 프로토콜 smoke와 공유해 렌더링·회귀 검사가 같은 색상 규칙을 사용하며, 데이터·프로토콜·월드·장비 저장은 변경하지 않는다. 최종 Actions 53046928788 재실행(Attempt 2)에서 Java BUILD SUCCESS, Fabric UI·Windows 런처, `UI protocol passed`, Paper 첫 플레이·던전·재시작 smoke를 확인했다. 실제 Minecraft 화면의 색상 대비와 저해상도 배치는 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18363683529) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18362693069) |
 | 0.132.0 던전 장비 보장 | Paper CI 통과 | 난이도별 누적, 보상 선택 메뉴의 실제 확률과 남은 횟수, 클리어 후 안내를 추가했다. 일반 10단계와 고난도 6단계의 추첨값 각 1,000개를 검사했다. 가방 만석 지급과 사망·재접속 후 횟수 유지 검사를 프로토콜 테스트에 추가했다. |
-| 0.133.0 제3막과 배달부 이야기 | 구현 · 검증 중 | III장 선택을 반영한 VIII~XI장, Lv.1부터 이어지는 서브 3편, 고난도 3종 체크리스트, 반복 의뢰 탭 복구. 필드 처치와 던전 완료를 구분한다. |
+| 0.133.0 제3막과 배달부 이야기 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53051383618) | III장 선택을 반영한 VIII~XI장, Lv.1부터 이어지는 서브 3편, 고난도 3종 체크리스트, 반복 의뢰 탭 복구. 필드 처치와 던전 완료를 구분한다. |
 
 ## Estimated completion by area
 
@@ -187,9 +187,11 @@ These conservative estimates are against the full requested game, not percentage
 | Equipment and economy | 48% |
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
-| Story and quests | 18% |
+| Story and quests | 22% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 23% |
-| **Overall** | **About 50%** |
+| **Overall** | **About 51%** |
+
+0.133.0 스토리·퀘스트 추정 18% → 22%, 전체 약 50% → 51%. 일지 21개 → 28개. 기존 던전 세 곳을 활용한 메인 4장과 서브 3편을 반영했다. Paper 자동 플레이로 첫 서브와 주간 동시 진행, 재접속 후 보상 1회 지급과 후속 해금, 재시작 후 결정 수량을 확인했다. 제3막 분기와 고난도 판정은 로직 테스트 범위다. 두 경로의 실제 플레이와 난이도 조정은 남아 있다.
 
 0.122.0 장비·경제 추정 47% → 48%.
 0.123.0 장비·경제 추정 48% → 49%.
@@ -269,7 +271,7 @@ The generation switch is optional. Leave it on while using the bundled frontier.
 
 ## Next work
 
-**First playtest target, January 1, 2027** — Start from a fresh or backed-up install. Verify the resource pack in Minecraft, enter the first adventure guide, hunt in 안개 숲, collect the guild reward, upgrade gear and complete a normal dungeon. Review damage numbers, hitboxes, Fabric HUD and reconnect persistence. Fix any progression blockers before adding more equipment systems. The protocol client verified the starter sword, two-way damage messages and floating text in the first normal dungeon wave, plus server-confirmed return. Bot movement simulation was disabled during knockback after invalid movement packets. Paper now verifies the five-kill guild reward and +1 enhancement using stationary one-hit fixtures. Paper also verifies a normal four-wave clear, trophy and return using server damage attributed to the test client. Verify first-person readability, forest hitboxes, regular hunting, normal-speed boss combat and disconnect recovery in Minecraft. Overall estimate stays at 50% pending wider gameplay checks. Windows CI exercises preparation; Paper runtime tests run separately.
+**First playtest target, January 1, 2027** — Start from a fresh or backed-up install. Verify the resource pack in Minecraft, enter the first adventure guide, hunt in 안개 숲, collect the guild reward, upgrade gear and complete a normal dungeon. Review damage numbers, hitboxes, Fabric HUD and reconnect persistence. Fix any progression blockers before adding more equipment systems. The protocol client verified the starter sword, two-way damage messages and floating text in the first normal dungeon wave, plus server-confirmed return. Bot movement simulation was disabled during knockback after invalid movement packets. Paper now verifies the five-kill guild reward and +1 enhancement using stationary one-hit fixtures. Paper also verifies a normal four-wave clear, trophy and return using server damage attributed to the test client. Verify first-person readability, forest hitboxes, regular hunting, normal-speed boss combat and disconnect recovery in Minecraft. See the current estimate above. Windows CI exercises preparation; Paper runtime tests run separately.
 
 **0.92 first-play and enhancement transfer acceptance** — Use the packaged README from a fresh or backed-up server. Check pack acceptance, combat and damage numbers, then verify enhancement and transfer from a held item to a compatible +0 item. Each transferred level costs 25 G and one shard. Transfer preserves both items and their base stats and resets enhancement failure counters. Check locked and pending items, changed targets, insufficient materials, fast repeat clicks and reconnect. Verify the Fabric HUD using J on a modded client. Next equipment milestone is sockets with an explicit preview and inventory-space checks.
 
