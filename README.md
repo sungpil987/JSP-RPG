@@ -1,6 +1,15 @@
-# JSP-RPG v0.42.0 — 서버 연동 월드맵
+# JSP-RPG
 
 무료 Minecraft Java 1.20.1 RPG 서버. Paper / Java 17, 모드 불필요.
+
+## 첫 플레이 점검
+
+1. [GitHub Actions](https://github.com/sungpil987/JSP-RPG/actions)에서 성공한 실행을 열고 `jsp-rpg-server`를 다운로드해 압축을 풉니다. 기존 월드와 분리해서 시험하려면 새 폴더에 풉니다. 기존 서버에 적용하려면 아래 업데이트 절차를 따릅니다.
+2. Windows에서 Java 17로 `start.bat`을 실행합니다. 새 서버는 첫 실행에서 `server/eula.txt`를 만듭니다. 약관에 동의한다면 `eula=true`로 바꾸고 다시 실행합니다.
+3. 콘솔에 `Done`이 나오면 Minecraft Java 1.20.1에서 `localhost`에 접속합니다. 서버 리소스팩을 허용한 다음 Shift+Q로 통합 메뉴를 엽니다.
+4. 통합 메뉴에서 직업과 장비를 확인합니다. 마을 밖 사냥터에서 RPG 무기의 외형, 서로 주고받는 피해, 피해량 표시를 확인합니다. 마을은 안전지대입니다.
+5. 장비 공방에서 강화 비용과 성공률을 확인합니다. 강화 계승은 손에 든 +1 이상 장비와 가방에 있는 같은 부위·직업의 +0 장비가 필요합니다. 잠금 장비와 재련 결정을 기다리는 장비는 선택할 수 없습니다. 대상 선택 후 두 장비와 비용을 확인하고 Shift+좌클릭합니다.
+6. Fabric HUD를 확인하려면 같은 실행의 `jsp-rpg-fabric-client` ZIP을 풉니다. 동봉 JAR을 Minecraft 1.20.1 Fabric Loader 프로필의 `mods`에 Fabric API와 함께 넣고 접속한 뒤 J를 누릅니다.
 
 ## 전용 클라이언트 UI (초기 단계)
 

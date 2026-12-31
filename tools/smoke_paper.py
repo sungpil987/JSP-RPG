@@ -302,6 +302,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
+            "Enhancement transfer verified for eight classes and serialized equipment",
             "Bulk cleanup verified protected gear, stale selection and shard placement",
             "Selective reforge verified weapon and armor choices, retention and serialization",
             "Dungeon inbox verified partial delivery, full capacity and YAML metadata",

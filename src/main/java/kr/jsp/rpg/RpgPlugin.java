@@ -120,7 +120,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         creatures=new Creatures(this,mobKey);
         getServer().getPluginManager().registerEvents(creatures,this);
         creatures.start();
-        if(Boolean.getBoolean("jsp.rpg.verify-trails")){regions.verifyGuardians();gear.verifyForge();gear.verifyBatch();getLogger().info("Bulk cleanup verified protected gear, stale selection and shard placement");getLogger().info("Selective reforge verified weapon and armor choices, retention and serialization");DungeonInbox.verify();getLogger().info("Dungeon inbox verified partial delivery, full capacity and YAML metadata");}
+        if(Boolean.getBoolean("jsp.rpg.verify-trails")){regions.verifyGuardians();gear.verifyForge();gear.verifyBatch();gear.verifyTransfer();getLogger().info("Enhancement transfer verified for eight classes and serialized equipment");getLogger().info("Bulk cleanup verified protected gear, stale selection and shard placement");getLogger().info("Selective reforge verified weapon and armor choices, retention and serialization");DungeonInbox.verify();getLogger().info("Dungeon inbox verified partial delivery, full capacity and YAML metadata");}
         clientBridge=new ClientBridge(this);clientBridge.register();
         getServer().getScheduler().runTaskTimer(this,()->{
             for(Player p:Bukkit.getOnlinePlayers()){

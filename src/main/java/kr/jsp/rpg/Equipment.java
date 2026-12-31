@@ -308,6 +308,24 @@ final class Equipment implements Listener {
             throw new IllegalStateException("Batch sale icon");
     }
 
+    void verifyTransfer(){
+        for(var job:RpgPlugin.Job.values()){
+            ItemStack donor=setEnhancement(forgeWeapon(HuntForge.recipe(12),job),10);
+            ItemStack target=forgeWeapon(HuntForge.recipe(13),job);
+            var result=transfer(donor,target);
+            if(result==null||result.gold()!=250||result.shards()!=10)throw new IllegalStateException("Transfer quote "+job);
+            var restored=ItemStack.deserializeBytes(result.target().serializeAsBytes());
+            if(n(donor,upgrade)!=10||n(target,upgrade)!=0||n(result.source(),upgrade)!=0
+                    ||n(restored,upgrade)!=10||!str(restored,gearUid).equals(str(target,gearUid))
+                    ||!str(result.source(),gearUid).equals(str(donor,gearUid))
+                    ||!str(restored,k("relic_name")).equals(str(target,k("relic_name")))
+                    ||itemStats(restored).attack()!=itemStats(target).attack()+20
+                    ||itemStats(restored).crit()!=itemStats(target).crit()||transfer(donor,restored)!=null
+                    ||transfer(result.source(),target)!=null)
+                throw new IllegalStateException("Transfer metadata "+job);
+        }
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
@@ -809,7 +827,142 @@ final class Equipment implements Listener {
         drawBatch(player,menu);
     }
 
+    private boolean canTransfer(ItemStack item){
+        return isGear(item)&&item.getAmount()==1&&!isLocked(item)&&!pending(item)
+            &&salePrice(n(item,rarity),n(item,upgrade))>0&&!str(item,slot).isEmpty();
+    }
+
+    private boolean transferTarget(ItemStack source,ItemStack target){
+        return canTransfer(source)&&n(source,upgrade)>0&&canTransfer(target)&&n(target,upgrade)==0
+            &&str(source,slot).equals(str(target,slot))&&str(source,weapon).equals(str(target,weapon));
+    }
+
+    private ItemStack setEnhancement(ItemStack item,int level){
+        ItemStack copy=item.clone();
+        ItemMeta meta=copy.getItemMeta();
+        var data=meta.getPersistentDataContainer();
+        data.set(upgrade,PersistentDataType.INTEGER,level);
+        data.remove(misses);
+        copy.setItemMeta(meta);
+        refresh(copy);
+        return copy;
+    }
+
+    private record Transfer(ItemStack source,ItemStack target,int gold,int shards) {}
+
+    private Transfer transfer(ItemStack source,ItemStack target){
+        if(!transferTarget(source,target))return null;
+        int level=n(source,upgrade);
+        return new Transfer(setEnhancement(source,0),setEnhancement(target,level),25*level,level);
+    }
+
+    private void openTransfer(Player player){
+        Menu menu=new Menu();
+        menu.transferMode=true;
+        menu.inventory=Bukkit.createInventory(menu,54,"§8◆ 장비 강화 계승");
+        menu.quotedSlot=player.getInventory().getHeldItemSlot();
+        menu.quotedItem=player.getInventory().getItemInMainHand().clone();
+        drawTransfer(player,menu);
+        player.openInventory(menu.inventory);
+    }
+
+    private void drawTransfer(Player player,Menu menu){
+        var inventory=menu.inventory;
+        inventory.clear();
+        inventory.setItem(0,button(Material.ARROW,"§e공방으로 돌아가기"));
+        ItemStack source=menu.quotedItem;
+        if(!canTransfer(source)||n(source,upgrade)==0){
+            inventory.setItem(4,button(Material.BARRIER,"§c강화된 장비를 손에 들어주세요","§7잠금과 재련 후보도 확인하세요."));
+            return;
+        }
+        inventory.setItem(2,source.clone());
+        if(menu.targetSlot<0){
+            inventory.setItem(4,button(Material.BOOK,"§6받을 장비 선택",
+                "§7같은 부위·직업의 +0 장비를 가방에서 선택","§7계승 후 원본은 +0 · 장비와 재련 옵션 유지"));
+            menu.transferItems.clear();
+            var contents=player.getInventory().getStorageContents();
+            for(int i=0;i<contents.length;i++){
+                if(i==menu.quotedSlot||!transferTarget(source,contents[i]))continue;
+                menu.transferItems.put(i,contents[i].clone());
+                inventory.setItem(9+i,contents[i].clone());
+            }
+            if(menu.transferItems.isEmpty())inventory.setItem(22,button(Material.BARRIER,"§7계승 가능한 장비가 없습니다."));
+            return;
+        }
+
+        ItemStack target=menu.transferItems.get(menu.targetSlot);
+        Transfer result=transfer(source,target);
+        if(result==null)return;
+        inventory.setItem(6,target.clone());
+        inventory.setItem(20,result.source());
+        inventory.setItem(24,result.target());
+        inventory.setItem(45,button(Material.ARROW,"§e다른 장비 선택"));
+        inventory.setItem(48,button(Material.BOOK,"§6원본 · 계승 후 +0",
+            statChange(source,result.source()),"§7원본 장비와 재련 옵션은 보존됩니다."));
+        inventory.setItem(50,button(Material.BOOK,"§6대상 · 계승 후 +"+n(result.target(),upgrade),
+            statChange(target,result.target()),"§7계승 시 두 장비의 강화 실패 보정 초기화"));
+        inventory.setItem(49,workshopIcon(9104,"§6계승 확정 · 성공률 100%",
+            "§e"+result.gold()+" G · 결정 "+result.shards()+"개","§7보유 "+gold(player)+" G · 결정 "+count(player)+"개",
+            gold(player)<result.gold()||count(player)<result.shards()?"§c재화 부족":"§aShift+좌클릭으로 확정"));
+    }
+
+    private String statChange(ItemStack before,ItemStack after){
+        var a=itemStats(before);
+        var b=itemStats(after);
+        return "§7공격 "+a.attack()+" → "+b.attack()+" · 방어 "+a.defense()+" → "+b.defense();
+    }
+
+    private void transferClick(Player player,Menu menu,InventoryClickEvent event,int clicked){
+        if(clicked==0&&event.getClick()==ClickType.LEFT){reopen(player);return;}
+        var inventory=player.getInventory();
+        if(menu.quotedItem==null)return;
+        if(menu.quotedSlot!=inventory.getHeldItemSlot()||!menu.quotedItem.equals(inventory.getItemInMainHand())){
+            player.sendMessage("§c원본 장비가 바뀌었습니다.");
+            reopen(player);
+            return;
+        }
+        if(menu.targetSlot<0){
+            var quoted=menu.transferItems.get(clicked-9);
+            if(quoted==null||event.getClick()!=ClickType.LEFT)return;
+            if(quoted.equals(inventory.getItem(clicked-9)))menu.targetSlot=clicked-9;
+            drawTransfer(player,menu);
+            return;
+        }
+        if(clicked==45&&event.getClick()==ClickType.LEFT){
+            menu.targetSlot=-1;
+            drawTransfer(player,menu);
+            return;
+        }
+        if(clicked!=49||event.getClick()!=ClickType.SHIFT_LEFT)return;
+        if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
+        var target=inventory.getItem(menu.targetSlot);
+        if(!Objects.equals(menu.transferItems.get(menu.targetSlot),target)){
+            player.sendMessage("§c받을 장비가 바뀌었습니다. 다시 선택하세요.");
+            menu.targetSlot=-1;
+            drawTransfer(player,menu);
+            return;
+        }
+        var result=transfer(menu.quotedItem,target);
+        if(result==null)return;
+        if(gold(player)<result.gold()||count(player)<result.shards()){
+            player.sendMessage("§c계승에 필요한 골드 또는 결정이 부족합니다.");
+            drawTransfer(player,menu);
+            return;
+        }
+        menu.quotedItem=null;
+        gold(player,-result.gold());
+        spend(player,result.shards());
+        inventory.setItem(menu.quotedSlot,result.source());
+        inventory.setItem(menu.targetSlot,result.target());
+        player.playSound(player.getLocation(),Sound.BLOCK_ANVIL_USE,.7f,1.35f);
+        player.sendMessage("§a강화 계승 완료 §7(-"+result.gold()+" G · 결정 -"+result.shards()+"개)");
+        reopen(player);
+    }
+
     private static final class Menu implements InventoryHolder {
+        boolean transferMode;
+        int targetSlot=-1;
+        final Map<Integer,ItemStack> transferItems=new LinkedHashMap<>();
         boolean batchMode;
         int maxRank;
         BatchQuote batch;
@@ -871,6 +1024,7 @@ final class Equipment implements Listener {
         inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
         inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7재료: 이끼 성소 증표 1개","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%"));
         inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작","§7재료: 잿불 요새 증표 1개","§7골드 180 · 강화 결정 10개","§a공격 +2 · 방어 +4 · 치명타 +4%"));
+        inv.setItem(25,workshopIcon(9104,"§6강화 계승","§7손에 든 강화 장비를 같은 부위의 +0 장비로 계승"));
         inv.setItem(23,workshopIcon(9120,"§6장비 일괄 정리","§7가방 속 장비 선별 · 예상 수익 확인"));
         inv.setItem(22,button(Material.BOOK,"§f능력치 확인","§7클릭: 현재 장비 능력치"));
         inv.setItem(26,button(Material.ARROW,"§e뒤로 가기"));
@@ -881,10 +1035,12 @@ final class Equipment implements Listener {
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=menu.inventory.getSize())return;
         int clicked=e.getRawSlot();
+        if(menu.transferMode){transferClick(p,menu,e,clicked);return;}
         if(menu.batchMode){batchClick(p,menu,e,clicked);return;}
-        if(clicked==23&&!menu.reforging&&e.getClick()==ClickType.LEFT){
+        if((clicked==23||clicked==25)&&!menu.reforging&&e.getClick()==ClickType.LEFT){
             Bukkit.getScheduler().runTask(plugin,()->{
-                if(p.isOnline()&&p.getOpenInventory().getTopInventory()==menu.inventory)openBatch(p);
+                if(!p.isOnline()||p.getOpenInventory().getTopInventory()!=menu.inventory)return;
+                if(clicked==23)openBatch(p);else openTransfer(p);
             });
             return;
         }
