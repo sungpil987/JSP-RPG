@@ -25,6 +25,12 @@ final class Progression {
     int skillCooldown(int i){return TalentProfile.cooldown(i);}
     private String skillName(Player a,int slot){return switch(slot){case 0->p.primary(a);case 1->p.secondary(a);case 2->"회피";case 3->ultimate(a);default->throw new IllegalArgumentException();};}
     private String costLine(Player a,int slot){return "MP "+skillCost(a,slot)+" · "+(skillCooldown(slot)/1000)+"초";}
+    private String buildStatus(Player a){
+        if(p.dungeon()!=null&&p.dungeon().active(a))return "§c던전 진행 중 · 변경 잠김";
+        long wait=p.gearWaitSeconds(a);
+        if(wait>0)return "§c전투 중 · 변경까지 "+wait+"초";
+        return "§a변경 가능 · 전투 종료 후 자동 보호";
+    }
     double attackMultiplier(Player a){return 1+(job(a)==0||job(a)==6?.08:0)+rank(a,3)*.025;}
     int regen(Player a){return 3+(job(a)==1?2:0)+(branch(a)==2?2:0)+(rank(a,3)>=3?1:0);}
     int critBonus(Player a){return (job(a)==2?8:job(a)==3?10:0)+rank(a,3);}
@@ -38,6 +44,7 @@ final class Progression {
     void fill(Inventory i,Player a){
         i.setItem(4,icon(0,"§6"+title(a)+" · 스킬 포인트 "+points(a),
             "§7레벨당 1점 · 직업별 독립 성장",
+            "§f상태: "+buildStatus(a),
             "§c전투 중에는 강화·전직·초기화를 잠급니다."));
         String[] names={p.primary(a),p.secondary(a),ultimate(a),"직업 숙련"};
         String[] controls={"우클릭 · "+costLine(a,0),"Shift+우클릭 · "+costLine(a,1),"Shift+F · "+costLine(a,3)+" · Lv.10","상시 패시브"};

@@ -304,6 +304,9 @@ async function run() {
     bot.on('messagestr', observeBuild);
     bot.chat('/rpg talents');
     await until('skill tree during combat', () => bot.currentWindow?.slots[10]?.name === 'paper');
+    const skillHeader = JSON.stringify(bot.currentWindow.slots[4]?.nbt ?? {});
+    assert(skillHeader.includes('전투 중 · 변경까지'), 'Skill tree must show live combat lock status');
+    console.log('Skill tree combat status visible', skillHeader.includes('전투 중 · 변경까지'));
     bot.clickWindow(31, 0, 1).catch(error => console.log('Skill reset click:', error.message));
     await until('skill reset blocked during combat', () => buildRejects >= 1);
     bot.chat('/rpg class mage');
