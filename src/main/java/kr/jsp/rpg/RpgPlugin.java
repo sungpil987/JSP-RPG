@@ -244,7 +244,12 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void onHit(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player melee?melee:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player shooter?shooter:null;
-        if(p==null||!(e.getEntity() instanceof Monster)||e.getFinalDamage()<=0)return;
+        if(p==null||e.getFinalDamage()<=0)return;
+        if(e.getEntity() instanceof Player victim){
+            if(visuals!=null)visuals.damage(p,victim,e.getFinalDamage(),gear.consumeCritical(e));
+            return;
+        }
+        if(!(e.getEntity() instanceof Monster))return;
         SkillHit hit=new SkillHit(p.getUniqueId(),e.getEntity().getUniqueId());
         if(resolvingSkills.contains(hit))confirmedSkills.add(hit);
         if(creatures!=null)creatures.recordHit(p);

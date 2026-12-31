@@ -236,7 +236,7 @@ final class Visuals implements Listener {
         if(!(event.getEntity() instanceof Player target)||event.getFinalDamage()<=0||!flag(target,"damage"))return;
         Entity attacker=event.getDamager();
         if(attacker instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)attacker=shooter;
-        if(!(attacker instanceof Monster))return;
+        if(!(attacker instanceof Monster)&&!(attacker instanceof Player))return;
         String number=CombatFeed.number(event.getFinalDamage());
         feedback(target,event.getFinalDamage(),false,false);
         // Place the loss in front of the camera so first-person players can read it.

@@ -132,7 +132,8 @@ def main():
         raise SystemExit("Creature diagnostics regression guard failed: " + ", ".join(missing_creature))
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
     skill_contract = ["castState.castEpoch!=epoch", "states.get(p.getUniqueId())!=castState", "onSkillTeleport(PlayerTeleportEvent e)", "groundAim(p,style.secondaryOffset())", "skillSound(j)", "combatMode(p)"]
-    if any(marker not in plugin_source for marker in skill_contract):
+    pvp_contract = ["if(e.getEntity() instanceof Player victim)", "visuals.damage(p,victim,e.getFinalDamage(),gear.consumeCritical(e))"]
+    if any(marker not in plugin_source for marker in skill_contract + pvp_contract):
         raise SystemExit("Skill lifecycle regression")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
@@ -257,6 +258,7 @@ def main():
         'floatDamage(target,label,"§c§l-"+number)',
         'feedback(target,event.getFinalDamage(),false,false)',
         'feedback(player,amount,true,critical)',
+        'attacker instanceof Player',
         'String summary=feed.hit(nowMillis(),amount,outgoing,critical)',
         'if(focused(player))combatMessage(player,feed.snapshot(outgoing))',
         'else player.sendActionBar(summary)',
