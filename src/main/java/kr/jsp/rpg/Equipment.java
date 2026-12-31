@@ -63,6 +63,15 @@ final class Equipment implements Listener {
     long balance(Player p){return gold(p);}
     boolean pay(Player p,long amount){if(amount<0||gold(p)<amount)return false;gold(p,-amount);return true;}
     void awardGold(Player p,long amount){if(amount>0)gold(p,amount);}
+    void awardFirstHuntWeapon(Player player){
+        ItemStack item=create(player,0,1,0);
+        ItemMeta meta=item.getItemMeta();
+        meta.getPersistentDataContainer().set(k("relic_name"),PersistentDataType.STRING,"길드 수습 무기");
+        item.setItemMeta(meta);
+        refresh(item);
+        give(player,item);
+    }
+
     void awardShards(Player p,int amount){if(amount>0)give(p,shards(amount));}
     private long gold(Player p){return Math.max(0,plugin.getConfig().getLong(plugin.playerPath(p)+".gold",0));}
     private void gold(Player p,long delta){plugin.getConfig().set(plugin.playerPath(p)+".gold",Math.max(0,Math.min(1000000000L,gold(p)+delta)));plugin.changed();}

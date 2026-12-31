@@ -284,7 +284,7 @@ final class Visuals implements Listener {
         }else{
             i.setItem(page.equals("world")?49:40,button(7,"§e뒤로 가기"));
             if(page.equals("first")){
-                i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7길드에서 의뢰를 수락하고 몬스터 5마리 처치","§7완료 후 길드에서 보상 수령"));
+                i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7RPG 몬스터 5마리 처치",p.town().firstHuntStatus(player),"§7보상: 강화 가능한 직업 무기와 재료"));
                 i.setItem(13,button(11,"§a안개 숲으로 이동","§7Lv.1 사냥터 · 장비와 경험치 획득"));
                 i.setItem(15,button(3,"§d전투 조작법","§7직업 스킬과 회피 조작 확인"));
                 i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장"));

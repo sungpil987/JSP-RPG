@@ -373,8 +373,32 @@ def main():
                     missing.append(f"HTTP resource pack delivery ({error})")
             if not missing and os.environ.get("GITHUB_ACTIONS") == "true":
                 try:
-                    subprocess.run(["node", str(ROOT / "tools" / "first_play_smoke.cjs")],
-                                   cwd=ROOT, check=True, timeout=90)
+                    transcript = server_dir / "first-play.log"
+                    with transcript.open("w", encoding="utf-8") as output, subprocess.Popen(
+                        ["node", str(ROOT / "tools" / "first_play_smoke.cjs")],
+                        cwd=ROOT, stdout=output, stderr=subprocess.STDOUT
+                    ) as client:
+                        deadline = time.monotonic() + 110
+                        spawned = False
+                        try:
+                            while client.poll() is None and time.monotonic() < deadline:
+                                if not spawned and "FIRST_HUNT_FIXTURE_READY" in transcript.read_text(encoding="utf-8"):
+                                    # Stationary one-hit fixtures use the normal tagged-mob reward path.
+                                    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
+                                        nbt = '{NoAI:1b,Health:1.0f,BukkitValues:{"jsp-rpg:test_mob":1b}}'
+                                        process.stdin.write(f"execute at JspPlaytest run summon minecraft:husk ~{x} ~ ~{z} {nbt}\n")
+                                    process.stdin.flush()
+                                    spawned = True
+                                time.sleep(.2)
+                            if client.poll() is None:
+                                raise subprocess.TimeoutExpired(client.args, 110)
+                            if client.returncode:
+                                raise subprocess.CalledProcessError(client.returncode, client.args)
+                        finally:
+                            if client.poll() is None:
+                                client.kill()
+                                client.wait()
+                            print(transcript.read_text(encoding="utf-8"))
                 except (subprocess.SubprocessError, OSError) as error:
                     missing.append(f"first-play protocol test ({error})")
             if process.poll() is None and process.stdin:

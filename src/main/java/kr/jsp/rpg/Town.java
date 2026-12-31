@@ -243,6 +243,28 @@ final class Town implements Listener {
         if(n==5){p.getConfig().set(quest(player)+".state","complete");player.sendTitle("§6의뢰 완료","§f길드에서 보상을 받으세요",10,45,10);}
         else player.sendMessage("§e[첫 사냥] "+n+"/5");
     }
+    String firstHuntStatus(Player player){
+        return switch(questState(player)){
+            case "active" -> "§e진행 "+progress(player)+"/5";
+            case "complete" -> "§a보상 수령 가능";
+            case "claimed" -> "§8보상 수령 완료";
+            default -> "§a길드에서 의뢰 수락";
+        };
+    }
+
+    private void claimFirstHunt(Player player){
+        if(player.getInventory().firstEmpty()<0){
+            player.sendMessage("§c의뢰 보상 무기를 받으려면 가방을 한 칸 비워 주세요.");
+            return;
+        }
+        p.getConfig().set(quest(player)+".state","claimed");
+        p.equipment().awardFirstHuntWeapon(player);
+        p.equipment().awardGold(player,150);
+        p.equipment().awardShards(player,5);
+        p.saveConfig();
+        player.sendMessage("§6의뢰 보상 수령! §f직업 무기 · 150 골드 · 강화 결정 5개");
+    }
+
     private static final class Menu implements InventoryHolder {
         Inventory inv;final String role;Menu(String role){this.role=role;}public Inventory getInventory(){return inv;}
     }
@@ -273,7 +295,7 @@ final class Town implements Listener {
             }
             case "guild" -> {
                 String state=questState(player);
-                inv.setItem(22,item(Material.PAPER,9103,"§e첫 번째 사냥", "§7RPG 몬스터 5마리 처치","§f진행 "+progress(player)+"/5","§6보상: 150 골드 / 강화 결정 5개",switch(state){case "new"->"§a클릭하여 수락";case "complete"->"§a클릭하여 보상 수령";case "claimed"->"§8완료";default->"§b진행 중";}));
+                inv.setItem(22,item(Material.PAPER,9103,"§e첫 번째 사냥", "§7RPG 몬스터 5마리 처치","§f진행 "+progress(player)+"/5","§6보상: 직업 무기 / 150 골드 / 강화 결정 5개",switch(state){case "new"->"§a클릭하여 수락";case "complete"->"§a클릭하여 보상 수령";case "claimed"->"§8완료";default->"§b진행 중";}));
                 inv.setItem(31,item(Material.PAPER,9112,"§b사냥터 이동","§7안개 숲 추천"));
                 inv.setItem(13,item(Material.PAPER,9113,"§e새 의뢰 및 메인 스토리","§7퀘스트 일지 열기"));
             }
@@ -290,7 +312,7 @@ final class Town implements Listener {
                 case "guide" -> {if(slot==13)p.story().open(player,"main");else if(slot==20||slot==22)p.visuals().open(player,"world");else if(slot==24)open(player,"guild");else if(slot==31&&isTown(player.getWorld())){player.setHealth(Objects.requireNonNull(player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH)).getValue());player.setFoodLevel(20);player.sendMessage("§a휴식을 취했습니다.");}}
                 case "smith" -> {if(slot==22)p.equipment().open(player);}
                 case "merchant" -> {if(slot==11||slot==13||slot==15){if(!isTown(player.getWorld())){player.sendMessage("§c마을 상인에게 방문하세요.");return;}int price=slot==11?20:slot==13?50:45;if(!p.equipment().pay(player,price)){player.sendMessage("§c골드가 부족합니다.");return;}if(slot==15)p.equipment().awardShards(player,3);else player.getInventory().addItem(new ItemStack(slot==11?Material.COOKED_BEEF:Material.GOLDEN_APPLE,slot==11?8:1)).values().forEach(i->player.getWorld().dropItemNaturally(player.getLocation(),i));p.saveConfig();open(player,"merchant");}}
-                case "guild" -> {if(slot==13)p.story().open(player,"main");else if(slot==31)p.visuals().open(player,"world");else if(slot==22){String state=questState(player);if(state.equals("new")){p.getConfig().set(quest(player)+".state","active");p.getConfig().set(quest(player)+".kills",0);p.saveConfig();player.sendMessage("§a첫 번째 사냥 의뢰 수락!");}else if(state.equals("complete")){p.getConfig().set(quest(player)+".state","claimed");p.equipment().awardGold(player,150);p.equipment().awardShards(player,5);p.saveConfig();player.sendMessage("§6의뢰 보상 수령!");}open(player,"guild");}}
+                case "guild" -> {if(slot==13)p.story().open(player,"main");else if(slot==31)p.visuals().open(player,"world");else if(slot==22){String state=questState(player);if(state.equals("new")){p.getConfig().set(quest(player)+".state","active");p.getConfig().set(quest(player)+".kills",0);p.saveConfig();player.sendMessage("§a첫 번째 사냥 의뢰 수락!");}else if(state.equals("complete")){claimFirstHunt(player);}open(player,"guild");}}
             }
         });
     }

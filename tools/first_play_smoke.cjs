@@ -127,6 +127,46 @@ async function run() {
     await trigger(15);
     await until('confirmed return to original location and game mode', () => returned);
     console.log('Dungeon return', bot.entity.position, bot.game.gameMode);
+    console.log('FIRST_HUNT_FIXTURE_READY');
+    let progress = 0;
+    let claims = 0;
+    let enhanced = false;
+    bot.on('messagestr', message => {
+        const match = message.match(/첫 사냥\] ([1-4])\/5/);
+        if (match) progress = Number(match[1]);
+        if (message.includes('의뢰 보상 수령!')) claims++;
+        if (message.includes('강화 성공! +1')) enhanced = true;
+    });
+    await until('first hunt fixture mobs', () => bot.nearestEntity(entity => entity.name === 'husk'
+        && entity.position.distanceTo(bot.entity.position) < 3));
+    for (let i = 0; i < 60; i++) {
+        const enemy = bot.nearestEntity(entity => entity.name === 'husk'
+            && entity.position.distanceTo(bot.entity.position) < 3);
+        if (enemy) bot.attack(enemy);
+        await delay(180);
+        if (!bot.nearestEntity(entity => entity.name === 'husk'
+                && entity.position.distanceTo(bot.entity.position) < 3) && progress===4) break;
+    }
+    assert.equal(progress, 4, 'Quest should count four interim kills');
+    await openMain();
+    await click(20, 'guild reward menu');
+    await click(22, 'claim first hunt reward');
+    await until('first hunt reward', () => claims===1);
+    const reward = await until('guild weapon', () => bot.inventory.items().find(
+        item => item.name==='iron_sword' && JSON.stringify(item.nbt).includes('길드 수습 무기')));
+    await click(22, 'click claimed reward again');
+    assert.equal(claims, 1, 'Guild reward must be claimed only once');
+    await click(36, 'main menu after reward');
+    bot.closeWindow(bot.currentWindow);
+    await bot.equip(reward, 'hand');
+    // Use the standard menu command with chat explicitly enabled for this client.
+    bot.setSettings({chat: 'enabled'});
+    await delay(250);
+    bot.chat('/rpg gear');
+    await until('workshop with reward weapon', () => bot.currentWindow?.slots[10]?.name === 'anvil');
+    await trigger(10);
+    await until('enhanced guild weapon', () => enhanced);
+    console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 
