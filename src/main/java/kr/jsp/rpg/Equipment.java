@@ -247,12 +247,36 @@ final class Equipment implements Listener {
             throw new IllegalStateException("Enhancement cap or original mutation");
     }
 
+    private void verifyReforge(ItemStack original,int stat){
+        ItemStack item=upgradeResult(original,quote(original),true);
+        item=upgradeResult(item,quote(item),false);
+        Reforge q=range(item,stat);
+        var before=itemStats(item);
+        var offered=offer(item,q,q.choices()-1);
+        var restored=ItemStack.deserializeBytes(offered.serializeAsBytes());
+        var kept=resolve(restored,false);
+        var applied=resolve(restored,true);
+        if(!pending(restored)||pending(kept)||pending(applied)||!before.equals(itemStats(restored))
+                ||!before.equals(itemStats(kept))||resolve(applied,true)!=null||resolve(kept,false)!=null
+                ||range(applied,stat).better()!=0||n(applied,misses)!=1||n(applied,upgrade)!=1
+                ||!str(original,gearUid).equals(str(applied,gearUid))||!str(original,setKey).equals(str(applied,setKey))
+                ||!str(original,k("relic_name")).equals(str(applied,k("relic_name"))))
+            throw new IllegalStateException("Reforge persistence or duplicate choice");
+        for(int i=0;i<3;i++){
+            int expected=i==stat?q.high():n(item,statKey(i));
+            if(n(applied,statKey(i))!=expected)throw new IllegalStateException("Reforge stat "+i);
+        }
+        if(statButton(applied,stat).getItemMeta().getCustomModelData()!=(stat==0?9102:9117+stat))
+            throw new IllegalStateException("Reforge icon");
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
             var r=HuntForge.recipe(id);
             var item=forgeWeapon(r,job);
             if(id==12&&job.ordinal()==0)verifyBlessing(item);
+            verifyReforge(item,0);verifyReforge(item,2);
             var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
             var enhanced=copy.clone();
             var meta=enhanced.getItemMeta();
@@ -273,6 +297,7 @@ final class Equipment implements Listener {
         for(int id=0;id<12;id++){
             var r=HuntForge.recipe(id);
             var item=forgeArmor(r);
+            verifyReforge(item,1);verifyReforge(item,2);
             var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
             var enhanced=copy.clone();
             var meta=enhanced.getItemMeta();
@@ -338,6 +363,7 @@ final class Equipment implements Listener {
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
         if(up>=0&&up<10&&n(i,misses)>0)lore.add("§6장인의 축복 · 다음 강화 "+quote(i).chance()+"%");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
+        if(pending(i))lore.add("§6재련 후보 보관 중 · 장비 공방에서 선택");
         if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
@@ -507,7 +533,135 @@ final class Equipment implements Listener {
     }
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
+    private static final String[] STAT_NAMES={"공격력","방어력","치명타"};
+    private NamespacedKey statKey(int stat){return stat==0?atk:stat==1?def:crit;}
+    private NamespacedKey origin(int stat){return k("reforge_origin_"+stat);}
+    private boolean pending(ItemStack item){return n(item,k("reforge_stat"))!=0;}
+
+    private Reforge range(ItemStack item,int stat){
+        if(stat<0||stat>2)return null;
+        int current=n(item,statKey(stat));
+        int base=item.getItemMeta().getPersistentDataContainer().getOrDefault(origin(stat),PersistentDataType.INTEGER,current);
+        if(stat!=2&&current==0)return null;
+        try{return new Reforge(stat,base,current);}
+        catch(IllegalArgumentException invalid){return null;}
+    }
+
+    private ItemStack offer(ItemStack item,Reforge q,int index){
+        if(pending(item)||isLocked(item)||!q.equals(range(item,q.stat()))||q.better()==0)
+            throw new IllegalArgumentException("Unavailable reforge");
+        ItemStack copy=item.clone();
+        ItemMeta m=copy.getItemMeta();
+        var data=m.getPersistentDataContainer();
+        data.set(origin(q.stat()),PersistentDataType.INTEGER,q.base());
+        data.set(k("reforge_stat"),PersistentDataType.INTEGER,q.stat()+1);
+        data.set(k("reforge_value"),PersistentDataType.INTEGER,q.result(index));
+        copy.setItemMeta(m);
+        refresh(copy);
+        return copy;
+    }
+
+    private ItemStack resolve(ItemStack item,boolean apply){
+        if(!pending(item)||isLocked(item))return null;
+        ItemStack copy=item.clone();
+        ItemMeta m=copy.getItemMeta();
+        var data=m.getPersistentDataContainer();
+        if(apply){
+            int stat=n(item,k("reforge_stat"))-1;
+            Reforge q=range(item,stat);
+            Integer value=data.get(k("reforge_value"),PersistentDataType.INTEGER);
+            if(q==null||value==null||!q.accepts(value))return null;
+            data.set(statKey(stat),PersistentDataType.INTEGER,value);
+        }
+        data.remove(k("reforge_stat"));
+        data.remove(k("reforge_value"));
+        copy.setItemMeta(m);
+        refresh(copy);
+        return copy;
+    }
+
+    private ItemStack statButton(ItemStack item,int stat){
+        Reforge q=range(item,stat);
+        if(q==null)return button(Material.GRAY_DYE,"§8"+STAT_NAMES[stat]+" · 대상 옵션 없음");
+        String unit=stat==2?"%":"";
+        int bonus=contribution(item,statKey(stat))-q.current();
+        ItemStack icon=button(Material.PAPER,"§6"+STAT_NAMES[stat]+"  §f"+(q.current()+bonus)+unit,
+            "§7강화 포함 범위 "+(q.low()+bonus)+"~"+(q.high()+bonus)+unit+" · 현재 값 제외",
+            "§7상승 후보 "+q.better()+" / "+q.choices()+" · 각 후보 동일 확률",
+            "§7다른 옵션과 강화 단계 유지",
+            q.better()==0?"§a최고 수치 달성":"§eShift+좌클릭 · "+Reforge.GOLD+" G / 결정 "+Reforge.SHARDS+"개");
+        ItemMeta m=icon.getItemMeta();
+        m.setCustomModelData(stat==0?9102:stat==1?9118:9119);
+        icon.setItemMeta(m);
+        return icon;
+    }
+
+    private String change(String name,int before,int after,String unit){
+        int delta=after-before;
+        return "§7"+name+" "+before+unit+" → "+(delta>0?"§a":delta<0?"§c":"§f")+after+unit+
+            (delta==0?"":" ("+(delta>0?"+":"")+delta+")");
+    }
+
+    private void showReforge(Menu menu,Player p,ItemStack item){
+        menu.reforging=true;
+        Inventory inv=menu.inventory;
+        ItemStack pane=button(Material.BLACK_STAINED_GLASS_PANE," ");
+        for(int i=0;i<27;i++)inv.setItem(i,pane);
+        inv.setItem(4,item.clone());
+        inv.setItem(26,button(Material.ARROW,"§e공방으로 돌아가기","§7미결정 후보는 장비에 저장됩니다."));
+        if(isLocked(item)){
+            inv.setItem(13,button(Material.BARRIER,"§c장비 잠금을 먼저 해제하세요"));return;
+        }
+        if(!pending(item)){
+            for(int stat=0;stat<3;stat++)inv.setItem(10+stat*3,statButton(item,stat));
+            long g=gold(p);int stock=count(p);
+            inv.setItem(22,button(Material.GOLD_INGOT,"§6선택 재련 · 옵션 하나만 변경",
+                "§7보유 "+g+" G / 결정 "+stock+"개",
+                g<Reforge.GOLD?"§c골드 "+(Reforge.GOLD-g)+" G 부족":"§a골드 충분",
+                stock<Reforge.SHARDS?"§c결정 "+(Reforge.SHARDS-stock)+"개 부족":"§a결정 충분",
+                "§7후보 생성 시 결제 · 기존 값 유지 시에도 환불 없음"));
+            return;
+        }
+        inv.setItem(11,button(Material.BOOK,"§f기존 옵션 유지","§7좌클릭 · 후보 삭제, 환불 없음"));
+        ItemStack candidate=resolve(item,true);
+        if(candidate==null){inv.setItem(13,button(Material.BARRIER,"§c잘못된 후보 · 기존 옵션을 유지하세요"));return;}
+        ForgeStats a=itemStats(item),b=itemStats(candidate);
+        inv.setItem(13,button(Material.ENCHANTED_BOOK,"§6재련 결과 · 강화 포함",
+            change("공격력",a.attack(),b.attack(),""),change("방어력",a.defense(),b.defense(),""),
+            change("치명타",a.crit(),b.crit(),"%"),"§7창을 닫아도 결정 전까지 기존 능력치 적용"));
+        inv.setItem(15,button(Material.EMERALD,"§a새 옵션 적용","§eShift+좌클릭 · 추가 비용 없음"));
+    }
+
+    private void reforgeClick(Menu menu,Player p,InventoryClickEvent event,int slot){
+        if(slot==26){reopen(p);return;}
+        ItemStack item=p.getInventory().getItemInMainHand();
+        if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=p.getInventory().getHeldItemSlot()
+                ||isLocked(item)||salePrice(n(item,rarity),n(item,upgrade))==0){reopen(p);return;}
+        ItemStack result;
+        boolean paid=!pending(item);
+        if(paid){
+            if(slot!=10&&slot!=13&&slot!=16)return;
+            if(event.getClick()!=ClickType.SHIFT_LEFT){p.sendMessage("§eShift+좌클릭으로 후보를 뽑으세요.");return;}
+            var q=range(item,(slot-10)/3);
+            if(q==null||q.better()==0){p.sendMessage("§7재련할 수 없는 옵션입니다.");return;}
+            if(gold(p)<Reforge.GOLD||count(p)<Reforge.SHARDS){p.sendMessage("§c재화가 부족합니다.");return;}
+            result=offer(item,q,ThreadLocalRandom.current().nextInt(q.choices()));
+        }else{
+            boolean keep=slot==11&&event.getClick()==ClickType.LEFT;
+            boolean apply=slot==15&&event.getClick()==ClickType.SHIFT_LEFT;
+            if(!keep&&!apply)return;
+            result=resolve(item,apply);
+            if(result==null)return;
+        }
+        if(paid){gold(p,-Reforge.GOLD);spend(p,Reforge.SHARDS);}
+        p.getInventory().setItemInMainHand(result);
+        menu.quotedItem=result.clone();
+        p.sendMessage(paid?"§6재련 후보 저장 · -60 G / 결정 -3":slot==11?"§f기존 옵션 유지":"§a새 옵션 적용 완료");
+        showReforge(menu,p,result);
+    }
+
     private static final class Menu implements InventoryHolder {
+        boolean reforging;
         Inventory inventory;
         ItemStack quotedItem;
         int quotedSlot;
@@ -527,6 +681,7 @@ final class Equipment implements Listener {
             player.sendMessage("§c판매할 장비가 바뀌었습니다. 공방을 다시 열어주세요.");
             return;
         }
+        if(pending(item)){player.sendMessage("§c재련 후보를 먼저 결정하세요.");return;}
         if(isLocked(item)){player.sendMessage("§c잠금 장비는 판매할 수 없습니다.");return;}
         int price=salePrice(n(item,rarity),n(item,upgrade));
         if(price<=0||gold(player)>1000000000L-price){
@@ -553,11 +708,12 @@ final class Equipment implements Listener {
             h.quotedSlot=p.getInventory().getHeldItemSlot();
             int price=salePrice(n(hand,rarity),u);
             inv.setItem(15,button(Material.GOLD_NUGGET,"§6장비 판매",
-                isLocked(hand)?"§c잠금 장비":"§7Shift+좌클릭으로 판매",
+                pending(hand)?"§c재련 결정 대기":isLocked(hand)?"§c잠금 장비":"§7Shift+좌클릭으로 판매",
                 "§e받을 골드: "+price+" G"));
         }
         inv.setItem(10,upgradeButton(hand,gold(p),count(p)));
-        inv.setItem(12,button(Material.ENCHANTING_TABLE,"§b옵션 재련","§7비용: 60 골드 / 3 결정","§7Shift+좌클릭 · 기존 옵션 무작위 교체","§c공격·방어 옵션이 사라질 수 있습니다"));
+        inv.setItem(12,button(Material.ENCHANTING_TABLE,pending(hand)?"§6재련 결과 확인":"§b선택 재련",
+            "§7좌클릭 · 공격 / 방어 / 치명타 선택","§7후보 생성 60 G · 결정 3개","§e기존 옵션 유지 또는 새 옵션 적용"));
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+좌클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
         inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
@@ -571,7 +727,9 @@ final class Equipment implements Listener {
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu menu))return;
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
-        int clicked=e.getRawSlot();if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
+        int clicked=e.getRawSlot();
+        if(menu.reforging){reforgeClick(menu,p,e,clicked);return;}
+        if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
         if(clicked==15){sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
             String target=clicked==18?"반지":clicked==20?"목걸이":"망토";
@@ -585,6 +743,11 @@ final class Equipment implements Listener {
         if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=p.getInventory().getHeldItemSlot()){
             p.sendMessage("§c장비가 바뀌었습니다. 공방에서 다시 확인하세요.");reopen(p);return;
         }
+        if(clicked==12){
+            if(e.getClick()==ClickType.LEFT||e.getClick()==ClickType.SHIFT_LEFT)showReforge(menu,p,item);
+            return;
+        }
+        if(pending(item)){p.sendMessage("§e먼저 재련 결과를 선택하세요.");return;}
         if(clicked==10&&e.getClick()!=ClickType.LEFT)return;
         if(clicked!=10&&e.getClick()!=ClickType.SHIFT_LEFT){
             p.sendMessage("§eShift+좌클릭으로 확인하세요.");return;
@@ -597,23 +760,12 @@ final class Equipment implements Listener {
             p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");reopen(p);return;
         }
         if(clicked==10&&u>=10){p.sendMessage("§c최대 강화입니다.");return;}
-        Enhancement q=clicked==10?quote(item):null;
-        int cost=q!=null?q.gold():60, crystals=q!=null?q.shards():3;
+        Enhancement q=quote(item);
+        int cost=q.gold(), crystals=q.shards();
         if(gold(p)<cost||count(p)<crystals){p.sendMessage("§c재화 부족");reopen(p);return;}
-        ItemStack result;
-        String message;
-        boolean success=q!=null&&q.succeeds(ThreadLocalRandom.current().nextInt(100));
-        if(q==null){
-            result=item.clone();
-            ItemMeta meta=result.getItemMeta();
-            roll(meta,!str(item,weapon).isEmpty(),rank);
-            result.setItemMeta(meta);
-            refresh(result);
-            message="§b옵션 재련 완료";
-        }else{
-            result=upgradeResult(item,q,success);
-            message=success?"§a강화 성공! +"+(u+1):"§c강화 실패 · 단계 유지 §6다음 성공률 "+quote(result).chance()+"%";
-        }
+        boolean success=q.succeeds(ThreadLocalRandom.current().nextInt(100));
+        ItemStack result=upgradeResult(item,q,success);
+        String message=success?"§a강화 성공! +"+(u+1):"§c강화 실패 · 단계 유지 §6다음 성공률 "+quote(result).chance()+"%";
         menu.quotedItem=null;
         gold(p,-cost);spend(p,crystals);
         p.getInventory().setItemInMainHand(result);
