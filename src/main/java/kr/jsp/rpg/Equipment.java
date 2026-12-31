@@ -1145,6 +1145,7 @@ final class Equipment implements Listener {
             ItemMeta meta=preview.getItemMeta();
             List<String> lines=new ArrayList<>();
             lines.add(i==menu.quotedSlot?"§a현재 손에 든 장비":"§e좌클릭 · 손에 든 아이템과 교환");
+            lines.add(isLocked(item)?"§a보호 중 · 우클릭으로 잠금 해제":"§e우클릭 · 장비 잠금");
             if(!usable(player,item))lines.add("§c직업 또는 레벨 미충족 · 전투 사용 불가");
             int level=n(item,upgrade);
             if(pending(item))lines.add("§6재련 결과 선택 필요");
@@ -1161,19 +1162,24 @@ final class Equipment implements Listener {
         }
         menu.inventory.setItem(4,button(Material.BOOK,"§6가방 장비 "+found+"개",
             "§7선택하면 현재 손의 아이템과 위치만 바뀝니다.",
-            "§7강화는 공방에서 별도로 진행합니다.",
+            "§7우클릭으로 장비 잠금 또는 해제 · 강화 가능",
             found==0?"§e첫 사냥 보상과 모험가 보상함을 확인하세요.":"§7착용 중인 방어구는 먼저 벗어주세요."));
         menu.inventory.setItem(49,button(Material.ARROW,"§e교환 없이 공방으로"));
         player.openInventory(menu.inventory);
     }
 
-    private void selectWorkshopItem(Player player,Menu menu,int index){
+    private void selectWorkshopItem(Player player,Menu menu,int index,boolean protect){
         var bag=player.getInventory();
         ItemStack selected=menu.bagSnapshot[index];
         if(selected==null)return;
         if(menu.quotedSlot!=bag.getHeldItemSlot()||!menu.quotedItem.equals(bag.getItemInMainHand())
                 ||!selected.equals(bag.getItem(index))||!player.getItemOnCursor().getType().isAir()){
             player.sendMessage("§c가방이나 손이 바뀌었습니다. 다시 선택하세요.");
+            openWorkshopBag(player);
+            return;
+        }
+        if(protect){
+            toggleLock(player,index);
             openWorkshopBag(player);
             return;
         }
@@ -1195,6 +1201,9 @@ final class Equipment implements Listener {
         inv.setItem(4,isGear(hand)?hand.clone():button(Material.BARRIER,"§cRPG 장비를 손에 들어주세요"));
         int u=n(hand,upgrade);
         if(isGear(hand)&&hand.getAmount()==1){
+            inv.setItem(7,button(isLocked(hand)?Material.TRIPWIRE_HOOK:Material.IRON_NUGGET,
+                isLocked(hand)?"§a보호 중 · 좌클릭으로 잠금 해제":"§e좌클릭 · 장비 잠금",
+                "§7드롭 · 판매 · 분해 · 재련 방지","§7잠금 상태에서도 강화 가능"));
             h.quotedItem=hand.clone();
             h.quotedSlot=p.getInventory().getHeldItemSlot();
             int price=salePrice(n(hand,rarity),u);
@@ -1205,7 +1214,9 @@ final class Equipment implements Listener {
         inv.setItem(10,upgradeButton(hand,gold(p),count(p)));
         inv.setItem(12,button(Material.ENCHANTING_TABLE,pending(hand)?"§6재련 결과 확인":"§b선택 재련",
             "§7좌클릭 · 공격 / 방어 / 치명타 선택","§7후보 생성 60 G · 결정 3개","§e기존 옵션 유지 또는 새 옵션 적용"));
-        inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+좌클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
+        inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해",
+            isLocked(hand)?"§c잠금 장비":pending(hand)?"§c재련 결정 대기":"§7Shift+좌클릭 · 장비 소멸",
+            h.quotedItem==null?"§7가방에서 장비를 선택하세요":"§d받을 강화 결정 "+(1+n(hand,rarity)+u/2)+"개"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
         inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7석실 증표 "+trophyCount(p,"crypt")+"/1","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%","§7필요 레벨 5 · Shift+좌클릭으로 제작"));
         inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7이끼 증표 "+trophyCount(p,"grove")+"/1","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%","§7필요 레벨 5 · Shift+좌클릭으로 제작"));
@@ -1222,11 +1233,13 @@ final class Equipment implements Listener {
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=menu.inventory.getSize())return;
         int clicked=e.getRawSlot();
         if(menu.bagSnapshot!=null){
-            if(e.getClick()!=ClickType.LEFT||(clicked!=49&&(clicked<9||clicked>=45)))return;
+            boolean protect=e.getClick()==ClickType.RIGHT;
+            if(clicked==49?e.getClick()!=ClickType.LEFT:
+                    (clicked<9||clicked>=45||(!protect&&e.getClick()!=ClickType.LEFT)))return;
             Bukkit.getScheduler().runTask(plugin,()->{
                 if(!canManageGear(p)||p.getOpenInventory().getTopInventory().getHolder()!=menu)return;
                 if(clicked==49)open(p);
-                else selectWorkshopItem(p,menu,clicked-9);
+                else selectWorkshopItem(p,menu,clicked-9,protect);
             });
             return;
         }
@@ -1240,6 +1253,17 @@ final class Equipment implements Listener {
             return;
         }
         if(menu.reforging){reforgeClick(menu,p,e,clicked);return;}
+        if(clicked==7&&e.getClick()==ClickType.LEFT&&menu.quotedItem!=null){
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(!canManageGear(p)||p.getOpenInventory().getTopInventory().getHolder()!=menu)return;
+                if(menu.quotedItem.equals(p.getInventory().getItemInMainHand())
+                        &&menu.quotedSlot==p.getInventory().getHeldItemSlot()
+                        &&p.getItemOnCursor().getType().isAir())toggleLock(p,menu.quotedSlot);
+                else p.sendMessage("§c손에 든 장비를 다시 확인하세요.");
+                open(p);
+            });
+            return;
+        }
         if(clicked==1&&e.getClick()==ClickType.LEFT){
             Bukkit.getScheduler().runTask(plugin,()->{
                 if(canManageGear(p)&&p.getOpenInventory().getTopInventory().getHolder()==menu)openWorkshopBag(p);

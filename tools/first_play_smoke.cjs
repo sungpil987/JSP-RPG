@@ -255,12 +255,34 @@ async function run() {
         item?.name === reward.name && JSON.stringify(item.nbt).includes('길드 수습 무기'));
     assert(pick >= 9);
     assert(JSON.stringify(bot.currentWindow.slots[pick].nbt).includes('30 G · 결정 2개'));
+    const protectedItem = item => JSON.stringify(item?.nbt ?? {}).includes('잠금 · 드롭');
+    await click(pick, 'protect sword in workshop bag', bot, 1);
+    assert(protectedItem(bot.currentWindow.slots[pick]));
+    assert.equal(bot.heldItem?.name, 'compass');
     await click(pick, 'select reward sword');
     assert.equal(wallet(), beforeSelection);
     assert.equal(bot.currentWindow.slots[10]?.name, 'anvil');
     assert(JSON.stringify(bot.currentWindow.slots[4].nbt).includes('길드 수습 무기'));
     assert(!JSON.stringify(bot.currentWindow.slots[4].nbt).includes('아이템과 교환'));
     console.log('Workshop bag verified cancellation, free selection and clean weapon metadata');
+    assert.equal(bot.currentWindow.slots[7].name, 'tripwire_hook');
+    await click(7, 'unprotect sword');
+    assert(!protectedItem(bot.currentWindow.slots[4]));
+    await click(7, 'protect again');
+    assert(protectedItem(bot.currentWindow.slots[4]));
+    const blocked = new Set();
+    function observeLock(message) {
+        if (message.includes('잠금 장비는 판매')) blocked.add('sell');
+        if (message.includes('잠금 장비는 재련하거나 분해')) blocked.add('salvage');
+    }
+    bot.on('messagestr', observeLock);
+    for (const [slot, action] of [[15,'sell'],[14,'salvage']]) {
+        bot.clickWindow(slot,0,1).catch(error => console.log('Shift click:',error.message));
+        await until('blocked '+action, () => blocked.has(action));
+    }
+    bot.off('messagestr', observeLock);
+    assert.equal(wallet(),beforeSelection);
+    console.log('Workshop protection verified bag toggle, hand unlock/relock, denied sale and salvage');
     await trigger(10);
     await until('enhanced guild weapon', () => enhanced);
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
@@ -385,6 +407,8 @@ async function run() {
         const guildWeapons = inventory.filter(item => item.name === 'iron_sword'
             && JSON.stringify(item.nbt).includes('길드 수습 무기'));
         assert.equal(guildWeapons.length, 1);
+        assert(protectedItem(guildWeapons[0]), 'Lost equipment lock on reconnect');
+        console.log('Protected guild sword verified after reconnect');
         assert(JSON.stringify(guildWeapons[0].nbt).includes('강화 1/10'), 'Missing +1 enhancement');
         const trophies = inventory.filter(item => item.name === 'amethyst_shard'
             && JSON.stringify(item.nbt).includes('석실의 파편'));
