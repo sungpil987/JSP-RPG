@@ -89,6 +89,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     void saveNow(){dirty=true;flush();}
     void syncAmmo(Player p){if(clientBridge!=null)clientBridge.sendAmmo(p);}
     boolean inCombat(Player p){return p!=null&&state(p).combatUntil>System.currentTimeMillis();}
+    void clearCombat(Player p){if(p!=null)state(p).combatUntil=0;}
     private void markCombat(Player p){if(p!=null)state(p).combatUntil=Math.max(state(p).combatUntil,System.currentTimeMillis()+5000L);}
     String playerPath(Player p){return path(p);}
     private String path(Player p) {return "players."+p.getUniqueId();}

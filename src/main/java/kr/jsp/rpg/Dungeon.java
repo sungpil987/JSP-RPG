@@ -589,6 +589,7 @@ final class Dungeon implements Listener {
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());
         if(run!=null)cleanupSlot(run.slot());
         dungeonMobs.values().removeIf(player.getUniqueId()::equals);
+        plugin.clearCombat(player);
         if(!player.isOnline()||player.isDead())return;
         if(back==null){recoverReturn(player);return;}
         GameMode previous=mode==null?GameMode.SURVIVAL:mode;
