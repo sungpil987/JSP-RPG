@@ -166,7 +166,9 @@ final class Visuals implements Listener {
             }
             String name=mob.getCustomName();
             if(name==null||name.isBlank())name=mob.getType().name().replace('_',' ');
+            boolean playerTarget=mob instanceof Player;
             name=ChatColor.stripColor(name).replace('|','/').replace('\n',' ').replace('\r',' ');
+            if(playerTarget)name="⚔ "+name+" · "+p.jobLabel((Player)mob);
             if(name.length()>96)name=name.substring(0,96);
             double max=mob.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
             boolean boss=mob.getPersistentDataContainer().has(creatureBoss,PersistentDataType.BYTE);
@@ -193,7 +195,10 @@ final class Visuals implements Listener {
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
             double targetMax=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
             BossBar targetBar=targetBars.computeIfAbsent(player.getUniqueId(),id->{BossBar created=Bukkit.createBossBar("",BarColor.PURPLE,BarStyle.SEGMENTED_12);created.addPlayer(player);return created;});
-            targetBar.setVisible(true);targetBar.setTitle("§5◆ "+title+" §f"+(int)Math.ceil(target.getHealth())+" / "+(int)Math.ceil(targetMax)+" HP");targetBar.setProgress(Math.max(0,Math.min(1,target.getHealth()/targetMax)));
+            boolean playerTarget=target instanceof Player;
+            targetBar.setColor(playerTarget?BarColor.BLUE:BarColor.PURPLE);
+            if(playerTarget)title="⚔ "+title+" · "+p.jobLabel((Player)target);
+            targetBar.setVisible(true);targetBar.setTitle((playerTarget?"§9⚔ ":"§5◆ ")+title+" §f"+(int)Math.ceil(target.getHealth())+" / "+(int)Math.ceil(targetMax)+" HP");targetBar.setProgress(Math.max(0,Math.min(1,target.getHealth()/targetMax)));
         }
         CombatFeed feed=recentDamage.get(player.getUniqueId());
         if(feed!=null){
