@@ -441,8 +441,9 @@ final class Equipment implements Listener {
         if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
-    private List<ItemStack> equipped(Player p){
-        List<ItemStack> result=new ArrayList<>();ItemStack hand=p.getInventory().getItemInMainHand();
+    private List<ItemStack> equipped(Player p){return equipped(p,p.getInventory().getItemInMainHand());}
+    private List<ItemStack> equipped(Player p,ItemStack hand){
+        List<ItemStack> result=new ArrayList<>();
         if(isGear(hand)&&usable(p,hand)&&!str(hand,weapon).isEmpty())result.add(hand);
         ItemStack[] armor=p.getInventory().getArmorContents();String[] slots={"장화","각반","갑옷","투구"};
         for(int i=0;i<armor.length;i++)if(isGear(armor[i])&&usable(p,armor[i])&&slots[i].equals(str(armor[i],slot)))result.add(armor[i]);
@@ -471,9 +472,10 @@ final class Equipment implements Listener {
         String path=plugin.playerPath(p)+".accessories."+key;
         plugin.getConfig().set(path,item==null?null:item.clone());plugin.changed();
     }
-    private Map<String,Integer> activeSets(Player p){
+    private Map<String,Integer> activeSets(Player p){return activeSets(equipped(p));}
+    private Map<String,Integer> activeSets(List<ItemStack> items){
         Map<String,Integer> counts=new HashMap<>();
-        for(ItemStack item:equipped(p)){
+        for(ItemStack item:items){
             String set=str(item,setKey);
             if(!set.isEmpty())counts.merge(set,1,Integer::sum);
         }
@@ -482,8 +484,8 @@ final class Equipment implements Listener {
     private int setPieces(Player p){
         int best=0;for(int count:activeSets(p).values())best=Math.max(best,count);return best;
     }
-    private double setAttackMultiplier(Player p){
-        Map<String,Integer> sets=activeSets(p);double multiplier=1.0;
+    private double setAttackMultiplier(Map<String,Integer> sets){
+        double multiplier=1.0;
         if(sets.getOrDefault("석실 수호",0)>=2)multiplier*=1.03;
         if(sets.getOrDefault("황혼 감시자",0)>=4)multiplier*=1.05;
         if(sets.getOrDefault("고대 수호",0)>=2)multiplier*=1.04;
@@ -504,9 +506,12 @@ final class Equipment implements Listener {
         default->"추가 세트 효과 활성";
     };}
     private int stat(Player p,NamespacedKey key){
+        var items=equipped(p);
+        return stat(items,activeSets(items),key);
+    }
+    private int stat(List<ItemStack> items,Map<String,Integer> sets,NamespacedKey key){
         int value=0;
-        for(ItemStack i:equipped(p))value+=contribution(i,key);
-        Map<String,Integer> sets=activeSets(p);
+        for(ItemStack i:items)value+=contribution(i,key);
         if(key.equals(crit)){
             if(sets.getOrDefault("황혼 감시자",0)>=2)value+=5;
             if(sets.getOrDefault("고대 수호",0)>=4)value+=8;
@@ -514,12 +519,50 @@ final class Equipment implements Listener {
         if(key.equals(def)&&sets.getOrDefault("봉인 파수",0)>=2)value+=4;
         return value;
     }
+    private final Map<Projectile,AttackProfile> shots=new WeakHashMap<>();
+
+    private AttackProfile profile(Player player,ItemStack hand){
+        var items=equipped(player,hand);
+        var sets=activeSets(items);
+        return new AttackProfile(player.getUniqueId(),stat(items,sets,atk),
+            plugin.progression().attackMultiplier(player)*setAttackMultiplier(sets),
+            5+stat(items,sets,crit)+plugin.progression().critBonus(player));
+    }
+
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
+    public void checkBow(EntityShootBowEvent event){
+        if(event.getEntity() instanceof Player player&&!usable(player,event.getBow())){
+            event.setCancelled(true);
+            player.sendMessage("§c활의 직업 또는 레벨 조건을 확인하세요.");
+        }
+    }
+
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
+    public void rememberShot(EntityShootBowEvent event){
+        if(event.getEntity() instanceof Player player&&event.getProjectile() instanceof Projectile shot)
+            shots.put(shot,profile(player,event.getBow()));
+    }
+
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void damage(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player a?a:e.getDamager() instanceof Projectile b&&b.getShooter() instanceof Player c?c:null;
         if(p!=null&&e.getEntity() instanceof Monster){
-            if(!usable(p,p.getInventory().getItemInMainHand())){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
-            double dmg=(e.getDamage()+stat(p,atk))*plugin.progression().attackMultiplier(p)*setAttackMultiplier(p);if(ThreadLocalRandom.current().nextInt(100)<Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))){dmg*=1.5;criticalHits.add(e);}e.setDamage(dmg);
+            if(e.getDamage()<=0)return;
+            AttackProfile attack=null;
+            if(e.getDamager() instanceof Projectile shot){
+                attack=shots.get(shot);
+                // Untracked arrows (e.g. reloaded chunks) retain vanilla damage.
+                if(attack==null&&shot instanceof AbstractArrow&&!(shot instanceof Trident))return;
+                if(attack!=null&&!attack.belongsTo(p.getUniqueId()))return;
+            }
+            if(attack==null){
+                ItemStack hand=p.getInventory().getItemInMainHand();
+                if(!usable(p,hand)){e.setCancelled(true);p.sendMessage("§c장비 사용 조건 미충족");return;}
+                attack=profile(p,hand);
+            }
+            boolean critical=attack.critical(ThreadLocalRandom.current().nextInt(100));
+            if(critical)criticalHits.add(e);
+            e.setDamage(attack.damage(e.getDamage(),critical));
         }
         if(e.getEntity() instanceof Player target)e.setDamage(e.getDamage()*(1-Math.min(.65,stat(target,def)*.018+plugin.progression().defense(target)+setDamageReduction(target))));
     }
@@ -1118,6 +1161,12 @@ final class Equipment implements Listener {
         boolean success=q.succeeds(ThreadLocalRandom.current().nextInt(100));
         ItemStack result=upgradeResult(item,q,success);
         String message=success?"§a강화 성공! +"+(u+1):"§c강화 실패 · 단계 유지 §6다음 성공률 "+quote(result).chance()+"%";
+        if(success){
+            var before=itemStats(item);
+            var after=itemStats(result);
+            if(before.attack()!=after.attack())message+=" §c공격력 "+before.attack()+" → "+after.attack();
+            if(before.defense()!=after.defense())message+=" §b방어력 "+before.defense()+" → "+after.defense();
+        }
         menu.quotedItem=null;
         gold(p,-cost);spend(p,crystals);
         p.getInventory().setItemInMainHand(result);

@@ -143,7 +143,12 @@ async function run() {
         const match = message.match(/첫 사냥\] ([1-4])\/5/);
         if (match) progress = Number(match[1]);
         if (message.includes('의뢰 보상 수령!')) claims++;
-        if (message.includes('강화 성공! +1')) enhanced = true;
+        if (message.includes('강화 성공! +1')) {
+            const stats = message.match(/공격력 (\d+) → (\d+)/);
+            assert(stats, 'Missing enhancement attack comparison');
+            assert.equal(Number(stats[2]) - Number(stats[1]), 2);
+            enhanced = true;
+        }
     });
     await until('first hunt fixture mobs', () => bot.nearestEntity(entity => entity.name === 'husk'
         && entity.position.distanceTo(bot.entity.position) < 3));
