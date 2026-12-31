@@ -398,12 +398,12 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             }
         }else{
             Particle particle=switch(j){case WARRIOR->Particle.CRIT;case MAGE->Particle.SNOWFLAKE;case ARCHER->Particle.CRIT_MAGIC;case ASSASSIN->Particle.SPELL_MOB;case PALADIN->Particle.END_ROD;case NECROMANCER->Particle.SOUL;case LANCER->Particle.SWEEP_ATTACK;case MONK->Particle.CLOUD;};
-            Location center=j==Job.ARCHER?p.getLocation().add(p.getLocation().getDirection().setY(0).multiply(5)):p.getLocation();
-            area(p,center,4.5,dmg,particle);
+            Location center=j==Job.ARCHER?p.getLocation().add(horizontalFacing(p).multiply(5)):p.getLocation();
+            List<Monster> targets=area(p,center,4.5,dmg,particle);
             if(j==Job.PALADIN){heal(p,5);effect(p,org.bukkit.potion.PotionEffectType.DAMAGE_RESISTANCE,100,0);}
             if(j==Job.NECROMANCER)heal(p,4);
             if(j==Job.MONK)effect(p,org.bukkit.potion.PotionEffectType.SPEED,100,0);
-            if(j==Job.MAGE||j==Job.ASSASSIN||j==Job.LANCER)for(Entity target:p.getNearbyEntities(4.5,3,4.5))if(target instanceof Monster mob&&p.hasLineOfSight(mob))mob.addPotionEffect(new org.bukkit.potion.PotionEffect(j==Job.ASSASSIN?org.bukkit.potion.PotionEffectType.WEAKNESS:org.bukkit.potion.PotionEffectType.SLOW,60,0));
+            if(j==Job.MAGE||j==Job.ASSASSIN||j==Job.LANCER)for(Monster mob:targets)if(mob.isValid()&&!mob.isDead())mob.addPotionEffect(new org.bukkit.potion.PotionEffect(j==Job.ASSASSIN?org.bukkit.potion.PotionEffectType.WEAKNESS:org.bukkit.potion.PotionEffectType.SLOW,60,0));
         }
         p.playSound(p.getLocation(),j==Job.MAGE?Sound.ENTITY_BLAZE_SHOOT:j==Job.ARCHER?Sound.ENTITY_ARROW_SHOOT:Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,i==0?1:0.65f);
         p.sendMessage("§b"+(i==0?j.primary:j.secondary)+"!");
@@ -441,19 +441,23 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             if(mob.isValid()&&!mob.isDead()&&mob.getWorld().equals(p.getWorld()))mob.damage(damage,p);
         }
     }
+    private Vector horizontalFacing(Player p){double yaw=Math.toRadians(p.getLocation().getYaw());return new Vector(-Math.sin(yaw),0,Math.cos(yaw));}
     private void arc(Player p,double range,double damage,Particle particle){
-        Location c=p.getLocation().add(0,1,0);Vector dir=p.getLocation().getDirection().setY(0).normalize();
-        for(int a=-65;a<=65;a+=8){Vector v=dir.clone().rotateAroundY(Math.toRadians(a)).multiply(2.5);p.getWorld().spawnParticle(particle,c.clone().add(v),1);}
+        Location c=p.getLocation().add(0,1,0);Vector dir=horizontalFacing(p);
+        // Match the visible arc to the actual hit cone and range.
+        for(int a=-69;a<=69;a+=8){Vector v=dir.clone().rotateAroundY(Math.toRadians(a));p.getWorld().spawnParticle(particle,c.clone().add(v.clone().multiply(range)),1);p.getWorld().spawnParticle(particle,c.clone().add(v.multiply(range*.55)),1);}
         for(Entity e:p.getNearbyEntities(range,2,range))if(e instanceof Monster m&&p.hasLineOfSight(m)){
             Vector v=m.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
             if(v.lengthSquared()<=range*range&&(v.lengthSquared()<.01||v.normalize().dot(dir)>.35))m.damage(damage,p);
         }
     }
-    private void area(Player p,Location center,double radius,double damage,Particle particle){
+    private List<Monster> area(Player p,Location center,double radius,double damage,Particle particle){
+        List<Monster> targets=new ArrayList<>();
         for(int a=0;a<360;a+=10){double rad=Math.toRadians(a);Location loc=center.clone().add(Math.cos(rad)*radius,.15,Math.sin(rad)*radius);
             if(particle==Particle.SPELL_MOB)p.getWorld().spawnParticle(particle,loc,0,.2,.7,.2,1);
             else p.getWorld().spawnParticle(particle,loc,4,.2,.3,.2,.03);
         }
-        for(Entity e:p.getWorld().getNearbyEntities(center,radius,3,radius))if(e instanceof Monster m&&m.getLocation().distanceSquared(center)<=radius*radius&&p.hasLineOfSight(m))m.damage(damage,p);
+        for(Entity e:p.getWorld().getNearbyEntities(center,radius,3,radius))if(e instanceof Monster m&&m.isValid()&&!m.isDead()&&m.getLocation().distanceSquared(center)<=radius*radius&&p.hasLineOfSight(m)){m.damage(damage,p);targets.add(m);}
+        return targets;
     }
 }

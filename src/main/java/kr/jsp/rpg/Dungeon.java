@@ -377,39 +377,75 @@ final class Dungeon implements Listener {
     private void startBossPattern(Player player,int slot,boolean hard){
         UUID id=player.getUniqueId();stopBossPattern(id);
         org.bukkit.scheduler.BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,new org.bukkit.scheduler.BukkitRunnable(){
-            private int cooldown=60,warning=0;private Location marked;private boolean followupPending=false;
+            private int cooldown=60,warning=0,cycle=0;
+            private Location marked;
+            private BossAttack attack;
+            private boolean followupPending=false;
             @Override public void run(){
                 Run active=runs.get(id);
-                if(!player.isOnline()||active==null||active.slot()!=slot||active.wave()!=3||!player.getWorld().equals(world)){stopBossPattern(id);return;}
-                if(cooldown>0){cooldown-=5;return;}
-                if(warning==0){marked=player.getLocation().clone();warning=followupPending?20:30;player.sendTitle("",followupPending?"§4⚠ 연속 강타 · 이동하세요":"§c⚠ 지면 강타 · 표시된 범위 밖으로 회피하세요",0,followupPending?18:26,4);player.playSound(player.getLocation(),Sound.ENTITY_WITHER_SHOOT,.8f,followupPending?1.65f:1.2f);}
+                if(!player.isOnline()||player.isDead()||active==null||active.slot()!=slot||active.wave()!=3||player.getWorld()!=world){clearBossBar(id);stopBossPattern(id);return;}
                 Monster boss=null;
-                for(Entity entity:world.getNearbyEntities(room(slot,3),12,8,12))if(entity instanceof Monster monster&&monster.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE)){boss=monster;break;}
+                for(Entity entity:world.getNearbyEntities(room(slot,3),12,8,12))
+                    if(entity instanceof Monster monster&&monster.isValid()&&!monster.isDead()
+                        &&id.equals(dungeonMobs.get(monster.getUniqueId()))
+                        &&monster.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE)){boss=monster;break;}
                 if(boss==null){clearBossBar(id);stopBossPattern(id);return;}
+                // Refresh HP even between telegraphs. Freeze the danger geometry at cast start.
                 updateBossBar(player,boss);
-                double max=Objects.requireNonNull(boss.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();boolean phaseTwo=boss.getHealth()<=max*.5;
-                double radius=phaseTwo?(hard?4.6:4.0):(hard?3.8:3.2);
-                Particle.DustOptions dust=new Particle.DustOptions(phaseTwo?Color.fromRGB(255,70,20):Color.RED,phaseTwo?1.8f:1.4f);
-                for(int deg=0;deg<360;deg+=15){double angle=Math.toRadians(deg);Location point=marked.clone().add(Math.cos(angle)*radius,.12,Math.sin(angle)*radius);world.spawnParticle(Particle.REDSTONE,point,1,0,0,0,0,dust);}
+                double max=Objects.requireNonNull(boss.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
+                boolean phaseTwo=boss.getHealth()<=max*.5;
+                if(cooldown>0){cooldown-=5;return;}
+                if(attack==null){
+                    attack=BossAttack.plan(active.theme(),hard,phaseTwo,followupPending,cycle);
+                    marked=(attack.ring()?boss.getLocation():player.getLocation()).clone();
+                    marked.setY(player.getLocation().getY());
+                    warning=attack.warningTicks();
+                    String cue=followupPending?"§4⚠ 연속 강타 · 이동하세요":attack.ring()?"§6⚠ 충격파 · 안쪽 안전 지대 또는 바깥으로":"§c⚠ 지면 강타 · 표시된 범위 밖으로";
+                    player.sendTitle("",cue,0,warning,4);
+                    player.playSound(player.getLocation(),Sound.ENTITY_WITHER_SHOOT,.8f,followupPending?1.65f:1.2f);
+                    drawDanger(player,marked,attack,warning);
+                    return;
+                }
                 warning-=5;
-                if(warning<=0){
-                    double dx=player.getLocation().getX()-marked.getX(),dz=player.getLocation().getZ()-marked.getZ();
-                    boolean inside=dx*dx+dz*dz<=radius*radius&&Math.abs(player.getLocation().getY()-marked.getY())<2.5;
-                    world.spawnParticle(Particle.EXPLOSION_LARGE,marked.clone().add(0,.25,0),8,radius/2,.15,radius/2,.02);
-                    world.playSound(marked,Sound.ENTITY_GENERIC_EXPLODE,.9f,phaseTwo?.65f:.85f);
-                    if(inside){double damage=phaseTwo?(hard?18:14):(hard?14:10);double before=player.getHealth();player.damage(damage,boss);if(player.getHealth()+.001<before)player.sendMessage("§c[보스] 지면 강타에 맞았습니다.");else player.sendMessage("§a[보스] 지면 강타를 막았습니다.");}
-                    else player.sendMessage("§a[보스] 지면 강타를 피했습니다.");
-                    warning=0;
-                    if(phaseTwo&&!followupPending&&player.isOnline()){
-                        followupPending=true;marked=player.getLocation().clone();warning=20;cooldown=0;
-                        player.sendMessage("§4[보스] §c분노한 수호자가 연속 강타를 준비합니다!");
-                    }else{
-                        followupPending=false;cooldown=phaseTwo?65:80;
-                    }
+                drawDanger(player,marked,attack,warning);
+                if(warning>0)return;
+                Location position=player.getLocation();
+                boolean inside=attack.hits(position.getX()-marked.getX(),position.getY()-marked.getY(),position.getZ()-marked.getZ());
+                player.spawnParticle(Particle.EXPLOSION_LARGE,marked.clone().add(0,.25,0),6,attack.outer()/2,.15,attack.outer()/2,.02);
+                player.playSound(marked,Sound.ENTITY_GENERIC_EXPLODE,.9f,attack.phaseTwo()?.65f:.85f);
+                if(inside){
+                    double before=player.getHealth();player.damage(attack.damage(),boss);
+                    if(player.getHealth()+.001<before)player.sendMessage("§c[보스] "+attack.name()+"에 맞았습니다.");
+                    else player.sendMessage("§a[보스] "+attack.name()+"을 막았습니다.");
+                }else player.sendMessage("§a[보스] "+attack.name()+"을 피했습니다.");
+                if(runs.get(id)!=active||player.isDead()){clearBossBar(id);stopBossPattern(id);return;}
+                boolean chain=attack.phaseTwo()&&!followupPending;
+                attack=null;
+                if(chain){
+                    followupPending=true;cooldown=0;
+                    player.sendMessage("§4[보스] §c분노한 수호자가 연속 강타를 준비합니다!");
+                }else{
+                    followupPending=false;cycle++;cooldown=phaseTwo?65:80;
                 }
             }
         },20L,5L);
         bossTasks.put(id,task);
+    }
+    private void drawDanger(Player player,Location marked,BossAttack attack,int ticks){
+        Particle.DustOptions danger=new Particle.DustOptions(attack.phaseTwo()?Color.fromRGB(255,70,20):Color.RED,1.4f);
+        Particle.DustOptions safe=new Particle.DustOptions(Color.fromRGB(70,225,125),1.1f);
+        for(int deg=0;deg<360;deg+=15){
+            double angle=Math.toRadians(deg);
+            player.spawnParticle(Particle.REDSTONE,marked.clone().add(Math.cos(angle)*attack.outer(),.12,Math.sin(angle)*attack.outer()),1,0,0,0,0,danger);
+            if(attack.ring())player.spawnParticle(Particle.REDSTONE,marked.clone().add(Math.cos(angle)*attack.inner(),.12,Math.sin(angle)*attack.inner()),1,0,0,0,0,safe);
+        }
+        // Sparse interior marks show the actual unsafe region, including the annulus.
+        double middle=(attack.inner()+attack.outer())/2;
+        for(int deg=0;deg<360;deg+=45){
+            double angle=Math.toRadians(deg);
+            player.spawnParticle(Particle.REDSTONE,marked.clone().add(Math.cos(angle)*middle,.14,Math.sin(angle)*middle),1,0,0,0,0,danger);
+        }
+        if(!attack.ring())player.spawnParticle(Particle.REDSTONE,marked.clone().add(0,.15,0),2,0,0,0,0,danger);
     }
     void killed(Player killer,UUID mobId){
         Run run=runs.get(killer.getUniqueId());if(run==null)return;
