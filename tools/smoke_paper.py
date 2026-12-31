@@ -108,7 +108,7 @@ def main():
     if missing_collection:
         raise SystemExit("Dungeon trophy collection UI regression: " + ", ".join(missing_collection))
     dungeon_reward_contract = ["themeTrophy(run.theme())", "dungeon_trophy", "던전 테마 공략 증표", "inbox.deliver(player"]
-    dungeon_exchange_contract = ["private void openExchange(Player player)", "slot==23", "private boolean consumeTrophies(Player player,Map<String,Integer> costs)", "§7비용: 해당 테마 증표 1개", "§7각 증표 1개씩 필요", "§a보상: 강화 결정 18개", "plugin.equipment().awardShards(player,reward)"]
+    dungeon_exchange_contract = ["private void openExchange(Player player)", "slot==23", "private boolean consumeTrophies(Player player,Map<String,Integer> costs)", "§7비용: 해당 테마 증표 1개", "§7각 증표 1개씩 필요", "§a보상: 강화 결정 18개", "inbox.deliver(player,plugin.equipment().shards(reward))"]
     missing_exchange = [marker for marker in dungeon_exchange_contract if marker not in dungeon_source]
     if missing_exchange:
         raise SystemExit("Dungeon trophy exchange regression: " + ", ".join(missing_exchange))

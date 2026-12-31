@@ -56,10 +56,13 @@ final class Dungeon implements Listener {
         Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5"+themeTitle(selected));holder.inventory=inv;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE," ",List.of());for(int i=0;i<27;i++)inv.setItem(i,pane);
         Run run=runs.get(player.getUniqueId());
+        boolean pending=run==null&&plugin.getConfig().getBoolean(returnPath(player)+".pending",false);
         String recordBase=plugin.playerPath(player)+".dungeon."+themeKey(selected);
         inv.setItem(11,icon(run==null?Material.IRON_DOOR:Material.REDSTONE_TORCH,
             run==null?"§5던전 입장":"§c진행 중인 도전",
             List.of("§7근접 2구역 · 원거리 1구역 · 보스 1종","§7전체 클리어: §f"+plugin.getConfig().getInt(recordBase+"-clears")+" §8| §c고난도: §f"+plugin.getConfig().getInt(recordBase+"-hard-clears"),"§7최단 기록 일반: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-normal")),"§7최단 기록 고난도: §f"+formatRecord(plugin.getConfig().getLong(recordBase+"-best-hard")),"§e클릭하여 "+(run==null?"시작":"현재 위치로 복귀"))));
+        if(pending)inv.setItem(11,icon(Material.COMPASS,"§e저장된 귀환 위치 복구",List.of("§7이전 도전의 귀환이 완료되지 않았습니다.","§e클릭하여 복구를 다시 시도합니다.")));
+        else if(run!=null)inv.setItem(11,icon(Material.REDSTONE_TORCH,"§c진행 중인 도전",List.of("§7"+themeTitle(run.theme())+" · "+(run.hard()?"고난도":"일반"),"§f구역 "+(run.wave()+1)+"/4","§7남은 적: §f"+dungeonMobs.values().stream().filter(player.getUniqueId()::equals).count(),"§7경과 시간: §f"+formatRecord(System.currentTimeMillis()-run.startedAt()),"§e클릭하여 현재 구역으로 복귀")));
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
         inv.setItem(13,icon(hard?Material.WITHER_SKELETON_SKULL:Material.IRON_INGOT,
             hard?"§c난이도: 고난도":"§a난이도: 일반",
@@ -87,7 +90,7 @@ final class Dungeon implements Listener {
         inboxMeta.setCustomModelData(9117);
         inboxIcon.setItemMeta(inboxMeta);
         inv.setItem(6,inboxIcon);
-        inv.setItem(15,icon(Material.OAK_DOOR,run==null?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
+        inv.setItem(15,icon(Material.OAK_DOOR,run==null&&!pending?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(pending?"§7저장된 귀환 위치로 다시 이동합니다.":run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§7오늘 의뢰: §e"+plugin.story().dungeonQuestSummary(player,selected),"§8진행 중인 도전에는 적용되지 않음")));
         showThemeTrophies(inv,player);
@@ -141,23 +144,20 @@ final class Dungeon implements Listener {
             player.sendMessage(fullSet?"§c세 테마 증표가 각 1개씩 필요합니다.":"§c현재 테마 증표가 부족합니다.");
             return;
         }
-        plugin.equipment().awardShards(player,reward);
+        inbox.deliver(player,plugin.equipment().shards(reward));
+        player.saveData();
+        plugin.saveNow();
         player.updateInventory();
         player.playSound(player.getLocation(),Sound.BLOCK_SMITHING_TABLE_USE,.8f,1.1f);
         player.sendMessage("§a[길드 교환] §f증표를 강화 결정 "+reward+"개로 교환했습니다.");
+        openExchange(player);
     }
     private void showThemeTrophies(Inventory inventory,Player player){
         String[] themes={"crypt","grove","ember"};
         Material[] icons={Material.AMETHYST_SHARD,Material.MOSS_BLOCK,Material.MAGMA_CREAM};
         String[] names={"침묵 석실 파편","이끼 성소 심장","잿불 요새 핵"};
-        NamespacedKey trophyKey=new NamespacedKey(plugin,"dungeon_trophy");
         for(int i=0;i<themes.length;i++){
-            int count=0;
-            for(ItemStack stack:player.getInventory().getContents()){
-                if(stack==null||!stack.hasItemMeta())continue;
-                String id=stack.getItemMeta().getPersistentDataContainer().get(trophyKey,PersistentDataType.STRING);
-                if(themes[i].equals(id))count+=stack.getAmount();
-            }
+            int count=trophyCount(player,themes[i]);
             inventory.setItem(18+i,icon(icons[i],"§d"+names[i],List.of("§7보유 수량: §f"+count,"§8해당 테마 던전 클리어 증표")));
         }
     }
@@ -503,7 +503,11 @@ final class Dungeon implements Listener {
             e.setCancelled(true);
             if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
             int slot=e.getRawSlot();
-            Bukkit.getScheduler().runTask(plugin,()->{if(slot==11)exchange(player,false);else if(slot==15)exchange(player,true);else if(slot==22)open(player);});
+            if(e.getClick()!=ClickType.LEFT)return;
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
+                if(slot==11)exchange(player,false);else if(slot==15)exchange(player,true);else if(slot==22)open(player);
+            });
             return;
         }
         if(!(holder instanceof Menu))return;
@@ -580,7 +584,10 @@ final class Dungeon implements Listener {
         if(world==null)return;
         for(int roomIndex=0;roomIndex<5;roomIndex++){
             Location center=room(slot,roomIndex);
-            for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)world.getChunkAt((center.getBlockX()>>4)+dx,(center.getBlockZ()>>4)+dz);
+            for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+                int x=(center.getBlockX()>>4)+dx,z=(center.getBlockZ()>>4)+dz;
+                if(world.isChunkGenerated(x,z))world.getChunkAt(x,z);
+            }
             for(Entity entity:world.getNearbyEntities(center,15,10,15))if(entity instanceof Monster monster&&monster.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){
                 dungeonMobs.remove(monster.getUniqueId());monster.remove();
             }
