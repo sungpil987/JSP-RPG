@@ -199,6 +199,28 @@ async function run() {
     await until('crypt trophy in inventory', () => bot.inventory.items().some(
         item => item.name==='amethyst_shard' && JSON.stringify(item.nbt).includes('석실의 파편')));
     console.log('Normal dungeon verified four waves, one clear, trophy and confirmed return');
+    // Death must end only the run and return the real player's gear intact.
+    await openMain();
+    await click(26, 'dungeon before death');
+    entered = false;
+    const beforeDeath = bot.entity.position.clone();
+    let died = false;
+    let deathRecovered = false;
+    bot.once('death', () => { died = true; });
+    bot.on('messagestr', message => {
+        if (message.includes('중단된 도전을 종료하고 입장 전 위치로 복귀했습니다')) deathRecovered = true;
+    });
+    await trigger(11);
+    await until('death test entry', () => entered && bot.game.gameMode === 'adventure');
+    console.log('DUNGEON_DEATH_FIXTURE_READY');
+    await until('dungeon death and respawn', () => died && deathRecovered && bot.game.gameMode === 'survival' && bot.health > 0);
+    assert(bot.entity.position.distanceTo(beforeDeath) < 3, 'Wrong death recovery position');
+    await until('death preserved enhanced weapon and trophy', () => {
+        const inventory = bot.inventory.items();
+        return inventory.some(item => item.name === 'iron_sword' && JSON.stringify(item.nbt).includes('길드 수습 무기') && JSON.stringify(item.nbt).includes('강화 1/10'))
+            && inventory.filter(item => item.name === 'amethyst_shard' && JSON.stringify(item.nbt).includes('석실의 파편')).reduce((sum,item)=>sum+item.count,0) === 1;
+    });
+    console.log('Dungeon death verified original location, survival mode and retained weapon/trophy');
     // Interrupt a fresh attempt so the normal quit and login handlers must restore the same player.
     await openMain();
     await click(26, 'dungeon before disconnect');

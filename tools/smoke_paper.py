@@ -70,6 +70,9 @@ def main():
         'private String theme(Player player)',
         'case "crypt"->"grove"',
         "dungeon_boss",
+        "dungeonMobs.remove(mobId,killer.getUniqueId())",
+        "e.setKeepInventory(true)",
+        "player.saveData()",
         "startBossPattern(player,slot,hard)",
         "followupPending=true",
         "연속 강타",
@@ -381,6 +384,7 @@ def main():
                         deadline = time.monotonic() + 160
                         spawned = False
                         dungeon_wave = 0
+                        death_fixture = False
                         wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton")
                         try:
                             while client.poll() is None and time.monotonic() < deadline:
@@ -394,6 +398,10 @@ def main():
                                     )
                                     process.stdin.flush()
                                     dungeon_wave += 1
+                                if not death_fixture and "DUNGEON_DEATH_FIXTURE_READY" in recent:
+                                    process.stdin.write("kill JspPlaytest\n")
+                                    process.stdin.flush()
+                                    death_fixture = True
                                 if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
                                     # Stationary one-hit fixtures use the normal tagged-mob reward path.
                                     for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
