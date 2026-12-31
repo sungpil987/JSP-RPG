@@ -432,6 +432,8 @@ def main():
                                 if fill and not bag_filled:
                                     slots = int(fill.group(1))
                                     assert 0 < slots <= 36
+                                    # Keep the stationary client alive through a complete telegraph.
+                                    process.stdin.write("effect give JspPlaytest minecraft:resistance 9 4 true\n")
                                     process.stdin.write(f"give JspPlaytest minecraft:wooden_hoe {slots}\n")
                                     process.stdin.flush()
                                     bag_filled = True

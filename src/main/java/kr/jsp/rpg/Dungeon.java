@@ -127,6 +127,11 @@ final class Dungeon implements Listener {
                 "§7경험치 "+preview.xp(),
                 "§7장비 필요 레벨 5 · 골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
                 "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
+        var opener=BossAttack.plan(run==null?selected:run.theme(),run==null?hard:run.hard(),false,false,0);
+        inv.setItem(2,icon(Material.WRITTEN_BOOK,"§6보스 공략 · "+opener.name(),
+            List.of("§7첫 공격 · "+(opener.warningTicks()/20.0)+"초 전 경고",
+                "§e"+opener.hint(),"§7빨간 바닥이 위험합니다. 초록 점은 안전 위치입니다.",
+                "§c체력 50% 이하 · 공격 직후 연속 강타 주의")));
         inv.setItem(6,inbox.icon(player));
         inv.setItem(15,icon(Material.OAK_DOOR,run==null&&!pending?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(pending?"§7저장된 귀환 위치로 다시 이동합니다.":run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
@@ -440,7 +445,7 @@ final class Dungeon implements Listener {
     }
     private void startBossPattern(Player player,int slot,boolean hard){
         UUID id=player.getUniqueId();stopBossPattern(id);
-        org.bukkit.scheduler.BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,new org.bukkit.scheduler.BukkitRunnable(){
+        org.bukkit.scheduler.BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,new Runnable(){
             private int cooldown=60,warning=0,cycle=0;
             private Location marked;
             private BossAttack attack;
@@ -462,10 +467,11 @@ final class Dungeon implements Listener {
                 if(attack==null){
                     attack=BossAttack.plan(active.theme(),hard,phaseTwo,followupPending,cycle);
                     marked=(attack.ring()?boss.getLocation():player.getLocation()).clone();
-                    marked.setY(player.getLocation().getY());
+                    marked.setY(room(slot,3).getY());
                     warning=attack.warningTicks();
-                    String cue=followupPending?"§4⚠ 연속 강타 · 이동하세요":attack.ring()?"§6⚠ 충격파 · 안쪽 안전 지대 또는 바깥으로":"§c⚠ 지면 강타 · 표시된 범위 밖으로";
+                    String cue=followupPending?"§4⚠ 연속 강타 · 이동하세요":"§c⚠ "+attack.name()+" · "+attack.hint();
                     player.sendTitle("",cue,0,warning,4);
+                    if(attack.signature())player.sendMessage("§6[보스 예고] "+attack.name()+" · "+attack.hint());
                     player.playSound(player.getLocation(),Sound.ENTITY_WITHER_SHOOT,.8f,followupPending?1.65f:1.2f);
                     drawDanger(player,marked,attack,warning);
                     return;
@@ -476,7 +482,7 @@ final class Dungeon implements Listener {
                 if(warning>0)return;
                 Location position=player.getLocation();
                 boolean inside=attack.hits(position.getX()-marked.getX(),position.getY()-marked.getY(),position.getZ()-marked.getZ());
-                player.spawnParticle(Particle.EXPLOSION_LARGE,marked.clone().add(0,.25,0),6,attack.outer()/2,.15,attack.outer()/2,.02);
+                if(!attack.signature())player.spawnParticle(Particle.EXPLOSION_LARGE,marked.clone().add(0,.25,0),6,attack.outer()/2,.15,attack.outer()/2,.02);
                 player.playSound(marked,Sound.ENTITY_GENERIC_EXPLODE,.9f,attack.phaseTwo()?.65f:.85f);
                 if(inside){
                     double before=player.getHealth();player.damage(attack.damage(),boss);
@@ -499,6 +505,23 @@ final class Dungeon implements Listener {
     private void drawDanger(Player player,Location marked,BossAttack attack,int ticks){
         Particle.DustOptions danger=new Particle.DustOptions(attack.phaseTwo()?Color.fromRGB(255,70,20):Color.RED,1.4f);
         Particle.DustOptions safe=new Particle.DustOptions(Color.fromRGB(70,225,125),1.1f);
+        if(attack.signature()){
+            // Sample the exact collision function. Clip markers at the chamber walls.
+            Location center=room(runs.get(player.getUniqueId()).slot(),3);
+            for(int i=-11;i<=11;i++)for(int j=-11;j<=11;j++){
+                double x=i*.5,z=j*.5;
+                double bx=marked.getX()+x-center.getX(),bz=marked.getZ()+z-center.getZ();
+                if(bx<=-5||bx>=6||bz<=-5||bz>=6)continue;
+                boolean hit=attack.hits(x,0,z);
+                if(!hit&&(ticks==0||i%4!=0||j%4!=0))continue;
+                if(hit&&i%2!=0&&j%2!=0)continue;
+                Location point=marked.clone().add(x,.15,z);
+                if(ticks==0){
+                    if(i%2==0&&j%2==0)player.spawnParticle(Particle.CRIT,point,3,.06,.2,.06,.02);
+                }else player.spawnParticle(Particle.REDSTONE,point,1,0,0,0,0,hit?danger:safe);
+            }
+            return;
+        }
         for(int deg=0;deg<360;deg+=15){
             double angle=Math.toRadians(deg);
             player.spawnParticle(Particle.REDSTONE,marked.clone().add(Math.cos(angle)*attack.outer(),.12,Math.sin(angle)*attack.outer()),1,0,0,0,0,danger);

@@ -373,6 +373,12 @@ async function run() {
     const guaranteeText = client => JSON.stringify(client.currentWindow?.slots[4]?.nbt ?? {})
         .match(/전설 이상 확정까지 최대 [0-9]+회/)?.[0];
     assert.equal(guaranteeText(bot), '전설 이상 확정까지 최대 10회');
+    assert(loreAt(bot, 2).includes('봉인의 십자'));
+    let crossWarning = false, crossResolved = false;
+    bot.on('messagestr', message => {
+        if (message.includes('[보스 예고] 봉인의 십자')) crossWarning = true;
+        if (crossWarning && message.includes('[보스] 봉인의 십자')) crossResolved = true;
+    });
     let nextGuarantee;
     let clears = 0;
     let rewards = 0;
@@ -399,6 +405,8 @@ async function run() {
             const empty = () => bot.inventory.slots.slice(9,45).filter(item => !item).length;
             console.log('INBOX_FILL_SLOTS=' + empty());
             await until('full storage before boss reward', () => empty() === 0);
+            await until('crypt warning followed by impact', () => crossResolved);
+            console.log('Crypt signature warning and impact verified before boss defeat');
         }
         console.log('DUNGEON_FIXTURE_WAVE_'+(i+1));
     }
