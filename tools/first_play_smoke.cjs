@@ -311,6 +311,8 @@ async function run() {
     bot.off('messagestr', observeBuild);
     console.log('Combat build guard verified skill reset and class change rejection', buildRejects);
     bot.closeWindow(bot.currentWindow);
+    bot.chat('/rpg gear');
+    await until('workshop reopened after skill guard', () => bot.currentWindow?.slots[1]);
     await click(1, 'read bag during combat');
     await click(49, 'refresh quote during combat');
     assert.equal(wallet(),beforeSelection);
