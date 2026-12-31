@@ -38,7 +38,7 @@ final class CombatFeed {
 
     String hit(long now, double amount, boolean outgoing, boolean critical) {
         if (Double.isFinite(amount) && amount > 0)
-            (outgoing ? dealt : taken).add(now, amount, outgoing && critical);
+            (outgoing ? dealt : taken).add(now, amount, critical);
         return render(now);
     }
 
