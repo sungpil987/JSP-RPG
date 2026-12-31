@@ -383,8 +383,15 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     boolean canChangeBuild(Player p){
         if(!p.isOnline()||p.isDead())return false;
-        if((dungeon!=null&&dungeon.active(p))||(regions!=null&&regions.travelCooling(p))){
-            p.sendMessage("§c던전 도전 중이거나 전투 후 10초 동안 직업과 전직을 변경할 수 없습니다.");return false;
+        if(dungeon!=null&&dungeon.active(p)){
+            p.sendMessage("§c던전 진행 중에는 직업·전직·스킬 빌드를 변경할 수 없습니다.");return false;
+        }
+        long combatWait=gearWaitSeconds(p);
+        if(combatWait>0){
+            p.sendMessage("§c전투 중 · 직업·전직·스킬 빌드 변경까지 "+combatWait+"초 남음");return false;
+        }
+        if(regions!=null&&regions.travelCooling(p)){
+            p.sendMessage("§c전투 종료 후 10초 동안 직업·전직·스킬 빌드를 변경할 수 없습니다.");return false;
         }
         return true;
     }

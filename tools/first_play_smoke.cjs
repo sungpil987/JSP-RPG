@@ -295,6 +295,22 @@ async function run() {
         await until('combat rejection '+slot, () => waits.length === expected);
     }
     bot.off('messagestr', observeCombat);
+    // The skill tree remains readable during combat, but every build mutation must
+    // use the same server-side combat lock as the workshop.
+    let buildRejects = 0;
+    const observeBuild = message => {
+        if (message.includes('스킬 빌드 변경까지')) buildRejects++;
+    };
+    bot.on('messagestr', observeBuild);
+    bot.chat('/rpg talents');
+    await until('skill tree during combat', () => bot.currentWindow?.slots[10]?.name === 'paper');
+    bot.clickWindow(31, 0, 1).catch(error => console.log('Skill reset click:', error.message));
+    await until('skill reset blocked during combat', () => buildRejects >= 1);
+    bot.chat('/rpg class mage');
+    await until('class change blocked during combat', () => buildRejects >= 2);
+    bot.off('messagestr', observeBuild);
+    console.log('Combat build guard verified skill reset and class change rejection', buildRejects);
+    bot.closeWindow(bot.currentWindow);
     await click(1, 'read bag during combat');
     await click(49, 'refresh quote during combat');
     assert.equal(wallet(),beforeSelection);

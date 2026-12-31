@@ -36,7 +36,9 @@ final class Progression {
     }
     private ItemStack icon(int id,String title,String... lore){ItemStack i=new ItemStack(Material.PAPER);ItemMeta m=i.getItemMeta();m.setCustomModelData(9100+id);m.setDisplayName(title);m.setLore(List.of(lore));i.setItemMeta(m);return i;}
     void fill(Inventory i,Player a){
-        i.setItem(4,icon(0,"§6"+title(a)+" · 스킬 포인트 "+points(a),"§7레벨당 1점 · 직업별 독립 성장"));
+        i.setItem(4,icon(0,"§6"+title(a)+" · 스킬 포인트 "+points(a),
+            "§7레벨당 1점 · 직업별 독립 성장",
+            "§c전투 중에는 강화·전직·초기화를 잠급니다."));
         String[] names={p.primary(a),p.secondary(a),ultimate(a),"직업 숙련"};
         String[] controls={"우클릭 · "+costLine(a,0),"Shift+우클릭 · "+costLine(a,1),"Shift+F · "+costLine(a,3)+" · Lv.10","상시 패시브"};
         SkillStyle style=SkillStyle.of(job(a));
@@ -57,7 +59,8 @@ final class Progression {
         i.setItem(33,icon(9,"§b회피","§7F / V(Fabric) · "+costLine(a,2),"§7바라보는 수평 방향으로 이동","§a0.45초간 전투 피해 회피"));
     }
     boolean click(Player a,int slot){
-        if((slot==21||slot==23||slot==31)&&!p.canChangeBuild(a))return false;
+        boolean mutation=(slot>=10&&slot<=16&&(slot-10)%2==0)||(slot==21||slot==23||slot==31);
+        if(mutation&&!p.canChangeBuild(a))return false;
         if(slot>=10&&slot<=16&&(slot-10)%2==0){
             int n=(slot-10)/2;if(n==2&&p.playerLevel(a)<10){a.sendMessage("§c궁극기는 Lv.10부터 강화 가능합니다.");return false;}
             if(rank(a,n)>=5||points(a)<1){a.sendMessage("§c포인트 부족 또는 최대 랭크");return false;}
