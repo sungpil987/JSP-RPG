@@ -270,6 +270,44 @@ final class Equipment implements Listener {
             throw new IllegalStateException("Reforge icon");
     }
 
+    void verifyBatch(){
+        ItemStack base=new ItemStack(Material.IRON_SWORD);
+        ItemMeta meta=base.getItemMeta();
+        meta.getPersistentDataContainer().set(rarity,PersistentDataType.INTEGER,0);
+        base.setItemMeta(meta);
+        ItemStack[] full=new ItemStack[36];
+        Arrays.fill(full,new ItemStack(Material.STONE,64));
+        full[0]=base;
+        full[1]=base;
+        full[2]=shards(63);
+        full[3]=upgradeResult(base,quote(base),true);
+        full[4]=forgeWeapon(HuntForge.recipe(12),RpgPlugin.Job.values()[0]);
+        full[5]=base.clone();
+        var protectedMeta=full[5].getItemMeta();
+        protectedMeta.getPersistentDataContainer().set(locked,PersistentDataType.BYTE,(byte)1);
+        full[5].setItemMeta(protectedMeta);
+        full[6]=base.clone();
+        var rare=full[6].getItemMeta();
+        rare.getPersistentDataContainer().set(rarity,PersistentDataType.INTEGER,2);
+        full[6].setItemMeta(rare);
+        full[7]=offer(base,range(base,2),0);
+        full[8]=resolve(full[7],false);
+        var normal=batchQuote(full,0,0);
+        var selected=batchQuote(full,0,2);
+        if(!normal.items().keySet().equals(Set.of(1))||normal.gold()!=10
+                ||!selected.items().keySet().equals(Set.of(1,6))||selected.gold()!=52||selected.shards()!=4)
+            throw new IllegalStateException("Batch gear filtering or proceeds");
+        var sold=batchStorage(full,selected,false);
+        var salvaged=batchStorage(full,selected,true);
+        if(sold[1]!=null||sold[6]!=null||salvaged==null||salvaged[2].getAmount()!=64
+                ||salvaged[1].getAmount()!=3||full[2].getAmount()!=63||salvaged[0]!=base
+                ||!batchQuote(salvaged,0,2).items().isEmpty()
+                ||batchQuote(full,1,2).equals(selected))
+            throw new IllegalStateException("Batch reward placement or stale selection");
+        if(workshopIcon(9120,"test").getItemMeta().getCustomModelData()!=9120)
+            throw new IllegalStateException("Batch sale icon");
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
@@ -660,7 +698,121 @@ final class Equipment implements Listener {
         showReforge(menu,p,result);
     }
 
+    private record BatchQuote(Map<Integer,ItemStack> items, int gold, int shards) {}
+
+    private BatchQuote batchQuote(ItemStack[] storage,int held,int maxRank){
+        Map<Integer,ItemStack> items=new LinkedHashMap<>();
+        int proceeds=0, recovered=0;
+        for(int index=0;index<storage.length;index++){
+            ItemStack item=storage[index];
+            if(index==held||!isGear(item)||item.getAmount()!=1||isLocked(item)||pending(item)
+                    ||n(item,upgrade)!=0||!str(item,k("relic_name")).isEmpty()||!str(item,setKey).isEmpty())continue;
+            if(item.getItemMeta().getPersistentDataContainer().has(origin(0),PersistentDataType.INTEGER)
+                    ||item.getItemMeta().getPersistentDataContainer().has(origin(1),PersistentDataType.INTEGER)
+                    ||item.getItemMeta().getPersistentDataContainer().has(origin(2),PersistentDataType.INTEGER))continue;
+            int rank=n(item,rarity),price=salePrice(rank,0);
+            if(rank>maxRank||price==0)continue;
+            items.put(index,item.clone());
+            proceeds+=price;
+            recovered+=1+rank;
+        }
+        return new BatchQuote(items,proceeds,recovered);
+    }
+
+    /** Prepare a storage replacement without mutating the provided items. */
+    private ItemStack[] batchStorage(ItemStack[] storage,BatchQuote batch,boolean salvage){
+        ItemStack[] next=storage.clone();
+        for(int index:batch.items().keySet())next[index]=null;
+        if(!salvage)return next;
+        ItemStack crystal=shards(1);
+        int remaining=batch.shards(), limit=crystal.getMaxStackSize();
+        for(int i=0;i<next.length&&remaining>0;i++){
+            ItemStack item=next[i];
+            if(item==null||!item.isSimilar(crystal)||item.getAmount()>=limit)continue;
+            int amount=Math.min(remaining,limit-item.getAmount());
+            next[i]=item.clone();
+            next[i].setAmount(item.getAmount()+amount);
+            remaining-=amount;
+        }
+        for(int i=0;i<next.length&&remaining>0;i++){
+            if(next[i]!=null&&!next[i].getType().isAir())continue;
+            int amount=Math.min(remaining,limit);
+            next[i]=shards(amount);
+            remaining-=amount;
+        }
+        return remaining==0?next:null;
+    }
+
+    private ItemStack workshopIcon(int model,String name,String... lines){
+        ItemStack icon=button(Material.PAPER,name,lines);
+        ItemMeta meta=icon.getItemMeta();
+        meta.setCustomModelData(model);
+        icon.setItemMeta(meta);
+        return icon;
+    }
+
+    private void openBatch(Player player){
+        Menu menu=new Menu();
+        menu.batchMode=true;
+        menu.inventory=Bukkit.createInventory(menu,54,"§8◆ 장비 일괄 정리");
+        drawBatch(player,menu);
+        player.openInventory(menu.inventory);
+    }
+
+    private void drawBatch(Player player,Menu menu){
+        var inventory=player.getInventory();
+        menu.batch=batchQuote(inventory.getStorageContents(),inventory.getHeldItemSlot(),menu.maxRank);
+        var quote=menu.batch;
+        Inventory ui=menu.inventory;
+        ui.clear();
+        ui.setItem(0,button(Material.ARROW,"§e공방으로 돌아가기"));
+        ui.setItem(2,button(Material.COMPASS,"§6등급 상한 · "+R[menu.maxRank],"§7좌클릭 · 일반 → 고급 → 희귀"));
+        ui.setItem(4,button(Material.BOOK,"§6정리 대상 "+quote.items().size()+"개",
+            "§7손에 든 장비 · 착용 장비 · 잠금 제외",
+            "§7강화 · 재련 · 세트 · 이름 있는 장비 제외",
+            "§7아래 장비 목록을 확인하세요."));
+        ui.setItem(6,button(Material.SUNFLOWER,"§6보유 골드 "+gold(player)+" G","§7보유 결정 "+count(player)+"개"));
+        int display=9;
+        for(ItemStack item:quote.items().values())ui.setItem(display++,item.clone());
+        ui.setItem(48,workshopIcon(9120,"§6일괄 판매 · +"+quote.gold()+" G",
+            gold(player)>1000000000L-quote.gold()?"§c골드 보유 한도 초과":"§7Shift+좌클릭으로 확정"));
+        ui.setItem(50,workshopIcon(9104,"§b일괄 분해 · 결정 +"+quote.shards()+"개","§7Shift+좌클릭으로 확정"));
+    }
+
+    private void batchClick(Player player,Menu menu,InventoryClickEvent event,int slot){
+        if(slot==0&&event.getClick()==ClickType.LEFT){reopen(player);return;}
+        if(slot==2&&event.getClick()==ClickType.LEFT){
+            menu.maxRank=(menu.maxRank+1)%3;
+            drawBatch(player,menu);
+            return;
+        }
+        if((slot!=48&&slot!=50)||event.getClick()!=ClickType.SHIFT_LEFT)return;
+        if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
+        var inventory=player.getInventory();
+        var storage=inventory.getStorageContents();
+        var current=batchQuote(storage,inventory.getHeldItemSlot(),menu.maxRank);
+        if(!current.equals(menu.batch)){
+            player.sendMessage("§e가방이 바뀌었습니다. 정리 대상을 다시 확인하세요.");
+            drawBatch(player,menu);
+            return;
+        }
+        if(current.items().isEmpty())return;
+        boolean salvage=slot==50;
+        if(!salvage&&gold(player)>1000000000L-current.gold()){
+            player.sendMessage("§c판매하면 골드 보유 한도를 넘습니다.");return;
+        }
+        var next=batchStorage(storage,current,salvage);
+        if(next==null){player.sendMessage("§c결정을 받을 공간이 부족합니다.");return;}
+        inventory.setStorageContents(next);
+        if(!salvage)awardGold(player,current.gold());
+        player.sendMessage("§a장비 "+current.items().size()+"개 "+(salvage?"분해 · 결정 +"+current.shards():"판매 · +"+current.gold()+" G"));
+        drawBatch(player,menu);
+    }
+
     private static final class Menu implements InventoryHolder {
+        boolean batchMode;
+        int maxRank;
+        BatchQuote batch;
         boolean reforging;
         Inventory inventory;
         ItemStack quotedItem;
@@ -719,6 +871,7 @@ final class Equipment implements Listener {
         inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
         inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7재료: 이끼 성소 증표 1개","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%"));
         inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작","§7재료: 잿불 요새 증표 1개","§7골드 180 · 강화 결정 10개","§a공격 +2 · 방어 +4 · 치명타 +4%"));
+        inv.setItem(23,workshopIcon(9120,"§6장비 일괄 정리","§7가방 속 장비 선별 · 예상 수익 확인"));
         inv.setItem(22,button(Material.BOOK,"§f능력치 확인","§7클릭: 현재 장비 능력치"));
         inv.setItem(26,button(Material.ARROW,"§e뒤로 가기"));
         p.openInventory(inv);
@@ -726,8 +879,15 @@ final class Equipment implements Listener {
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu menu))return;
         e.setCancelled(true);
-        if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
+        if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=menu.inventory.getSize())return;
         int clicked=e.getRawSlot();
+        if(menu.batchMode){batchClick(p,menu,e,clicked);return;}
+        if(clicked==23&&!menu.reforging&&e.getClick()==ClickType.LEFT){
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(p.isOnline()&&p.getOpenInventory().getTopInventory()==menu.inventory)openBatch(p);
+            });
+            return;
+        }
         if(menu.reforging){reforgeClick(menu,p,e,clicked);return;}
         if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
         if(clicked==15){sell(p,menu,e);return;}

@@ -302,6 +302,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
+            "Bulk cleanup verified protected gear, stale selection and shard placement",
             "Selective reforge verified weapon and armor choices, retention and serialization",
             "Dungeon inbox verified partial delivery, full capacity and YAML metadata",
             "Hunt forge verified 24 class weapon round trips",
@@ -331,17 +332,17 @@ def main():
                         if pack.testzip() is not None or "pack.mcmeta" not in pack.namelist():
                             raise ValueError("resource pack ZIP validation failed")
                         paper = json.loads(pack.read("assets/minecraft/models/item/paper.json"))
-                        for cmd in (9102, 9118, 9119):
+                        for cmd in (9102, 9118, 9119, 9104, 9120):
                             refs = [e["model"] for e in paper["overrides"] if e["predicate"].get("custom_model_data") == cmd]
                             if len(refs) != 1:
-                                raise ValueError(f"Reforge binding {cmd}")
+                                raise ValueError(f"Workshop binding {cmd}")
                             path = refs[0].split(":")[1]
                             tex = json.loads(pack.read(f"assets/jsp/models/{path}.json"))["textures"]["layer0"]
                             if not pack.read(f"assets/jsp/textures/{tex.split(':')[1]}.png").startswith(b"\x89PNG"):
-                                raise ValueError(f"Reforge texture {cmd}")
-                        if b"Checked Shield" not in pack.read("CREDITS.md"):
-                            raise ValueError("Missing reforge attribution")
-                        print("Verified 3 reforge bindings, textures and credits")
+                                raise ValueError(f"Workshop texture {cmd}")
+                        if any(name not in pack.read("CREDITS.md") for name in (b"Checked Shield", b"Crown Coin")):
+                            raise ValueError("Missing workshop attribution")
+                        print("Verified 5 workshop bindings, textures and credits")
                         models = [entry["model"] for entry in paper["overrides"]
                                   if entry["predicate"].get("custom_model_data") == 9117]
                         if len(models) != 1 or not models[0].startswith("jsp:item/"):
