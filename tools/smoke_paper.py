@@ -203,7 +203,7 @@ def main():
     client_main = (ROOT / "client" / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "client" / "JspClient.java").read_text(encoding="utf-8")
     if 'newest.writeString("SYNC7")' not in client_main or client_main.count('writeString("SYNC') != 1 or 'request.writeString("LOCK|"+slot)' not in client_main:
         raise SystemExit("Single SYNC7 polling regression")
-    equipment_contract = ["gear_set", "private int setPieces(Player p)", "setAttackMultiplier(p)", "setDamageReduction(target)", "setTwoBonus(set)", "setFourBonus(set)", 'sets.getOrDefault("석실 수호",0)>=2', 'sets.getOrDefault("황혼 감시자",0)>=2', 'sets.getOrDefault("봉인 파수",0)>=2', 'sets.getOrDefault("고대 수호",0)>=4', "세트 · "]
+    equipment_contract = ["gear_set", "private int setPieces(Player p)", "var sets=activeSets(items)", "attackMultiplier(player)*setAttackMultiplier(sets)", "shots.put(shot,profile(player,event.getBow()))", "attack=shots.get(shot)", "attack.damage(e.getDamage(),critical)", "setDamageReduction(target)", "setTwoBonus(set)", "setFourBonus(set)", 'sets.getOrDefault("석실 수호",0)>=2', 'sets.getOrDefault("황혼 감시자",0)>=2', 'sets.getOrDefault("봉인 파수",0)>=2', 'sets.getOrDefault("고대 수호",0)>=4', "세트 · "]
     missing_equipment = [marker for marker in equipment_contract if marker not in equipment_source]
     if missing_equipment:
         raise SystemExit("Equipment set bonus regression guard failed: " + ", ".join(missing_equipment))
