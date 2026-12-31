@@ -160,7 +160,7 @@ final class Story implements Listener {
         p.awardExperience(a,q.xp);p.equipment().awardGold(a,q.gold);p.equipment().awardShards(a,q.shards);
         if(tracked(a).equals(q.id))track(a,"");
         if(q.group.equals("repeat")){p.getConfig().set(key(a,q)+".state","new");p.getConfig().set(key(a,q)+".kills",0);}
-        p.saveConfig();
+        a.saveData();p.saveNow();
         a.sendTitle("§6퀘스트 완료","§f"+q.name,5,40,10);
         a.playSound(a.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.8f,1);
         a.sendMessage("§6보상: 경험치 "+q.xp+" / 골드 "+q.gold+" / 강화 결정 "+q.shards);
@@ -168,14 +168,23 @@ final class Story implements Listener {
     }
     String[] clientTrack(Player a){
         Quest q=find(tracked(a));
-        if(q==null||!state(a,q).equals("active")||!p.getConfig().getBoolean(root(a)+".hud",true))return new String[]{"",""};
-        String target=goal(a,q)+(q.visit&&!visited(a,q)?" · 지역 방문 필요":"");
+        if(!p.getConfig().getBoolean(root(a)+".hud",true))return new String[]{"",""};
+        if(q==null||!state(a,q).equals("active")){
+            return p.town()!=null&&p.town().firstHuntTracked(a)?new String[]{"첫 번째 사냥",p.town().firstHuntGoal(a)}:new String[]{"",""};
+        }
+        String target=done(a,q)?"보상 수령 가능":goal(a,q)+(q.visit&&!visited(a,q)?" · 지역 방문 필요":"");
         return new String[]{q.name.replace('|','/'),target.replace('|','/')};
     }
     void hud(Player a){
         Quest q=find(tracked(a));BossBar b=bars.get(a.getUniqueId());
-        if(q==null||!state(a,q).equals("active")||!p.getConfig().getBoolean(root(a)+".hud",true)){
-            if(b!=null)b.setVisible(false);return;
+        if(!p.getConfig().getBoolean(root(a)+".hud",true)){if(b!=null)b.setVisible(false);return;}
+        if(q==null||!state(a,q).equals("active")){
+            if(p.town()!=null&&p.town().firstHuntTracked(a)){
+                if(b==null){b=Bukkit.createBossBar("",BarColor.YELLOW,BarStyle.SEGMENTED_10);b.addPlayer(a);bars.put(a.getUniqueId(),b);}
+                b.setTitle("§e◆ 첫 번째 사냥 · "+p.town().firstHuntGoal(a));
+                b.setProgress(p.town().firstHuntProgress(a)/5.0);b.setVisible(true);
+            }else if(b!=null)b.setVisible(false);
+            return;
         }
         if(b==null){b=Bukkit.createBossBar("",BarColor.YELLOW,BarStyle.SEGMENTED_10);b.addPlayer(a);bars.put(a.getUniqueId(),b);}
         b.setTitle(done(a,q)?"§a◆ "+q.name+" · 보상 수령 가능":"§e◆ "+goal(a,q)+(q.visit&&!visited(a,q)?" §7· 지역 방문 필요":""));

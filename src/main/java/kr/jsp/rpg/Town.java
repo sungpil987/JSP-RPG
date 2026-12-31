@@ -252,14 +252,22 @@ final class Town implements Listener {
         };
     }
 
+    boolean firstHuntTracked(Player player){return questState(player).equals("active")||questState(player).equals("complete");}
+    int firstHuntProgress(Player player){return Math.max(0,Math.min(5,progress(player)));}
+    String firstHuntGoal(Player player){return questState(player).equals("complete")?"길드에서 보상 수령":"RPG 몬스터 "+firstHuntProgress(player)+"/5";}
+    boolean firstHuntClaimed(Player player){return questState(player).equals("claimed");}
+
     private void claimFirstHunt(Player player){
+        if(!player.isOnline()||player.isDead()||!questState(player).equals("complete"))return;
         p.getConfig().set(quest(player)+".state","claimed");
         p.equipment().awardFirstHuntWeapon(player);
         p.equipment().awardGold(player,150);
         p.equipment().awardShards(player,5);
+        p.dungeon().inbox().deliver(player,new ItemStack(Material.COOKED_BEEF,8));
         player.saveData();
         p.saveNow();
         player.sendMessage("§6의뢰 보상 수령! §f직업 무기 · 150 골드 · 강화 결정 5개");
+        player.sendMessage("§a추가 여행 식량 8개 · 수습 무기를 들고 공방에서 +1 강화하세요.");
     }
 
     private static final class Menu implements InventoryHolder {
@@ -292,7 +300,7 @@ final class Town implements Listener {
             }
             case "guild" -> {
                 String state=questState(player);
-                inv.setItem(22,item(Material.PAPER,9103,"§e첫 번째 사냥", "§7RPG 몬스터 5마리 처치","§f진행 "+progress(player)+"/5","§6보상: 직업 무기 / 150 골드 / 강화 결정 5개",switch(state){case "new"->"§a클릭하여 수락";case "complete"->"§a클릭하여 보상 수령";case "claimed"->"§8완료";default->"§b진행 중";}));
+                inv.setItem(22,item(Material.PAPER,9103,"§e첫 번째 사냥", "§7RPG 몬스터 5마리 처치","§f진행 "+progress(player)+"/5","§6보상: 직업 무기 / 150 골드 / 강화 결정 5개 / 식량 8개",switch(state){case "new"->"§a클릭하여 수락";case "complete"->"§a클릭하여 보상 수령";case "claimed"->"§8완료";default->"§b진행 중";}));
                 inv.setItem(31,item(Material.PAPER,9112,"§b사냥터 이동","§7안개 숲 추천"));
                 inv.setItem(13,item(Material.PAPER,9113,"§e새 의뢰 및 메인 스토리","§7퀘스트 일지 열기"));
             }

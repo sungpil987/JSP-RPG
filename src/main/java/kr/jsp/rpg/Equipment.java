@@ -60,6 +60,10 @@ final class Equipment implements Listener {
         String j=str(i,weapon);
         return plugin.playerLevel(p)>=n(i,req)&&(j.isEmpty()||j.equals(plugin.playerJob(p)));
     }
+    boolean hasReadyWeapon(Player p){
+        ItemStack hand=p.getInventory().getItemInMainHand();
+        return isGear(hand)&&"무기".equals(str(hand,slot))&&usable(p,hand)&&n(hand,upgrade)>=1;
+    }
     long balance(Player p){return gold(p);}
     boolean pay(Player p,long amount){if(amount<0||gold(p)<amount)return false;gold(p,-amount);return true;}
     void awardGold(Player p,long amount){if(amount>0)gold(p,amount);}

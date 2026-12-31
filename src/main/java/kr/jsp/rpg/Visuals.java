@@ -290,9 +290,10 @@ final class Visuals implements Listener {
                 i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7RPG 몬스터 5마리 처치",p.town().firstHuntStatus(player),"§7보상: 강화 가능한 직업 무기와 재료"));
                 i.setItem(13,button(11,"§a안개 숲으로 이동","§7Lv.1 사냥터 · 장비와 경험치 획득"));
                 i.setItem(15,button(3,"§d전투 조작법","§7R / 우클릭: 주력기","§7G / Shift+우클릭: 보조기","§7V / F: 회피","§7X / Shift+F: 궁극기 · Lv.10","§e클릭: 스킬 성장과 실제 범위 확인"));
-                i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장"));
-                i.setItem(22,button(14,"§5첫 던전 도전","§7봉인 던전 메뉴에서 일반 난이도 선택"));
+                i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장",p.equipment().hasReadyWeapon(player)?"§a+1 이상 강화 무기 장착":"§e길드 수습 무기를 들고 +1 강화 권장","§7첫 강화: 30 G · 결정 2개 · 성공률 100%"));
+                i.setItem(22,button(14,"§5첫 던전 도전","§7침묵 석실 · 일반 난이도 권장","§7권장 Lv.5 · 직업 무기 +1 이상","§7입장 전에 도전 준비 상태 확인"));
                 i.setItem(24,button(6,"§b리소스팩 다시 받기","§7모델이 기본 외형으로 보일 때 사용"));
+                i.setItem(31,button(13,"§e다음 추천 목표",!p.town().firstHuntClaimed(player)?p.town().firstHuntStatus(player):!p.equipment().hasReadyWeapon(player)?"§e수습 무기를 장착하고 +1 강화":"§a일반 던전 도전 또는 퀘스트 일지","§7클릭하여 다음 목표 메뉴로 이동"));
             }
             if(page.equals("world"))p.regions().fill(i,player);
             if(page.equals("class"))for(int a=0;a<8;a++)i.setItem((a<4?10:19)+(a%4)*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
@@ -328,6 +329,7 @@ final class Visuals implements Listener {
                         case 20 -> p.equipment().open(player);
                         case 22 -> p.dungeon().open(player);
                         case 24 -> {player.closeInventory();sendPack(player);}
+                        case 31 -> {if(!p.town().firstHuntClaimed(player))p.town().open(player,"guild");else if(!p.equipment().hasReadyWeapon(player))p.equipment().open(player);else p.dungeon().open(player);}
                     }
                 }
                 case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}case 35->{p.dungeon().inbox().claim(player);open(player,"main");}}}

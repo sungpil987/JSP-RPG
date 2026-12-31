@@ -66,6 +66,17 @@ final class Dungeon implements Listener {
         if(pending)inv.setItem(11,icon(Material.COMPASS,"§e저장된 귀환 위치 복구",List.of("§7이전 도전의 귀환이 완료되지 않았습니다.","§e클릭하여 복구를 다시 시도합니다.")));
         else if(run!=null)inv.setItem(11,icon(Material.REDSTONE_TORCH,"§c진행 중인 도전",List.of("§7"+themeTitle(run.theme())+" · "+(run.hard()?"고난도":"일반"),"§f구역 "+(run.wave()+1)+"/4","§7남은 적: §f"+dungeonMobs.values().stream().filter(player.getUniqueId()::equals).count(),"§7경과 시간: §f"+formatRecord(System.currentTimeMillis()-run.startedAt()),"§e클릭하여 현재 구역으로 복귀")));
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
+        if(run==null&&!pending){
+            int recommended=hard?12:selected.equals("ember")?10:selected.equals("grove")?8:5;
+            var readiness=new ArrayList<String>();
+            readiness.add("§7권장 레벨 "+recommended+" · 현재 "+plugin.playerLevel(player));
+            readiness.add((plugin.playerLevel(player)>=recommended?"§a":"§e")+"레벨 "+(plugin.playerLevel(player)>=recommended?"충족":"낮음"));
+            readiness.add(plugin.equipment().hasReadyWeapon(player)?"§a+1 이상 직업 무기 장착":"§e직업 무기 +1 강화 권장");
+            readiness.add(player.getHealth()>=plugin.getMaxHealth(player)*.8?"§a체력 충분":"§e체력 회복 권장");
+            readiness.add(plugin.mana(player)>=plugin.maxMana(player)*.8?"§a마나 충분":"§e마나 회복 권장");
+            readiness.add("§7권장 사항이며 입장 제한은 아닙니다.");
+            inv.setItem(9,icon(Material.SHIELD,"§6도전 준비 상태",readiness));
+        }
         inv.setItem(13,icon(hard?Material.WITHER_SKELETON_SKULL:Material.IRON_INGOT,
             hard?"§c난이도: 고난도":"§a난이도: 일반",
             List.of(run==null?"§7클릭하여 난이도 변경":"§7진행 중인 도전에는 적용되지 않음",
