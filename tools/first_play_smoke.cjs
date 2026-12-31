@@ -1,5 +1,6 @@
 // Drive the first-play menus against the isolated Paper server in CI.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createBot } = require('mineflayer');
 
@@ -286,6 +287,21 @@ async function run() {
         reconnect.closeWindow(reconnect.currentWindow);
         await until('one trophy for four shards', () => count('dungeon_trophy') === 0 && count('upgrade_shard') === before + 4);
         console.log('Exchange verified set shortage, cancellation, exactly four shards and blocked repeat');
+        if (process.env.JSP_RESTART_CHECK_PATH) {
+            const origin = reconnect.entity.position.clone();
+            const shards = count('upgrade_shard');
+            await openMain(reconnect);
+            await click(26, 'dungeon before full server restart', reconnect);
+            let restartedEntry = false;
+            reconnect.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) restartedEntry = true; });
+            await trigger(11, reconnect);
+            await until('restart fixture entry', () => restartedEntry && reconnect.game.gameMode === 'adventure');
+            fs.writeFileSync(process.env.JSP_RESTART_CHECK_PATH, JSON.stringify({x:origin.x,y:origin.y,z:origin.z,shards}));
+            console.log('Full restart fixture prepared with original location, enhanced sword and shard count');
+            const disconnected = new Promise(resolve => reconnect.once('end', resolve));
+            reconnect.quit();
+            await disconnected;
+        }
     } finally {
         reconnect.quit();
     }

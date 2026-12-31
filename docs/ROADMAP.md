@@ -148,7 +148,9 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.111.0 첫 플레이 동선 및 준비 상태 | CI 통과 · 실제 플레이 대기 | 첫 사냥 0~5 진행 및 수령 안내를 기존 스토리 추적이 없을 때 HUD/보스바에 표시. 수습 무기 보상에 식량 8개 추가, 일반 의뢰 수령 시 플레이어와 설정 저장. 첫 모험 추천 다음 목표 및 +1 강화 실제 비용, 던전 권장 레벨/무기/체력/마나 상태 표시(입장 제한 없음). 기존 보상 수령 상태 보존. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52902142576) |
 | 0.112.0 장비 파밍 보장 | CI 통과 · 실플레이 대기 | 일반 RPG 몬스터 6회, 정예 4회 연속 무장비 드롭 시 장비 1개 보장. 등급별 실패 누적 저장, 기존 확률/등급 분포 유지 및 일반 바닐라 몹 보장 제외. 신규 랜덤/던전 장비 고유 ID 부여. 던전 보상 등급 확률 및 필요 Lv.5 표시. 순수 확률·보장 테스트 추가. 실제 파밍 속도 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52904577195) |
 | 0.113.0 대규모 전투·장비 안정화 | CI 통과 · 실플레이 대기 | 던전 소유자 전투/타겟 격리, 모드 제한, 전환 생존·월드 검증, 웨이브 간 체력 2/MP 10 회복, 보스 경고 카운트 효과음, 클리어 아이템 저장 강화. 사망/오프라인 보상 보상함 전달, 장비 잠금 즉시 저장, 장비 관리 모드 검증, 제작 장신구 이름 PDC 보존, 장비 비교/장착 버튼 패널 내부 배치 및 클릭 좌표 일치. 메뉴 죽음/오작동 클릭 보호. 실제 다중 플레이 및 UI 렌더 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52904857667) |
-| 0.114.0 스킬 판정·장비 요청 안정화 | 구현 · CI 대기 | 스킬 피해 MONITOR 확인 후 실제 피해가 승인된 몬스터만 부가 효과 대상, 소유자 아닌 몹 사전 제외, 궁극기 시전 중 무기 조건 확인. 던전 PvP/외부 몹 타겟 제한. Fabric EQUIP2 요청에 서버의 표시 이름 및 상세 정보 기반 토큰 검증, 이전 EQUIP 호환 유지. 장비 비교창 테두리 좌표 수정. 실플레이 미검증. |
+| 0.114.0 스킬 판정·장비 요청 안정화 | CI 통과 · 실플레이 대기 | 스킬 피해 MONITOR 확인 후 실제 피해가 승인된 몬스터만 부가 효과 대상, 소유자 아닌 몹 사전 제외, 궁극기 시전 중 무기 조건 확인. 던전 PvP/외부 몹 타겟 제한. Fabric EQUIP2 요청에 서버의 표시 이름 및 상세 정보 기반 토큰 검증, 이전 EQUIP 호환 유지. 장비 비교창 테두리 좌표 수정. 실플레이 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52907224683) |
+| 0.114.1 증표 교환 확인 | 구현 · CI 확인 중 | 교환 비용과 제작 용도 확인 UI, 취소/부족/정확한 보상 검사. |
+| 0.115.0 전체 서버 재시작 검증 | 구현 · CI 대기 | 첫 플레이·증표 교환 검사 뒤 던전에서 접속 종료, 같은 폴더로 Paper JVM 재시작, 동일 계정 귀환 위치/서바이벌/+1 무기/강화 결정 수/소모 증표 확인. 종료 보스 태스크·바 정리. 강제 종료와 실제 Windows/Fabric 검증 별도. |
 
 ## Estimated completion by area
 
@@ -166,6 +168,23 @@ These conservative estimates are against the full requested game, not percentage
 | **Overall** | **About 50%** |
 
 0.98 keeps the overall estimate at about 50%. Foundation rises from 35% to 36% for Windows update checks and interrupted-session recovery with inventory assertions. Next, check a real Windows install, Fabric HUD and weapon rendering, unassisted boss combat and recovery across a full server restart.
+
+## January 1 first-play readiness gates
+
+Narrow milestone, not the full RPG. The last successful 0.114.0 run supports eight of ten checklist gates (80% checklist completion, not live gameplay quality). The ninth awaits a successful 0.115.0 restart test.
+
+| Gate | Evidence |
+| --- | --- |
+| Windows launcher preparation | CI passed |
+| Plugin and Fabric compilation | CI passed |
+| HTTP pack and 48 model bindings | CI passed |
+| Fresh login, starter gear, town | Protocol passed |
+| Five-kill guild reward and +1 upgrade | Fixture-assisted passed |
+| Two-way combat and damage feedback | Protocol passed |
+| Normal dungeon waves, reward, death return | Fixture-assisted passed |
+| Same-process reconnect, gear/trophy | Protocol passed |
+| Full process restart with pending return | Pending |
+| Real Windows install, Fabric rendering, natural hunting/boss | Pending |
 
 ## World and story configuration
 

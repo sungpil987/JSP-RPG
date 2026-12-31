@@ -410,9 +410,10 @@ def main():
                     transcript = server_dir / "first-play.log"
                     with transcript.open("w", encoding="utf-8") as output, subprocess.Popen(
                         ["node", str(ROOT / "tools" / "first_play_smoke.cjs")],
-                        cwd=ROOT, stdout=output, stderr=subprocess.STDOUT
+                        cwd=ROOT, stdout=output, stderr=subprocess.STDOUT,
+                        env={**os.environ, "JSP_RESTART_CHECK_PATH": str(server_dir / "restart-expected.json")}
                     ) as client:
-                        deadline = time.monotonic() + 160
+                        deadline = time.monotonic() + 220
                         spawned = False
                         dungeon_wave = 0
                         death_fixture = False
@@ -442,7 +443,7 @@ def main():
                                     spawned = True
                                 time.sleep(.2)
                             if client.poll() is None:
-                                raise subprocess.TimeoutExpired(client.args, 160)
+                                raise subprocess.TimeoutExpired(client.args, 220)
                             if client.returncode:
                                 raise subprocess.CalledProcessError(client.returncode, client.args)
                         finally:
@@ -465,6 +466,43 @@ def main():
                 print(text[-16000:])
                 detail = ", ".join(missing) if missing else f"Paper exited with status {process.returncode}"
                 raise SystemExit("Paper smoke check failed: " + detail)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                expected = server_dir / "restart-expected.json"
+                if not expected.is_file():
+                    raise SystemExit("Full restart fixture missing")
+                restart_log = server_dir / "paper-restart.log"
+                with restart_log.open("w", encoding="utf-8") as output:
+                    restarted = subprocess.Popen(
+                        ["java", "-Xms512M", "-Xmx2G", "-jar", str(server_dir / "paper.jar"), "--nogui"],
+                        cwd=server_dir, stdin=subprocess.PIPE, stdout=output,
+                        stderr=subprocess.STDOUT, text=True,
+                    )
+                    try:
+                        deadline = time.monotonic() + 180
+                        while time.monotonic() < deadline:
+                            if restarted.poll() is not None:
+                                raise RuntimeError("Second Paper process exited")
+                            if "Done (" in restart_log.read_text(encoding="utf-8", errors="replace"):
+                                break
+                            time.sleep(1)
+                        else:
+                            raise RuntimeError("Second Paper startup timed out")
+                        subprocess.run(["node", str(ROOT / "tools" / "restart_check.cjs"), str(expected)],
+                                       cwd=ROOT, check=True, timeout=45)
+                    except Exception:
+                        print(restart_log.read_text(encoding="utf-8", errors="replace")[-16000:])
+                        raise
+                    finally:
+                        if restarted.poll() is None:
+                            restarted.stdin.write("stop\n")
+                            restarted.stdin.flush()
+                            try:
+                                restarted.wait(timeout=45)
+                            except subprocess.TimeoutExpired:
+                                restarted.kill()
+                                restarted.wait()
+                    if restarted.returncode != 0:
+                        raise SystemExit(f"Second Paper process exited {restarted.returncode}")
             for line in text.splitlines():
                 if "Frontier lodge readback:" in line or "Frontier keepers verified:" in line: print(line)
             print("Paper startup, plugin, dungeon world/chamber generation, HTTP resource pack delivery, 48 weapon bindings, town import, and player-data backup verified.")
