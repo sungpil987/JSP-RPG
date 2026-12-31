@@ -175,6 +175,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.131.0 PvP 치명타 HUD 색상 | CI 통과 · 실화면 대기 | Fabric 전투 카드가 받은 피해를 항상 빨간색으로 표시하던 문제를 수정해, 수신 치명타가 하나라도 포함된 3초 집계 카드를 공격자와 동일한 금색으로 표시한다. 상세 줄에 `✦ 치명타 n`을 붙여 피해자도 일반 피해와 즉시 구분한다. 순수 `CombatPanel.hitColor`를 서버 프로토콜 smoke와 공유해 렌더링·회귀 검사가 같은 색상 규칙을 사용하며, 데이터·프로토콜·월드·장비 저장은 변경하지 않는다. 최종 Actions 53046928788 재실행(Attempt 2)에서 Java BUILD SUCCESS, Fabric UI·Windows 런처, `UI protocol passed`, Paper 첫 플레이·던전·재시작 smoke를 확인했다. 실제 Minecraft 화면의 색상 대비와 저해상도 배치는 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18363683529) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18362693069) |
 | 0.132.0 던전 장비 보장 | Paper CI 통과 | 난이도별 누적, 보상 선택 메뉴의 실제 확률과 남은 횟수, 클리어 후 안내를 추가했다. 일반 10단계와 고난도 6단계의 추첨값 각 1,000개를 검사했다. 가방 만석 지급과 사망·재접속 후 횟수 유지 검사를 프로토콜 테스트에 추가했다. |
 | 0.133.0 제3막과 배달부 이야기 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53051383618) | III장 선택을 반영한 VIII~XI장, Lv.1부터 이어지는 서브 3편, 고난도 3종 체크리스트, 반복 의뢰 탭 복구. 필드 처치와 던전 완료를 구분한다. |
+| 0.134.0 전직별 보조기 효과 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53052261091) | Lv.10 전직 16종의 적중 효과와 메뉴 미리보기 추가. 검성 선택과 서버 재시작 후 지면 강타 적중 및 신속 적용을 확인했다. |
 
 ## Estimated completion by area
 
@@ -183,13 +184,15 @@ These conservative estimates are against the full requested game, not percentage
 | Area | Estimate |
 | --- | ---: |
 | Foundation, persistence, and packaging | 36% |
-| Combat and classes | 30% |
+| Combat and classes | 34% |
 | Equipment and economy | 48% |
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 22% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 23% |
-| **Overall** | **About 51%** |
+| **Overall** | **About 52%** |
+
+0.134.0 전투·직업 추정 30% → 34%, 전체 약 51% → 52%. 전직 16종의 보조기 적중 효과와 전직 전후 설명을 반영했다. 10,320개 마나·재사용 대기시간 조합을 검사했다. 검성 외 15종의 Paper 전투, 다중 적중과 전직별 밸런스는 추가 확인이 필요하다.
 
 0.133.0 스토리·퀘스트 추정 18% → 22%, 전체 약 50% → 51%. 일지 21개 → 28개. 기존 던전 세 곳을 활용한 메인 4장과 서브 3편을 반영했다. Paper 자동 플레이로 첫 서브와 주간 동시 진행, 재접속 후 보상 1회 지급과 후속 해금, 재시작 후 결정 수량을 확인했다. 제3막 분기와 고난도 판정은 로직 테스트 범위다. 두 경로의 실제 플레이와 난이도 조정은 남아 있다.
 
