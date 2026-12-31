@@ -478,7 +478,18 @@ final class Dungeon implements Listener {
                     if(entity instanceof Monster monster&&monster.isValid()&&!monster.isDead()
                         &&id.equals(dungeonMobs.get(monster.getUniqueId()))
                         &&monster.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE)){boss=monster;break;}
-                if(boss==null){clearBossBar(id);stopBossPattern(id);return;}
+                if(boss==null){
+                    clearBossBar(id);
+                    stopBossPattern(id);
+                    // A credited kill is processed on the next tick.
+                    Bukkit.getScheduler().runTaskLater(plugin,()->{
+                        if(runs.get(id)!=active||!player.isOnline()||player.isDead())return;
+                        plugin.getLogger().warning("Missing dungeon boss in "+active.theme()+" slot "+slot);
+                        player.sendMessage("§c[던전] 보스가 사라져 도전을 종료합니다. 순회 기록은 유지됩니다.");
+                        leave(player,true);
+                    },3L);
+                    return;
+                }
                 // Refresh HP even between telegraphs. Freeze the danger geometry at cast start.
                 updateBossBar(player,boss);
                 double max=Objects.requireNonNull(boss.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
