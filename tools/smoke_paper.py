@@ -463,7 +463,11 @@ def main():
                                 if not combat_guard_buffer and "Combat build guard verified skill reset and class change rejection" in recent:
                                     # Keep the protocol client alive while the UI test waits out the
                                     # combat lock; this does not change the plugin's combat state.
-                                    process.stdin.write("effect give JspPlaytest minecraft:regeneration 12 4 true\n")
+                                    process.stdin.write(
+                                        "effect give JspPlaytest minecraft:regeneration 12 4 true\n"
+                                        "kill @e[type=minecraft:zombie,distance=..8]\n"
+                                        "kill @e[type=minecraft:husk,distance=..8]\n"
+                                    )
                                     process.stdin.flush()
                                     combat_guard_buffer = True
                                 if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
