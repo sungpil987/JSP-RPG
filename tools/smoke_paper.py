@@ -134,7 +134,8 @@ def main():
     skill_contract = ["castState.castEpoch!=epoch", "states.get(p.getUniqueId())!=castState", "onSkillTeleport(PlayerTeleportEvent e)", "groundAim(p,style.secondaryOffset())", "skillSound(j)", "combatMode(p)"]
     pvp_contract = ["if(e.getEntity() instanceof Player victim)", "visuals.damage(p,victim,e.getFinalDamage(),gear.consumeCritical(e))"]
     target_contract = ["LivingEntity mob=!player.isDead()&&flag(player,\"hud\")&&flag(player,\"target\")?target(player):null;", "private LivingEntity target(Player player)", "private Player playerTarget(Player viewer)", "other.getGameMode()==GameMode.SURVIVAL||other.getGameMode()==GameMode.ADVENTURE"]
-    if any(marker not in plugin_source for marker in skill_contract + pvp_contract + target_contract):
+    visuals_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
+    if any(marker not in plugin_source for marker in skill_contract + pvp_contract) or any(marker not in visuals_source for marker in target_contract):
         raise SystemExit("Skill/PvP target lifecycle regression")
     if "creatures.diagnostic(p)" not in plugin_source:
         raise SystemExit("Combat diagnostics command regression guard failed")
