@@ -23,11 +23,11 @@ final class Equipment implements Listener {
         return criticalHits.remove(event);
     }
 
-    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,req,slot,shard,setKey,locked,gearUid,trophy;
+    private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,misses,req,slot,shard,setKey,locked,gearUid,trophy;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
     Equipment(RpgPlugin p,NamespacedKey w){
-        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");gearUid=k("gear_uid");trophy=k("dungeon_trophy");
+        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");misses=k("upgrade_misses");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");gearUid=k("gear_uid");trophy=k("dungeon_trophy");
     }
     private NamespacedKey k(String s){return new NamespacedKey(plugin,s);}
     private int n(ItemStack i,NamespacedKey key){
@@ -187,11 +187,72 @@ final class Equipment implements Listener {
         return itemStats(item);
     }
 
+    private Enhancement quote(ItemStack item){
+        return new Enhancement(n(item,upgrade),n(item,misses));
+    }
+
+    private ItemStack upgradeResult(ItemStack item,Enhancement q,boolean success){
+        ItemStack result=item.clone();
+        ItemMeta meta=result.getItemMeta();
+        var data=meta.getPersistentDataContainer();
+        if(success){
+            data.set(upgrade,PersistentDataType.INTEGER,q.level()+1);
+            data.remove(misses);
+        }else data.set(misses,PersistentDataType.INTEGER,q.failures()+1);
+        result.setItemMeta(meta);
+        refresh(result);
+        return result;
+    }
+
+    private ItemStack upgradeButton(ItemStack item,long balance,int stock){
+        if(!isGear(item)||item.getAmount()!=1)return button(Material.BARRIER,"§7강화할 장비 한 개를 들어주세요");
+        int level=n(item,upgrade);
+        if(level==10)return button(Material.ANVIL,"§6최대 강화 +10");
+        if(level<0||salePrice(n(item,rarity),level)==0)return button(Material.BARRIER,"§c장비 정보를 확인하세요");
+        var q=quote(item);
+        var before=itemStats(item);
+        var after=itemStats(upgradeResult(item,q,true));
+        int limit=q.attemptsLeft();
+        List<String> lines=new ArrayList<>();
+        if(before.attack()!=after.attack())lines.add("§c공격력 "+before.attack()+" → "+after.attack());
+        if(before.defense()!=after.defense())lines.add("§b방어력 "+before.defense()+" → "+after.defense());
+        lines.add("§7치명타 "+before.crit()+"% 유지");
+        lines.add("§6성공률 "+q.chance()+"% · 연속 실패 "+q.failures()+"회");
+        lines.add("§7실패 시 비용 소모 · 단계 유지 · 성공률 +15%p (최대 100%)");
+        lines.add("§e이번 시도 "+q.gold()+" G · 결정 "+q.shards()+"개");
+        lines.add("§7최대 "+limit+"회 이내 성공 · 총 "+q.gold()*limit+" G / 결정 "+q.shards()*limit+"개 이내");
+        if(balance<q.gold())lines.add("§c골드 "+(q.gold()-balance)+" G 부족");
+        if(stock<q.shards())lines.add("§c강화 결정 "+(q.shards()-stock)+"개 부족");
+        if(balance>=q.gold()&&stock>=q.shards())lines.add("§a좌클릭으로 1회 강화");
+        return button(Material.ANVIL,"§6장비 강화  +"+level+" → +"+(level+1),lines.toArray(String[]::new));
+    }
+
+    private void verifyBlessing(ItemStack original){
+        ItemStack item=original;
+        for(int level=0;level<10;level++){
+            int attempts=quote(item).attemptsLeft();
+            for(int left=attempts;left>0;left--){
+                Enhancement q=quote(item);
+                boolean success=q.succeeds(99);
+                ItemStack next=upgradeResult(item,q,success);
+                if(q.level()!=level||q.attemptsLeft()!=left||success!=(left==1)
+                    ||n(next,misses)!=(success?0:q.failures()+1)
+                    ||!str(original,gearUid).equals(str(next,gearUid))
+                    ||(!success&&!itemStats(next).equals(itemStats(item))))
+                    throw new IllegalStateException("Enhancement round trip "+level);
+                item=ItemStack.deserializeBytes(next.serializeAsBytes());
+            }
+        }
+        if(n(item,upgrade)!=10||n(original,upgrade)!=0||n(item,misses)!=0)
+            throw new IllegalStateException("Enhancement cap or original mutation");
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
             var r=HuntForge.recipe(id);
             var item=forgeWeapon(r,job);
+            if(id==12&&job.ordinal()==0)verifyBlessing(item);
             var copy=ItemStack.deserializeBytes(item.serializeAsBytes());
             var enhanced=copy.clone();
             var meta=enhanced.getItemMeta();
@@ -275,8 +336,9 @@ final class Equipment implements Listener {
         if(n(i,atk)>0)lore.add("§c공격력 +"+(n(i,atk)+up*2));
         if(n(i,def)>0)lore.add("§b방어력 +"+(n(i,def)+up));
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
+        if(up>=0&&up<10&&n(i,misses)>0)lore.add("§6장인의 축복 · 다음 강화 "+quote(i).chance()+"%");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
-        if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매 보호");
+        if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){
@@ -447,8 +509,8 @@ final class Equipment implements Listener {
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
     private static final class Menu implements InventoryHolder {
         Inventory inventory;
-        ItemStack saleItem;
-        int saleSlot;
+        ItemStack quotedItem;
+        int quotedSlot;
         public Inventory getInventory(){return inventory;}
     }
     private ItemStack button(Material mat,String title,String... lore){ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));i.setItemMeta(m);return i;}
@@ -461,7 +523,7 @@ final class Equipment implements Listener {
         if(event.getClick()!=ClickType.SHIFT_LEFT)return;
         if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
         ItemStack item=player.getInventory().getItemInMainHand();
-        if(menu.saleItem==null||!menu.saleItem.equals(item)||menu.saleSlot!=player.getInventory().getHeldItemSlot()){
+        if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=player.getInventory().getHeldItemSlot()){
             player.sendMessage("§c판매할 장비가 바뀌었습니다. 공방을 다시 열어주세요.");
             return;
         }
@@ -471,7 +533,7 @@ final class Equipment implements Listener {
             player.sendMessage("§c판매할 수 없거나 골드 보유 한도에 도달했습니다.");
             return;
         }
-        menu.saleItem=null;
+        menu.quotedItem=null;
         player.getInventory().setItemInMainHand(null);
         awardGold(player,price);
         plugin.saveConfig();
@@ -487,16 +549,16 @@ final class Equipment implements Listener {
         inv.setItem(4,isGear(hand)?hand.clone():button(Material.BARRIER,"§cRPG 장비를 손에 들어주세요"));
         int u=n(hand,upgrade);
         if(isGear(hand)&&hand.getAmount()==1){
-            h.saleItem=hand.clone();
-            h.saleSlot=p.getInventory().getHeldItemSlot();
+            h.quotedItem=hand.clone();
+            h.quotedSlot=p.getInventory().getHeldItemSlot();
             int price=salePrice(n(hand,rarity),u);
             inv.setItem(15,button(Material.GOLD_NUGGET,"§6장비 판매",
                 isLocked(hand)?"§c잠금 장비":"§7Shift+좌클릭으로 판매",
                 "§e받을 골드: "+price+" G"));
         }
-        inv.setItem(10,button(Material.ANVIL,"§e장비 강화","§7성공률 "+Math.max(40,100-u*7)+"%","§7비용: "+(30+u*20)+" 골드 / "+(2+u)+" 결정","§7실패 시 비용만 소모"));
-        inv.setItem(12,button(Material.ENCHANTING_TABLE,"§b옵션 재련","§7비용: 60 골드 / 3 결정","§7등급과 강화 수치 유지, 옵션 무작위 변경"));
-        inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
+        inv.setItem(10,upgradeButton(hand,gold(p),count(p)));
+        inv.setItem(12,button(Material.ENCHANTING_TABLE,"§b옵션 재련","§7비용: 60 골드 / 3 결정","§7Shift+좌클릭 · 기존 옵션 무작위 교체","§c공격·방어 옵션이 사라질 수 있습니다"));
+        inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+좌클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
         inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
         inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7재료: 이끼 성소 증표 1개","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%"));
@@ -520,21 +582,44 @@ final class Equipment implements Listener {
         }
         if(clicked!=10&&clicked!=12&&clicked!=14)return;
         ItemStack item=p.getInventory().getItemInMainHand();if(!isGear(item)){p.sendMessage("§cRPG 장비를 손에 들어주세요.");return;}
+        if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=p.getInventory().getHeldItemSlot()){
+            p.sendMessage("§c장비가 바뀌었습니다. 공방에서 다시 확인하세요.");reopen(p);return;
+        }
+        if(clicked==10&&e.getClick()!=ClickType.LEFT)return;
+        if(clicked!=10&&e.getClick()!=ClickType.SHIFT_LEFT){
+            p.sendMessage("§eShift+좌클릭으로 확인하세요.");return;
+        }
         int u=n(item,upgrade),rank=n(item,rarity);
+        if(salePrice(rank,u)==0)return;
+        if(clicked!=10&&isLocked(item)){p.sendMessage("§c잠금 장비는 재련하거나 분해할 수 없습니다.");return;}
         if(clicked==14){
-            if(isLocked(item)){p.sendMessage("§c잠금 장비는 분해할 수 없습니다. 먼저 잠금을 해제하세요.");return;}
-            if(!e.isShiftClick()){p.sendMessage("§c분해는 Shift+클릭으로 확인하세요.");return;}
+            menu.quotedItem=null;
             p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");reopen(p);return;
         }
         if(clicked==10&&u>=10){p.sendMessage("§c최대 강화입니다.");return;}
-        int cost=clicked==10?30+u*20:60, crystals=clicked==10?2+u:3;
-        if(gold(p)<cost||count(p)<crystals){p.sendMessage("§c재화 부족");return;}
+        Enhancement q=clicked==10?quote(item):null;
+        int cost=q!=null?q.gold():60, crystals=q!=null?q.shards():3;
+        if(gold(p)<cost||count(p)<crystals){p.sendMessage("§c재화 부족");reopen(p);return;}
+        ItemStack result;
+        String message;
+        boolean success=q!=null&&q.succeeds(ThreadLocalRandom.current().nextInt(100));
+        if(q==null){
+            result=item.clone();
+            ItemMeta meta=result.getItemMeta();
+            roll(meta,!str(item,weapon).isEmpty(),rank);
+            result.setItemMeta(meta);
+            refresh(result);
+            message="§b옵션 재련 완료";
+        }else{
+            result=upgradeResult(item,q,success);
+            message=success?"§a강화 성공! +"+(u+1):"§c강화 실패 · 단계 유지 §6다음 성공률 "+quote(result).chance()+"%";
+        }
+        menu.quotedItem=null;
         gold(p,-cost);spend(p,crystals);
-        ItemMeta m=item.getItemMeta();
-        if(clicked==12){roll(m,!str(item,weapon).isEmpty(),rank);p.sendMessage("§b옵션 재련 완료");}
-        else if(ThreadLocalRandom.current().nextInt(100)<Math.max(40,100-u*7)){m.getPersistentDataContainer().set(upgrade,PersistentDataType.INTEGER,u+1);p.sendMessage("§a강화 성공! +"+(u+1));p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.6f,1.4f);}
-        else p.sendMessage("§c강화 실패. 장비와 강화 단계는 유지됩니다.");
-        item.setItemMeta(m);refresh(item);reopen(p);
+        p.getInventory().setItemInMainHand(result);
+        p.sendMessage(message+" §7(-"+cost+" G · 결정 -"+crystals+")");
+        if(success)p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.6f,1.4f);
+        reopen(p);
     }
     private int trophyCount(Player p,String theme){
         int total=0;
