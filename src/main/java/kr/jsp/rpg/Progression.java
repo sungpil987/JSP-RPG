@@ -19,6 +19,11 @@ final class Progression {
     private int branch(Player a){int b=p.getConfig().getInt(path(a)+".branch",0);return p.playerLevel(a)>=10&&b>=1&&b<=2?b:0;}
     int points(Player a){return Math.max(0,p.playerLevel(a)-1-rank(a,0)-rank(a,1)-rank(a,2)-rank(a,3));}
     String title(Player a){int b=branch(a);return b==0?p.baseJobLabel(a):BRANCH[job(a)][b-1];}
+    Awakening awakening(Player a){return Awakening.of(job(a),branch(a));}
+    private String preview(Player a,int choice){
+        Awakening bonus=Awakening.of(job(a),choice);
+        return "§b"+bonus.name+" §f· "+bonus.description;
+    }
     String ultimate(Player a){return ULT[job(a)];}
     double skillMultiplier(Player a,int i){return TalentProfile.damage(job(a),branch(a),i,rank(a,i==3?2:i));}
     int skillCost(Player a,int i){return TalentProfile.cost(job(a),branch(a),i);}
@@ -54,14 +59,18 @@ final class Progression {
             lore.add("§7"+controls[j]);
             if(j==0){lore.add("§f"+style.primaryDescription());if(job(a)==4||job(a)==5)lore.add("§a체력 2 회복");}
             if(j==1){lore.add("§f"+style.secondaryDescription());lore.add("§b"+style.secondaryEffect());}
+            if(j==1&&awakening(a)!=null){
+                lore.add("§6전직 효과 · 적중 시 한 번 발동");
+                lore.add(preview(a,branch(a)));
+            }
             if(j==2)lore.add(job(a)==2||job(a)==6?"§f직선 관통 · 20블록":"§f3단계 파동 · 최종 반경 6.6블록");
             lore.add(j==3?"§7"+passive(a):"§7랭크당 스킬 피해 +12%");
             lore.add(j==3?"§7랭크당 피해 +2.5%, 치명타 +1%":"§7클릭하여 강화 · 필요 포인트 1");
             if(j==3)lore.add("§73랭크부터 마나 회복 +1");
             i.setItem(10+j*2,icon(j==0?3:j==1?8:j==2?6:1,"§e"+names[j]+" §f"+rank(a,j)+"/5",lore.toArray(String[]::new)));
         }
-        i.setItem(21,icon(2,"§6"+BRANCH[job(a)][0]+(branch(a)==1?" §a[선택]":""),"§7Lv.10 전직 · 스킬 피해 +15%","§e"+skillName(a,TalentProfile.focus(job(a),1))+" 피해 추가 +15%p","§7클릭하여 선택"));
-        i.setItem(23,icon(5,"§6"+BRANCH[job(a)][1]+(branch(a)==2?" §a[선택]":""),"§7Lv.10 전직 · 초당 MP +2, 피해 감소 +8%p","§e"+skillName(a,TalentProfile.focus(job(a),2))+" 마나 소모 -20% (올림)","§7클릭하여 선택"));
+        i.setItem(21,icon(2,"§6"+BRANCH[job(a)][0]+(branch(a)==1?" §a[선택]":""),"§7Lv.10 전직 · 스킬 피해 +15%","§e"+skillName(a,TalentProfile.focus(job(a),1))+" 피해 추가 +15%p","§6Shift+우클릭 적중 시",preview(a,1),"§7클릭하여 선택"));
+        i.setItem(23,icon(5,"§6"+BRANCH[job(a)][1]+(branch(a)==2?" §a[선택]":""),"§7Lv.10 전직 · 초당 MP +2, 피해 감소 +8%p","§e"+skillName(a,TalentProfile.focus(job(a),2))+" 마나 소모 -20% (올림)","§6Shift+우클릭 적중 시",preview(a,2),"§7클릭하여 선택"));
         i.setItem(31,icon(7,"§e스킬 포인트 초기화","§7무료 · Shift+클릭으로 확인"));
         i.setItem(33,icon(9,"§b회피","§7F / V(Fabric) · "+costLine(a,2),"§7바라보는 수평 방향으로 이동","§a0.45초간 전투 피해 회피"));
     }

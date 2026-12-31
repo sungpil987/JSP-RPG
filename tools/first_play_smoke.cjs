@@ -549,6 +549,15 @@ async function run() {
         reconnect.closeWindow(reconnect.currentWindow);
         console.log('Journal verified chapter gates, concurrent weekly credit, reconnect, single claim and next unlock');
         if (process.env.JSP_RESTART_CHECK_PATH) {
+            await openMain(reconnect);
+            await click(15, 'advancement at level ten or above', reconnect);
+            assert(loreAt(reconnect, 21).includes('연속 베기'));
+            assert(loreAt(reconnect, 23).includes('철벽'));
+            await click(21, 'choose blade specialization', reconnect);
+            assert(loreAt(reconnect, 4).includes('검성'));
+            assert(loreAt(reconnect, 12).includes('연속 베기'));
+            reconnect.closeWindow(reconnect.currentWindow);
+            console.log('Blade specialization verified in skill tree');
             const origin = reconnect.entity.position.clone();
             const shards = count('upgrade_shard');
             await openMain(reconnect);

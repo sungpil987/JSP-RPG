@@ -22,6 +22,24 @@ async function run(){
         return swords.length===1&&JSON.stringify(swords[0].nbt).includes('강화 1/10')&&count('upgrade_shard')===expected.shards;
     });
     assert.equal(count('dungeon_trophy'),0,'spent trophy reappeared after restart');
+    bot.chat('/rpg talents');
+    await until('persisted blade specialization',()=>JSON.stringify(bot.currentWindow?.slots[12]?.nbt??{}).includes('연속 베기'));
+    bot.closeWindow(bot.currentWindow);
+    await bot.equip(inventory().find(item=>item.name==='iron_sword'&&JSON.stringify(item.nbt??{}).includes('길드 수습 무기')), 'hand');
+    let procs=0, hit=false;
+    bot.on('messagestr',message=>{
+        if(message.includes('[전직] 연속 베기'))procs++;
+        if(/지면 강타! [1-9]\d*마리 적중/.test(message))hit=true;
+    });
+    bot.chat('/rpg dungeon');
+    await until('dungeon menu',()=>bot.currentWindow?.slots[11]?.name==='iron_door');
+    bot.clickWindow(11,0,0).catch(()=>{});
+    await until('zombies in range',()=>bot.game.gameMode==='adventure'&&Object.values(bot.entities).some(e=>e.name==='zombie'&&e.position.distanceTo(bot.entity.position)<5));
+    bot.chat('/rpg skill 2');
+    await until('confirmed specialization and speed',()=>hit&&procs>0&&bot.entity.effects[1]);
+    await delay(250);
+    assert.equal(procs,1);
+    console.log('Blade specialization verified after Paper restart, ground slam hit and single speed proc');
     console.log('Full Paper restart verified return position, survival mode, enhanced guild sword, shard count and spent trophy');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>bot.quit());

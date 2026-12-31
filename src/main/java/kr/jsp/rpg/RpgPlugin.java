@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
+import org.bukkit.potion.PotionEffectType;
 
 public final class RpgPlugin extends JavaPlugin implements Listener {
     enum Job {
@@ -459,13 +460,39 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             Location center=style.secondaryOffset()>0?groundAim(p,style.secondaryOffset()):p.getLocation();
             List<Monster> targets=area(p,center,style.secondaryRadius(),dmg*style.secondaryMultiplier(),particle);
             hits=targets.size();
+            Awakening bonus=progression.awakening(p);
             if(j==Job.PALADIN){heal(p,5);effect(p,org.bukkit.potion.PotionEffectType.DAMAGE_RESISTANCE,100,0);}
             if(j==Job.NECROMANCER)heal(p,4);
             if(j==Job.MONK)effect(p,org.bukkit.potion.PotionEffectType.SPEED,100,0);
             if(j==Job.MAGE||j==Job.ASSASSIN||j==Job.LANCER)for(Monster mob:targets)if(mob.isValid()&&!mob.isDead())mob.addPotionEffect(new org.bukkit.potion.PotionEffect(j==Job.ASSASSIN?org.bukkit.potion.PotionEffectType.WEAKNESS:org.bukkit.potion.PotionEffectType.SLOW,60,0));
+            if(hits>0 && bonus!=null && combatMode(p))applyAwakening(p,s,bonus,targets);
         }
         p.playSound(p.getLocation(),skillSound(j),.8f,i==0?1:0.75f);
         reportHits(p,i==0?j.primary:j.secondary,hits);
+    }
+    private void applyAwakening(Player p,State s,Awakening bonus,List<Monster> targets){
+        s.mana=bonus.applyResources(s.ready,s.mana,maxMana(p));
+        if(bonus.health>0)heal(p,bonus.health);
+        PotionEffectType type=switch(bonus.buff){
+            case SPEED -> PotionEffectType.SPEED;
+            case SLOW -> PotionEffectType.SLOW;
+            case GLOW -> PotionEffectType.GLOWING;
+            case WEAKNESS -> PotionEffectType.WEAKNESS;
+            case REGEN -> PotionEffectType.REGENERATION;
+            case RESIST -> PotionEffectType.DAMAGE_RESISTANCE;
+            case NONE -> null;
+        };
+        if(type!=null){
+            if(bonus.targetsEnemies()){
+                for(Monster mob:targets){
+                    if(mob.isValid()&&!mob.isDead())
+                        mob.addPotionEffect(new org.bukkit.potion.PotionEffect(type,bonus.seconds*20,bonus.strength-1));
+                }
+            }else effect(p,type,bonus.seconds*20,bonus.strength-1);
+        }
+        p.spawnParticle(Particle.ENCHANTMENT_TABLE,p.getLocation().add(0,1,0),12,.35,.4,.35,.25);
+        p.playSound(p.getLocation(),Sound.BLOCK_AMETHYST_BLOCK_CHIME,.55f,1.45f);
+        p.sendMessage("§6[전직] "+bonus.name+" §f· "+bonus.description);
     }
     private void reportHits(Player p,String skill,int hits){
         p.sendMessage("§b"+skill+"! "+(hits>0?"§e"+hits+"마리 적중":"§7적중 없음"));
