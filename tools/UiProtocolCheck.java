@@ -34,6 +34,11 @@ public final class UiProtocolCheck {
             check(read(UiProtocol.frame(s)).equals(s));
         }
         check(UiProtocol.frame("A".repeat(32764)) == null);
+        RpgData ammoData = new RpgData();
+        ammoData.accept("AMMO|15");
+        check(ammoData.ammo == 15);
+        ammoData.accept("AMMO|-1");
+        check(ammoData.ammo == -1);
         for (int version = 1; version <= 7; version++) {
             String[] f = new String[new int[]{0,18,31,80,116,116,125,128}[version]];
             Arrays.fill(f,"0");

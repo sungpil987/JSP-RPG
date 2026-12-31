@@ -83,6 +83,10 @@ final class ClientBridge implements PluginMessageListener {
         byte[] packet=UiProtocol.frame(plugin.skillSnapshot(p));
         if(packet!=null)p.sendPluginMessage(plugin,CHANNEL,packet);
     }
+    void sendAmmo(Player p){
+        byte[] packet=UiProtocol.frame("AMMO|"+plugin.equipment().clientAmmo(p));
+        if(packet!=null)p.sendPluginMessage(plugin,CHANNEL,packet);
+    }
     void send(Player p){send(p,1);}
     private void send(Player p,int version){
         boolean extended=version>=2;
@@ -118,6 +122,7 @@ final class ClientBridge implements PluginMessageListener {
         String payload=String.join("|",fields);
         byte[] frame=UiProtocol.frame(payload);
         if(frame!=null)p.sendPluginMessage(plugin,CHANNEL,frame);
+        sendAmmo(p);
         if(version==7){
             byte[] loadout=UiProtocol.frame(plugin.equipment().loadout(p));
             if(frame!=null&&loadout!=null)p.sendPluginMessage(plugin,CHANNEL,loadout);

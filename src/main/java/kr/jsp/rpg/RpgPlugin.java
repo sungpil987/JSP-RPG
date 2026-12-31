@@ -87,6 +87,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     String secondary(Player p){return job(p).secondary;}
     void changed(){dirty=true;}
     void saveNow(){dirty=true;flush();}
+    void syncAmmo(Player p){if(clientBridge!=null)clientBridge.sendAmmo(p);}
     String playerPath(Player p){return path(p);}
     private String path(Player p) {return "players."+p.getUniqueId();}
     private Job job(Player p) {

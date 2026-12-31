@@ -564,6 +564,7 @@ final class Equipment implements Listener {
         for(ItemStack item:player.getInventory().getStorageContents())if(isArrow(item))total+=item.getAmount();
         return total;
     }
+    int clientAmmo(Player player){return "ARCHER".equals(plugin.playerJob(player))?arrowCount(player):-1;}
 
     private void showAmmoAfterShot(Player player){
         plugin.getServer().getScheduler().runTask(plugin,()->{
@@ -572,6 +573,7 @@ final class Equipment implements Listener {
             UUID id=player.getUniqueId();
             if(ammo>0)emptyAmmoNotice.remove(id);
             player.sendActionBar(ammo==0?"§c화살 없음 · 길드 보급 16발/15골드":"§e화살 "+ammo+"개 남음");
+            plugin.syncAmmo(player);
             if(ammo==0){
                 long now=System.currentTimeMillis();
                 Long last=emptyAmmoNotice.get(id);

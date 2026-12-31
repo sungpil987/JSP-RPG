@@ -6,6 +6,7 @@ import java.util.Base64;
 final class RpgData {
     volatile int level=1,hp=20,maxHp=20,mana=0,maxMana=100,xp=0,discoveries=0;
     volatile long gold=0;
+    volatile int ammo=-1;
     volatile String job="접속 대기",region="wild";
     volatile String[] gear={"미장착","미장착","미장착","미장착","미장착"};
     volatile String[] accessories={"미장착","미장착","미장착"};
@@ -57,6 +58,13 @@ final class RpgData {
 
     void accept(String message){
         String[] p=message.split("\\|",-1);
+        if(p.length==2&&p[0].equals("AMMO")){
+            try{
+                int next=Integer.parseInt(p[1]);
+                if(next>=-1&&next<=2304)ammo=next;
+            }catch(NumberFormatException ignored){}
+            return;
+        }
         boolean v1=p.length==18&&p[0].equals("SYNC");
         boolean v2=p[0].equals("SYNC2")&&(p.length==31||p.length==67);
         boolean v3=p.length==80&&p[0].equals("SYNC3");
