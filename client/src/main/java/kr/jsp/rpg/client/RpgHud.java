@@ -139,7 +139,11 @@ final class RpgHud {
         c.drawTextWithShadow(font,font.trimToWidth(detail,91),x+24,y+15,0xFFE7DCCE);
     }
 
-    static int hitColor(boolean outgoing,long criticals){\n        return criticals>0?0xFFFFCE61:(outgoing?0xFFA3E2D0:0xFFFF8A86);\n    }\n\n    private static boolean harmful(StatusEffectInstance effect){
+    static int hitColor(boolean outgoing,long criticals){
+        return criticals>0?0xFFFFCE61:(outgoing?0xFFA3E2D0:0xFFFF8A86);
+    }
+
+    private static boolean harmful(StatusEffectInstance effect){
         return effect.getEffectType().getCategory()==StatusEffectCategory.HARMFUL;
     }
 
