@@ -130,6 +130,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.95.0 첫 전투와 귀환 | CI 통과 · 실화면 대기 | 개인별 수치 표시, 1인칭 피격 위치 조정, 던전 종료 시 복귀 좌표·게임 모드 검증. Paper에서 시작 검 반격과 양방향 액션바·숫자 데이터 수신 확인. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827/artifacts/18292829733) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827/artifacts/18293514450) |
 | 0.96.0 첫 사냥과 장비 성장 | CI 통과 · 실화면 대기 | 첫 모험 안내에 의뢰 상태 표시. 첫 사냥에서 선택 직업의 강화 가능 무기를 확정 지급. Paper에서 테스트 몬스터 5마리 처치, 보상 1회 수령, +1 강화 확인. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138/artifacts/18294935499) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138/artifacts/18293388708) |
 | 0.97.0 던전 클리어와 복귀 | CI 통과 · 실제 전투 대기 | 살아 있는 적만 집계해 구역 전환을 안정화. 재접속 귀환이 실패하면 원래 좌표를 보존하며 다른 사람의 활성 구역은 청소하지 않음. Paper에서 일반 던전 네 구역, 클리어 1회, 증표 지급, 귀환 검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325/artifacts/18295595666) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325/artifacts/18295270461) |
+| 0.98.0 던전 중단과 장비 보존 | CI 통과 · 실화면 대기 | 이동 실패 시 웨이브 시작 방지. 월드 이동 전에 원래 게임 모드를 복구. Paper 자동 접속으로 자진 퇴장 후 생존 모드, 재접속 후 출발 위치와 생존 모드, +1 길드 무기 한 자루와 석실 증표 한 개를 확인. 네 구역 정리는 테스트용 피해 명령 사용. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52882230616) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52882230616/artifacts/18296410183) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52882230616/artifacts/18296230555) |
 
 ## Estimated completion by area
 
@@ -137,7 +138,7 @@ These conservative estimates are against the full requested game, not percentage
 
 | Area | Estimate |
 | --- | ---: |
-| Foundation, persistence, and packaging | 35% |
+| Foundation, persistence, and packaging | 36% |
 | Combat and classes | 27% |
 | Equipment and economy | 43% |
 | Art, HUD, and client experience | 33% |
@@ -146,7 +147,7 @@ These conservative estimates are against the full requested game, not percentage
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.92 keeps the overall estimate at about 50%. Equipment and economy rise from 41% to 43% for enhancement transfer between compatible gear, including before-and-after previews and transaction checks. Client playtesting remains open.
+0.98 keeps the overall estimate at about 50%. Foundation rises from 35% to 36% for Windows update checks and interrupted-session recovery with inventory assertions. Next, check a real Windows install, Fabric HUD and weapon rendering, unassisted boss combat and recovery across a full server restart.
 
 ## World and story configuration
 
