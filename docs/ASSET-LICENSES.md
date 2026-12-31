@@ -29,3 +29,5 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - v0.91.0 bulk cleanup uses [Crown Coin](https://game-icons.net/1x1/lorc/crown-coin.html) and [Anvil](https://game-icons.net/1x1/lorc/anvil.html) by Lorc under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Gold tint and 64 px rasterization from the pinned Game-icons.net revision listed above.
 
 - v0.108.0: Six original JSP-RPG cuboid models (Storm/Solar/Astral lances, Emerald/Astral recurves, Shadow Fang). Authored geometry and display transforms in tools/weapon_models.py; references Minecraft base block textures without redistributing them. No additional third-party downloads.
+
+- v0.109.0: Six more original JSP-RPG cuboid models (Radiant, Seraph and Celestial blades; Iron, Jade and Astral fist guards). Models reference installed Minecraft textures only. Existing sources and attribution retained.

@@ -77,6 +77,73 @@ def dagger():
            cube(4,9,7.4,5.5,10,8.6,'edge'),cube(10.5,9,7.4,12,10,8.6,'edge')]
     return model(parts,palette)
 
+def holy_blade(kind):
+    palettes=[
+        {'shaft':'dark_oak_planks','metal':'iron_block','edge':'gold_block','gem':'lapis_block'},
+        {'shaft':'polished_blackstone','metal':'gold_block','edge':'quartz_block_side','gem':'emerald_block'},
+        {'shaft':'polished_blackstone','metal':'quartz_block_side','edge':'gold_block','gem':'diamond_block'}
+    ]
+    parts=[cube(7.15,0,7.15,8.85,7.9,8.85,'shaft'),
+           cube(6.5,-1,6.5,9.5,1,9.5,'metal'),
+           cube(5,7,7,11,9,9,'edge'),
+           cube(6.2,9,7.3,9.8,21,8.7,'metal'),
+           cube(5.5,10,7.55,6.2,19.5,8.45,'edge'),
+           cube(9.8,10,7.55,10.5,19.5,8.45,'edge'),
+           cube(6.8,21,7.3,9.2,23,8.7,'metal'),
+           cube(7.4,23,7.5,8.6,25,8.5,'edge'),
+           cube(7,10,6.8,9,13,7.3,'gem'),
+           cube(7,10,8.7,9,13,9.2,'gem')]
+    if kind>=1:
+        parts += [cube(3.5,8,7.3,5,10,8.7,'metal'),
+                  cube(11,8,7.3,12.5,10,8.7,'metal'),
+                  cube(6.6,3,6.7,9.4,4,9.3,'edge'),
+                  cube(6.6,5.2,6.7,9.4,6.2,9.3,'edge')]
+    if kind==2:
+        parts += [cube(3,10,7.4,4.5,12.5,8.6,'edge'),
+                  cube(11.5,10,7.4,13,12.5,8.6,'edge'),
+                  cube(7.65,14,7,8.35,20,7.3,'gem'),
+                  cube(7.65,14,8.7,8.35,20,9,'gem'),
+                  cube(6.5,25,7.7,7.4,26,8.3,'edge'),
+                  cube(8.6,25,7.7,9.5,26,8.3,'edge')]
+    return model(parts,palettes[kind],long=True)
+
+def gauntlet(kind):
+    palettes=[
+        {'shaft':'brown_wool','metal':'iron_block','edge':'copper_block','gem':'lapis_block'},
+        {'shaft':'gray_wool','metal':'polished_blackstone','edge':'gold_block','gem':'emerald_block'},
+        {'shaft':'black_wool','metal':'netherite_block','edge':'gold_block','gem':'amethyst_block'}
+    ]
+    # Compact open-ended cuff, segmented dorsal armor and four knuckle guards.
+    parts=[cube(5,3,6,11,5,10,'shaft'),cube(4.4,4.6,5.8,5.3,10.8,10.2,'metal'),
+           cube(10.7,4.6,5.8,11.6,10.8,10.2,'metal'),
+           cube(5.3,5,9.2,10.7,11.5,10.5,'metal'),
+           cube(5.3,5,5.5,10.7,7,6.4,'shaft'),
+           cube(5,7.1,5.8,11,10.8,6.6,'shaft'),
+           cube(4.3,3.2,5.6,11.7,4.4,10.4,'edge'),
+           cube(6.8,7,10.5,9.2,9.5,11.1,'gem')]
+    for x in (4.8,6.5,8.2,9.9):
+        parts.append(cube(x,10.7,7.1,x+1.3,12.5,10.8,'metal'))
+        parts.append(cube(x+.2,11.1,10.8,x+1.1,12.2,11.4,'edge'))
+    parts.append(cube(3.7,7,6.4,5,10.2,8.3,'metal'))
+    if kind>=1:
+        parts += [cube(4.1,5.2,9.1,4.9,9.7,10.9,'edge'),
+                  cube(11.1,5.2,9.1,11.9,9.7,10.9,'edge'),
+                  cube(5.3,6.6,10.5,6.1,10.1,11,'gem'),
+                  cube(9.9,6.6,10.5,10.7,10.1,11,'gem')]
+    if kind==2:
+        parts += [cube(5.1,12.5,8,6,13.8,9.4,'edge'),
+                  cube(6.8,12.5,8,7.7,14.3,9.4,'edge'),
+                  cube(8.5,12.5,8,9.4,14.3,9.4,'edge'),
+                  cube(10.2,12.5,8,11.1,13.8,9.4,'edge')]
+    item=model(parts,palettes[kind])
+    for key in ('firstperson_righthand','firstperson_lefthand','thirdperson_righthand','thirdperson_lefthand'):
+        item['display'][key]['scale']=[.9]*3
+        item['display'][key]['rotation']=[0,0,0]
+        item['display'][key]['translation']=[0,0,0]
+    return item
+
 def original_models():
     return {'storm_lance':polearm(0),'solar_lance':polearm(1),'astral_lance':polearm(2),
-            'emerald_recurve':recurve(0),'astral_recurve':recurve(1),'shadow_fang':dagger()}
+            'emerald_recurve':recurve(0),'astral_recurve':recurve(1),'shadow_fang':dagger(),
+            'radiant_blade':holy_blade(0),'seraph_blade':holy_blade(1),'celestial_blade':holy_blade(2),
+            'iron_fist':gauntlet(0),'jade_fist':gauntlet(1),'astral_fist':gauntlet(2)}

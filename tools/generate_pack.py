@@ -139,10 +139,10 @@ sets=[
     ([staff,magicka_staff,green,moon,magma,crystal],'blaze_rod'),
     ([bow,longbow,egypt_bow,skinny_bow,own('emerald_recurve'),own('astral_recurve')],'bow'),
     ([dagger,fox_dagger,katana,sai,ninja_claw,own('shadow_fang')],'iron_sword'),
-    ([goldblade,diamondblade,mace,ornate_sword,spear,greatsword],'iron_sword'),
+    ([goldblade,diamondblade,ornate_sword,own('radiant_blade'),own('seraph_blade'),own('celestial_blade')],'iron_sword'),
     ([moon,green,magma,wolf_staff,lix_staff,riven_staff],'blaze_rod'),
     ([spear,lance,horse_lance,own('storm_lance'),own('solar_lance'),own('astral_lance')],'iron_sword'),
-    ([fightstick,nunchaku,ninja_claw,sai,baton,ninja_baton],'iron_sword'),
+    ([fightstick,nunchaku,ninja_claw,own('iron_fist'),own('jade_fist'),own('astral_fist')],'iron_sword'),
 ]
 overrides={m:[] for m in ('iron_sword','blaze_rod','bow','paper','compass','gold_nugget','amethyst_shard','phantom_membrane')}
 for job,(models,base) in enumerate(sets):
@@ -221,14 +221,17 @@ assert len(manifest)==48 and len({entry['cmd'] for entry in manifest})==48
 assert {entry['model'] for entry in manifest if entry['model'].startswith('jsp:item/original/')}=={own(name) for name in original}
 for name,data in original.items():
     assert len(data['elements'])>=9 and all(key in data['display'] for key in ('gui','firstperson_righthand','thirdperson_righthand'))
+    assert all(face['texture'][1:] in data['textures'] for el in data['elements'] for face in el['faces'].values()),name
+    assert all(len(el['from'])==3 and len(el['to'])==3 and all(lo<hi for lo,hi in zip(el['from'],el['to'])) for el in data['elements']),name
     validate_model(own(name))
+assert len(original)==12
 for base in ('iron_sword','blaze_rod','bow'):
     expected=[entry['cmd'] for entry in manifest if entry['base']==base]
     actual=[entry['predicate']['custom_model_data'] for entry in overrides[base]]
     assert actual==sorted(expected),(base,'CMD order matters for Minecraft threshold matching')
 put('jsp-weapon-manifest.json',{'schema':1,'weapons':manifest})
 print('Verified 48 class/rank weapons and 18 accessory type/rank model bindings with textures')
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.108.0'}})
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.109.0'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):
