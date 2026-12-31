@@ -241,12 +241,13 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     public void onEvade(EntityDamageByEntityEvent e){
         if(e.getEntity() instanceof Player p && state(p).evadeUntil>System.currentTimeMillis()){e.setCancelled(true);p.getWorld().spawnParticle(Particle.CLOUD,p.getLocation().add(0,1,0),8,.3,.4,.3,.03);}
     }
-    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGHEST)
     public void onHit(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player melee?melee:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player shooter?shooter:null;
         if(p==null||e.getFinalDamage()<=0)return;
         if(e.getEntity() instanceof Player victim){
-            if(visuals!=null)visuals.damage(p,victim,e.getFinalDamage(),gear.consumeCritical(e));
+            boolean critical=gear.consumeCritical(e);
+            if(visuals!=null){visuals.markCritical(e,critical);visuals.damage(p,victim,e.getFinalDamage(),critical);}
             return;
         }
         if(!(e.getEntity() instanceof Monster))return;

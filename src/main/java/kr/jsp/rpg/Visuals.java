@@ -26,6 +26,8 @@ final class Visuals implements Listener {
     private final Set<TextDisplay> damageTexts=new HashSet<>();
     private final Map<UUID,String> packStatus=new HashMap<>();
     private final Map<UUID,CombatFeed> recentDamage=new HashMap<>();
+    private final Set<EntityDamageByEntityEvent> criticalDamage =
+        Collections.newSetFromMap(new WeakHashMap<>());
     private final Map<UUID,Long> focusUntil=new HashMap<>();
     private final Set<UUID> aiming=new HashSet<>();
     private HttpServer http;
@@ -227,6 +229,10 @@ final class Visuals implements Listener {
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     private static long nowMillis(){return System.nanoTime()/1_000_000L;}
 
+    void markCritical(EntityDamageByEntityEvent event,boolean critical){
+        if(critical)criticalDamage.add(event);
+    }
+
     private void feedback(Player player,double amount,boolean outgoing,boolean critical){
         CombatFeed feed=recentDamage.computeIfAbsent(player.getUniqueId(),id->new CombatFeed());
         String summary=feed.hit(nowMillis(),amount,outgoing,critical);
@@ -251,13 +257,14 @@ final class Visuals implements Listener {
         if(attacker instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)attacker=shooter;
         if(!(attacker instanceof Monster)&&!(attacker instanceof Player))return;
         String number=CombatFeed.number(event.getFinalDamage());
-        feedback(target,event.getFinalDamage(),false,false);
+        boolean critical=criticalDamage.remove(event);
+        feedback(target,event.getFinalDamage(),false,critical);
         // Place the loss in front of the camera so first-person players can read it.
         Location eye=target.getEyeLocation();
         var forward=eye.getDirection();
         var right=new org.bukkit.util.Vector(-Math.cos(Math.toRadians(eye.getYaw())),0,-Math.sin(Math.toRadians(eye.getYaw())));
         Location label=eye.clone().add(forward.multiply(2.4)).add(right.multiply(.55)).subtract(0,.42,0);
-        floatDamage(target,label,"§c§l-"+number);
+        floatDamage(target,label,(critical?"§6§l✦ -":"§c§l-")+number);
     }
     private void floatDamage(Player viewer,Location location,String textValue){
         if(damageTexts.size()>=100)return;
