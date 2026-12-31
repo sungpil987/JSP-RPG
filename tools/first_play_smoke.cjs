@@ -32,6 +32,11 @@ async function click(slot, label) {
     await until(label, () => bot.currentWindow && bot.currentWindow !== previous);
 }
 
+async function trigger(slot) {
+    assert(bot.currentWindow?.slots[slot], 'Missing menu item at ' + slot);
+    bot.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
+}
+
 async function openMain() {
     const compass = await until('menu compass', () => bot.inventory.items().find(item => item.name === 'compass'));
     if (bot.heldItem?.name !== 'compass') await bot.equip(compass, 'hand');
@@ -51,6 +56,14 @@ async function run() {
     await until('hunt acceptance', () => accepted);
     await click(36, 'return to main menu');
     await click(27, 'first adventure again');
+    let discoveredWoods = false;
+    bot.on('messagestr', message => {
+        if (message.includes('새 지역 발견: 안개 숲')) discoveredWoods = true;
+    });
+    await trigger(13);
+    await until('travel to the Mist Woods', () => discoveredWoods && !bot.currentWindow);
+    await openMain();
+    await click(27, 'first adventure in the hunting region');
     await click(20, 'workshop');
     assert.equal(bot.currentWindow.slots[10]?.name, 'barrier');
     bot.closeWindow(bot.currentWindow);
@@ -58,7 +71,12 @@ async function run() {
     await click(27, 'first adventure after workshop');
     await click(22, 'first dungeon menu');
     assert.equal(bot.currentWindow.slots[11]?.name, 'iron_door');
-    console.log('First-play protocol smoke passed: login, starter weapon, guide, guild acceptance, workshop, dungeon menu');
+    let entered = false;
+    bot.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) entered = true; });
+    await trigger(11);
+    await until('normal dungeon entry', () => entered && bot.game.gameMode === 'adventure');
+    await until('dungeon mob damages the player', () => bot.health < 20);
+    console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon entry and incoming damage');
 }
 
 run().catch(error => {

@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
+    needs: windows-launcher
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +67,18 @@ jobs:
         with:
           name: jsp-rpg-server
           path: dist/
+
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify Windows PowerShell launcher
+        shell: powershell
+        run: ./tools/check_windows_launcher.ps1
 
   client-ui:
     runs-on: ubuntu-latest

@@ -277,7 +277,7 @@ def main():
         (server_dir / "eula.txt").write_text("eula=true\n", encoding="ascii")
         (server_dir / "server.properties").write_text(
             "server-ip=127.0.0.1\nserver-port=25575\nonline-mode=false\n"
-            "difficulty=normal\nview-distance=4\nsimulation-distance=3\n",
+            "level-seed=12345\ndifficulty=normal\nview-distance=4\nsimulation-distance=3\n",
             encoding="ascii",
         )
         log_path = server_dir / "paper-smoke.log"
