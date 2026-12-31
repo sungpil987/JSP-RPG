@@ -566,6 +566,9 @@ async function run() {
             assert(loreAt(reconnect, 12).includes('연속 베기'));
             reconnect.closeWindow(reconnect.currentWindow);
             console.log('Blade specialization verified in skill tree');
+            // Match the first stationary fixture during knockback from boss attacks.
+            reconnect.physicsEnabled = false;
+            reconnect.on("kicked", reason => console.error("Circuit disconnect:", reason));
             let circuitAwards = 0, chamberClears = 0;
             const warnings = new Set(), impacts = new Set();
             reconnect.on('messagestr', message => {
