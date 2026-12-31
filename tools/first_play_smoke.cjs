@@ -81,6 +81,16 @@ async function run() {
     await click(27, 'first adventure');
     assert.equal(bot.currentWindow.slots[11]?.name, 'paper');
     await click(11, 'guild')
+    const supply = () => {
+        const offer = bot.currentWindow.slots[24];
+        assert.equal(offer?.name, 'arrow');
+        const lore = JSON.stringify(offer.nbt);
+        const gold = Number(lore.match(/잔액 (\d+) 골드/)[1]);
+        return { gold, count: ammo() };
+    };
+    const locked = supply();
+    await click(24, 'locked guild supplies');
+    assert.deepEqual(supply(), locked, 'Locked offer must not charge or grant arrows');
     let accepted = false;
     bot.on('messagestr', message => { if (message.includes('첫 번째 사냥 의뢰 수락')) accepted = true; });
     await click(22, 'updated guild')
@@ -194,6 +204,11 @@ async function run() {
         item => item.name==='iron_sword' && JSON.stringify(item.nbt).includes('길드 수습 무기')));
     await click(22, 'click claimed reward again');
     assert.equal(claims, 1, 'Guild reward must be claimed only once');
+    const beforeBundle = supply();
+    await click(24, 'buy a guild arrow bundle');
+    await until('arrow inventory sync', () => ammo() === beforeBundle.count + 16);
+    assert.deepEqual(supply(), {gold: beforeBundle.gold - 15, count: beforeBundle.count + 16});
+    console.log('Supply verified locked offer, 16 arrows and 15 gold debit');
     await click(36, 'main menu after reward');
     bot.closeWindow(bot.currentWindow);
     await bot.equip(reward, 'hand');

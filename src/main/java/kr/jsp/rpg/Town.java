@@ -305,7 +305,42 @@ final class Town implements Listener {
                 inv.setItem(13,item(Material.PAPER,9113,"§e새 의뢰 및 메인 스토리","§7퀘스트 일지 열기"));
             }
         }
+        if(role.equals("guild")||role.equals("merchant")){
+            String blocked=arrowRestriction(player,role);
+            inv.setItem(24,item(Material.ARROW,0,"§e사냥용 화살 x"+BUNDLE,
+                "§6가격 "+PRICE+" 골드 · 잔액 "+p.equipment().balance(player)+" 골드",
+                "§f보유 화살 "+arrows(player)+"개 · 보조 손 포함",
+                "§7보조 손에 화살을 들고 활 우클릭",
+                "§7가방이 차면 보상함으로 배송",
+                blocked==null?"§a좌클릭으로 한 묶음 구매":"§c"+blocked));
+        }
         player.openInventory(inv);
+    }
+    private static final int BUNDLE=16, PRICE=15;
+    private int arrows(Player player){
+        ItemStack off=player.getInventory().getItemInOffHand();
+        int count=off.getType()==Material.ARROW?off.getAmount():0;
+        for(ItemStack stack:player.getInventory().getStorageContents())
+            if(stack!=null&&stack.getType()==Material.ARROW)count+=stack.getAmount();
+        return count;
+    }
+    private String arrowRestriction(Player player,String role){
+        if(p.dungeon().active(player))return "던전에서 나간 뒤 구매하세요.";
+        if(role.equals("merchant")&&!isTown(player.getWorld()))return "마을 상인을 방문하세요.";
+        if(role.equals("guild")&&!firstHuntClaimed(player))return "첫 사냥 보상 수령 후 길드 보급 가능";
+        if(p.equipment().balance(player)<PRICE)return "골드가 부족합니다.";
+        return null;
+    }
+    private void buyArrows(Player player,String role){
+        String blocked=arrowRestriction(player,role);
+        if(blocked!=null)player.sendMessage("§c"+blocked);
+        else if(p.equipment().pay(player,PRICE)){
+            p.dungeon().inbox().deliver(player,new ItemStack(Material.ARROW,BUNDLE));
+            player.saveData();
+            p.saveNow();
+            player.sendMessage("§a화살 "+BUNDLE+"개 구매 · §6-"+PRICE+" 골드 · 잔액 "+p.equipment().balance(player)+" 골드");
+        }
+        open(player,role);
     }
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;e.setCancelled(true);
@@ -314,6 +349,10 @@ final class Town implements Listener {
         int slot=e.getRawSlot();Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==36){p.visuals().open(player,"main");return;}if(slot==44){player.closeInventory();return;}
+            if(slot==24&&("guild".equals(h.role)||"merchant".equals(h.role))){
+                buyArrows(player,h.role);
+                return;
+            }
             switch(h.role){
                 case "guide" -> {if(slot==13)p.story().open(player,"main");else if(slot==20||slot==22)p.visuals().open(player,"world");else if(slot==24)open(player,"guild");else if(slot==31&&isTown(player.getWorld())){player.setHealth(Objects.requireNonNull(player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH)).getValue());player.setFoodLevel(20);player.sendMessage("§a휴식을 취했습니다.");}}
                 case "smith" -> {if(slot==22)p.equipment().open(player);}
