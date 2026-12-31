@@ -437,6 +437,7 @@ final class Equipment implements Listener {
         lore.add("§e치명타 확률 +"+n(i,crit)+"%");lore.add("§7강화 "+up+"/10");
         if(up>=0&&up<10&&n(i,misses)>0)lore.add("§6장인의 축복 · 다음 강화 "+quote(i).chance()+"%");
         if(!job.isEmpty())lore.add("§7우클릭 / Shift+우클릭 / F / Shift+F");
+        if("ARCHER".equals(job))lore.add("§e보조 손에 화살을 들면 우클릭으로 일반 사격");
         if(pending(i))lore.add("§6재련 후보 보관 중 · 장비 공방에서 선택");
         if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
         lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);

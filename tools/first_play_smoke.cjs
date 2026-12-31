@@ -53,6 +53,31 @@ async function openMain(client = bot) {
 async function run() {
     await until('starter weapon', () => bot.entity && bot.inventory.items().some(item => item.name === 'iron_sword'));
     await openMain();
+    await click(13, 'class selection');
+    await click(14, 'choose archer');
+    await click(14, 'repeat archer selection');
+    bot.closeWindow(bot.currentWindow);
+    const bow = await until('starter bow', () => bot.inventory.items().find(item => item.name === 'bow'));
+    const arrows = await until('starter arrows', () => bot.inventory.items().find(item => item.name === 'arrow'));
+    const ammo = () => bot.inventory.slots.slice(9,46).reduce((sum,item) => sum + (item?.name === 'arrow' ? item.count : 0),0);
+    assert.equal(ammo(),16,'Archer supplies must be granted once');
+    await bot.equip(bow,'hand');
+    await bot.equip(arrows,'off-hand');
+    await until('offhand arrows', () => bot.inventory.slots[45]?.name === 'arrow');
+    await bot.look(0,1.1,true);
+    let fired = false;
+    bot.on('entitySpawn', entity => { if(entity.name === 'arrow') fired = true; });
+    bot.activateItem();
+    await delay(1350);
+    bot.deactivateItem();
+    await until('native arrow launch and ammo cost', () => fired && ammo() === 15);
+    await bot.unequip('off-hand');
+    await openMain();
+    await click(13, 'classes after bow shot');
+    await click(10, 'return to warrior');
+    bot.closeWindow(bot.currentWindow);
+    console.log('Bow verified single supply, offhand draw, arrow spawn and one arrow spent');
+    await openMain();
     await click(27, 'first adventure');
     assert.equal(bot.currentWindow.slots[11]?.name, 'paper');
     await click(11, 'guild')

@@ -247,17 +247,27 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         String id=item.getItemMeta().getPersistentDataContainer().get(weaponKey,PersistentDataType.STRING);
         return job(p).name().equals(id);
     }
+    private boolean drawingBow(Player player){
+        if(player.isSneaking()||job(player)!=Job.ARCHER
+                ||player.getInventory().getItemInMainHand().getType()!=Material.BOW)return false;
+        return switch(player.getInventory().getItemInOffHand().getType()){
+            case ARROW,SPECTRAL_ARROW,TIPPED_ARROW -> true;
+            default -> false;
+        };
+    }
+
     @EventHandler
     public void onClick(PlayerInteractEvent e){
         if(e.isCancelled() && e.getAction()!=Action.RIGHT_CLICK_AIR)return;
         if(e.getHand()!=EquipmentSlot.HAND||!weapon(e.getItem(),e.getPlayer()))return;
         if(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK)return;
+        if(drawingBow(e.getPlayer()))return;
         e.setCancelled(true);cast(e.getPlayer(),e.getPlayer().isSneaking()?1:0);
     }
     @EventHandler(ignoreCancelled=true)
     public void onEntityClick(PlayerInteractEntityEvent e){
         if(e.getHand()!=EquipmentSlot.HAND||!weapon(e.getPlayer().getInventory().getItemInMainHand(),e.getPlayer()))return;
-        if(!(e.getRightClicked() instanceof Monster))return;
+        if(!(e.getRightClicked() instanceof Monster)||drawingBow(e.getPlayer()))return;
         e.setCancelled(true);cast(e.getPlayer(),e.getPlayer().isSneaking()?1:0);
     }
     @EventHandler(ignoreCancelled=true)
@@ -287,6 +297,18 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 if(j!=job(p)&&!canChangeBuild(p))return true;
                 getConfig().set(path(p)+".class",j.name().toLowerCase(Locale.ROOT));dirty=true;flush();
                 State s=state(p);s.castEpoch++;s.mana=Math.min(s.mana,j.max);giveWeapon(p);
+                if(j==Job.ARCHER){
+                    String key=path(p)+".onboarding.archer-arrows";
+                    if(!getConfig().getBoolean(key,false)){
+                        getConfig().set(key,true);
+                        dungeon.inbox().deliver(p,new ItemStack(Material.ARROW,16));
+                        p.saveData();
+                        saveNow();
+                        p.sendMessage("§a궁수 첫 보급 · 화살 16개");
+                    }
+                    p.sendMessage("§e보조 손에 화살을 들면 우클릭으로 조준하고 놓으면 발사합니다.");
+                    p.sendMessage("§7화살을 가방으로 옮기면 우클릭은 관통 사격입니다. Shift+우클릭은 항상 화살 폭풍입니다.");
+                }
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");
@@ -326,7 +348,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         for(ItemStack i:dungeon.inbox().pending(p))if(weapon(i,p))return;
         ItemStack item=new ItemStack(j.weapon);ItemMeta m=item.getItemMeta();
         m.setDisplayName("§b모험가의 "+switch(j){case WARRIOR->"검";case MAGE->"지팡이";case ARCHER->"활";case ASSASSIN->"단검";case PALADIN->"성검";case NECROMANCER->"영혼 지팡이";case LANCER->"창";case MONK->"권갑";});
-        m.setLore(List.of("§7JSP-RPG 전용 무기","§f우클릭: "+j.primary,"§fShift+우클릭: "+j.secondary,"§fF: 회피","§fShift+F: 궁극기 (Lv.10)"));m.setUnbreakable(true);
+        m.setLore(List.of("§7JSP-RPG 전용 무기",j==Job.ARCHER?"§f우클릭: 관통 사격 · 보조 손에 화살을 들면 일반 사격":"§f우클릭: "+j.primary,"§fShift+우클릭: "+j.secondary,"§fF: 회피","§fShift+F: 궁극기 (Lv.10)"));m.setUnbreakable(true);
         m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,j.name());item.setItemMeta(m);visuals.skin(item);
         dungeon.inbox().deliver(p,item);
     }
