@@ -99,6 +99,8 @@ async function run() {
     bot.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) entered = true; });
     await trigger(11);
     await until('normal dungeon entry', () => entered && bot.game.gameMode === 'adventure');
+    // Keep the protocol client stationary during knockback. Paper still resolves range and damage.
+    bot.physicsEnabled = false;
     const sword = bot.inventory.items().find(item => item.name === 'iron_sword');
     assert(sword, 'Missing starter sword');
     await bot.equip(sword, 'hand');
@@ -107,7 +109,7 @@ async function run() {
         const enemy = bot.nearestEntity(entity => entity.name === 'zombie'
             && entity.position.distanceTo(bot.entity.position) < 3);
         if (enemy) {
-            await bot.lookAt(enemy.position.offset(0, 1, 0), true);
+            console.log("Counterattack", enemy.id, bot.heldItem?.name, enemy.position.distanceTo(bot.entity.position));
             bot.attack(enemy);
         }
         await delay(350);
@@ -118,6 +120,7 @@ async function run() {
     await openMain();
     await click(26, 'active dungeon');
     await trigger(15);
+    bot.physicsEnabled = true;
     await until('return to original location', () => bot.game.gameMode === 'survival'
         && bot.entity.position.distanceTo(origin) < 3);
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
