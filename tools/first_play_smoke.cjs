@@ -242,13 +242,25 @@ async function run() {
     assert.deepEqual(supply(), {gold: beforeBundle.gold - 15, count: beforeBundle.count + 16});
     console.log('Supply verified locked offer, 16 arrows and 15 gold debit');
     await click(36, 'main menu after reward');
-    bot.closeWindow(bot.currentWindow);
-    await bot.equip(reward, 'hand');
-    // Use the standard menu command with chat explicitly enabled for this client.
-    bot.setSettings({chat: 'enabled'});
-    await delay(250);
-    bot.chat('/rpg gear');
-    await until('workshop with reward weapon', () => bot.currentWindow?.slots[10]?.name === 'anvil');
+    await click(29, 'workshop with compass');
+    assert.equal(bot.currentWindow.slots[10]?.name, 'barrier');
+    const wallet = () => JSON.stringify(bot.currentWindow.slots[16].nbt);
+    const beforeSelection = wallet();
+    await click(1, 'workshop bag');
+    await click(49, 'cancel workshop selection');
+    assert.equal(wallet(), beforeSelection);
+    assert.equal(bot.heldItem?.name, 'compass');
+    await click(1, 'reopen workshop bag');
+    const pick = bot.currentWindow.slots.slice(0,45).findIndex(item =>
+        item?.name === reward.name && JSON.stringify(item.nbt).includes('길드 수습 무기'));
+    assert(pick >= 9);
+    assert(JSON.stringify(bot.currentWindow.slots[pick].nbt).includes('30 G · 결정 2개'));
+    await click(pick, 'select reward sword');
+    assert.equal(wallet(), beforeSelection);
+    assert.equal(bot.currentWindow.slots[10]?.name, 'anvil');
+    assert(JSON.stringify(bot.currentWindow.slots[4].nbt).includes('길드 수습 무기'));
+    assert(!JSON.stringify(bot.currentWindow.slots[4].nbt).includes('아이템과 교환'));
+    console.log('Workshop bag verified cancellation, free selection and clean weapon metadata');
     await trigger(10);
     await until('enhanced guild weapon', () => enhanced);
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');

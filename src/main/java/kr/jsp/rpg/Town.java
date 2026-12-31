@@ -267,7 +267,7 @@ final class Town implements Listener {
         player.saveData();
         p.saveNow();
         player.sendMessage("§6의뢰 보상 수령! §f직업 무기 · 150 골드 · 강화 결정 5개");
-        player.sendMessage("§a추가 여행 식량 8개 · 수습 무기를 들고 공방에서 +1 강화하세요.");
+        player.sendMessage("§a추가 여행 식량 8개 · 장비 공방 → 가방에서 장비 선택 → 수습 무기 +1 강화");
     }
 
     private static final class Menu implements InventoryHolder {

@@ -279,7 +279,7 @@ final class Visuals implements Listener {
             i.setItem(24,button(13,"§e퀘스트 일지","§7메인 스토리, 서브 퀘스트, 일일 의뢰"));
             i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 4개 전투 구역"));
             i.setItem(27,button(13,"§6첫 모험 안내","§7의뢰 → 안개 숲 → 공방 → 봉인 던전"));
-            i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
+            i.setItem(29,button(4,"§6장비 공방","§7가방에서 장비 선택 · 강화, 재련, 분해"));
             i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
             i.setItem(35,p.dungeon().inbox().icon(player));
@@ -290,7 +290,7 @@ final class Visuals implements Listener {
                 i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7RPG 몬스터 5마리 처치",p.town().firstHuntStatus(player),"§7보상: 강화 가능한 직업 무기와 재료"));
                 i.setItem(13,button(11,"§a안개 숲으로 이동","§7Lv.1 사냥터 · 장비와 경험치 획득"));
                 i.setItem(15,button(3,"§d전투 조작법","§7R / 우클릭: 주력기","§7궁수 · 보조 손에 화살을 들면 우클릭은 일반 사격","§7G / Shift+우클릭: 보조기","§7V / F: 회피","§7X / Shift+F: 궁극기 · Lv.10","§e클릭: 스킬 성장과 실제 범위 확인"));
-                i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장",p.equipment().hasReadyWeapon(player)?"§a+1 이상 강화 무기 장착":"§e길드 수습 무기를 들고 +1 강화 권장","§7첫 강화: 30 G · 결정 2개 · 성공률 100%"));
+                i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장",p.equipment().hasReadyWeapon(player)?"§a+1 이상 강화 무기 장착":"§e공방 → 가방에서 장비 선택 → 길드 수습 무기","§7첫 강화: 30 G · 결정 2개 · 성공률 100%"));
                 i.setItem(22,button(14,"§5첫 던전 도전","§7침묵 석실 · 일반 난이도 권장","§7권장 Lv.5 · 직업 무기 +1 이상","§7입장 전에 도전 준비 상태 확인"));
                 i.setItem(24,button(6,"§b리소스팩 다시 받기","§7모델이 기본 외형으로 보일 때 사용"));
                 i.setItem(31,button(13,"§e다음 추천 목표",!p.town().firstHuntClaimed(player)?p.town().firstHuntStatus(player):!p.equipment().hasReadyWeapon(player)?"§e수습 무기를 장착하고 +1 강화":"§a일반 던전 도전 또는 퀘스트 일지","§7클릭하여 다음 목표 메뉴로 이동"));

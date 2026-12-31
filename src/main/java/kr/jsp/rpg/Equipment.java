@@ -440,7 +440,7 @@ final class Equipment implements Listener {
         if("ARCHER".equals(job))lore.add("§e보조 손에 화살을 들면 우클릭으로 일반 사격");
         if(pending(i))lore.add("§6재련 후보 보관 중 · 장비 공방에서 선택");
         if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
-        lore.add("§7/rpg gear §8장비 공방");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
+        lore.add("§7Shift+Q → 장비 공방 → 가방에서 장비 선택");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){return equipped(p,p.getInventory().getItemInMainHand());}
     private List<ItemStack> equipped(Player p,ItemStack hand){
@@ -1086,6 +1086,7 @@ final class Equipment implements Listener {
     }
 
     private static final class Menu implements InventoryHolder {
+        ItemStack[] bagSnapshot;
         boolean transferMode;
         int targetSlot=-1;
         final Map<Integer,ItemStack> transferItems=new LinkedHashMap<>();
@@ -1128,10 +1129,69 @@ final class Equipment implements Listener {
         reopen(player);
     }
 
+    private void openWorkshopBag(Player player){
+        Menu menu=new Menu();
+        menu.inventory=Bukkit.createInventory(menu,54,"§8◆ 공방 · 가방에서 손에 들기");
+        var bag=player.getInventory();
+        menu.quotedSlot=bag.getHeldItemSlot();
+        menu.quotedItem=bag.getItemInMainHand().clone();
+        menu.bagSnapshot=new ItemStack[36];
+        int found=0;
+        for(int i=0;i<36;i++){
+            ItemStack item=bag.getItem(i);
+            if(!isGear(item)||item.getAmount()!=1)continue;
+            menu.bagSnapshot[i]=item.clone();
+            ItemStack preview=item.clone();
+            ItemMeta meta=preview.getItemMeta();
+            List<String> lines=new ArrayList<>();
+            lines.add(i==menu.quotedSlot?"§a현재 손에 든 장비":"§e좌클릭 · 손에 든 아이템과 교환");
+            if(!usable(player,item))lines.add("§c직업 또는 레벨 미충족 · 전투 사용 불가");
+            int level=n(item,upgrade);
+            if(pending(item))lines.add("§6재련 결과 선택 필요");
+            else if(level==10)lines.add("§6최대 강화");
+            else if(level>=0&&salePrice(n(item,rarity),level)>0){
+                var q=quote(item);
+                lines.add("§6+"+(level+1)+" 강화 · "+q.gold()+" G · 결정 "+q.shards()+"개 · "+q.chance()+"%");
+            }
+            if(meta.hasLore())lines.addAll(meta.getLore());
+            meta.setLore(lines);
+            preview.setItemMeta(meta);
+            menu.inventory.setItem(9+i,preview);
+            found++;
+        }
+        menu.inventory.setItem(4,button(Material.BOOK,"§6가방 장비 "+found+"개",
+            "§7선택하면 현재 손의 아이템과 위치만 바뀝니다.",
+            "§7강화는 공방에서 별도로 진행합니다.",
+            found==0?"§e첫 사냥 보상과 모험가 보상함을 확인하세요.":"§7착용 중인 방어구는 먼저 벗어주세요."));
+        menu.inventory.setItem(49,button(Material.ARROW,"§e교환 없이 공방으로"));
+        player.openInventory(menu.inventory);
+    }
+
+    private void selectWorkshopItem(Player player,Menu menu,int index){
+        var bag=player.getInventory();
+        ItemStack selected=menu.bagSnapshot[index];
+        if(selected==null)return;
+        if(menu.quotedSlot!=bag.getHeldItemSlot()||!menu.quotedItem.equals(bag.getItemInMainHand())
+                ||!selected.equals(bag.getItem(index))||!player.getItemOnCursor().getType().isAir()){
+            player.sendMessage("§c가방이나 손이 바뀌었습니다. 다시 선택하세요.");
+            openWorkshopBag(player);
+            return;
+        }
+        if(index!=menu.quotedSlot){
+            ItemStack previous=bag.getItem(menu.quotedSlot);
+            bag.setItem(menu.quotedSlot,bag.getItem(index));
+            bag.setItem(index,previous);
+            player.saveData();
+            player.updateInventory();
+        }
+        open(player);
+    }
+
     void open(Player p){
         Menu h=new Menu();Inventory inv=Bukkit.createInventory(h,27,"§8◆ JSP 장비 공방");h.inventory=inv;
         ItemStack pane=button(Material.GRAY_STAINED_GLASS_PANE," ");for(int i=0;i<27;i++)inv.setItem(i,pane);
         ItemStack hand=p.getInventory().getItemInMainHand();
+        inv.setItem(1,workshopIcon(9104,"§6가방에서 장비 선택","§e좌클릭 · 장비 목록과 강화 비용 확인","§7나침반을 든 채로도 선택 가능"));
         inv.setItem(4,isGear(hand)?hand.clone():button(Material.BARRIER,"§cRPG 장비를 손에 들어주세요"));
         int u=n(hand,upgrade);
         if(isGear(hand)&&hand.getAmount()==1){
@@ -1161,6 +1221,15 @@ final class Equipment implements Listener {
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p)||e.getRawSlot()<0||e.getRawSlot()>=menu.inventory.getSize())return;
         int clicked=e.getRawSlot();
+        if(menu.bagSnapshot!=null){
+            if(e.getClick()!=ClickType.LEFT||(clicked!=49&&(clicked<9||clicked>=45)))return;
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(!canManageGear(p)||p.getOpenInventory().getTopInventory().getHolder()!=menu)return;
+                if(clicked==49)open(p);
+                else selectWorkshopItem(p,menu,clicked-9);
+            });
+            return;
+        }
         if(menu.transferMode){transferClick(p,menu,e,clicked);return;}
         if(menu.batchMode){batchClick(p,menu,e,clicked);return;}
         if((clicked==23||clicked==25)&&!menu.reforging&&e.getClick()==ClickType.LEFT){
@@ -1171,6 +1240,12 @@ final class Equipment implements Listener {
             return;
         }
         if(menu.reforging){reforgeClick(menu,p,e,clicked);return;}
+        if(clicked==1&&e.getClick()==ClickType.LEFT){
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(canManageGear(p)&&p.getOpenInventory().getTopInventory().getHolder()==menu)openWorkshopBag(p);
+            });
+            return;
+        }
         if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
         if(clicked==15){sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
