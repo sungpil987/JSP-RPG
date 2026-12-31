@@ -409,6 +409,7 @@ async function run() {
     } finally {
         reconnect.quit();
     }
+    console.log('Ammo HUD verified after native bow launch');
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 
