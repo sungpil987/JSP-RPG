@@ -160,6 +160,13 @@ async function run() {
     bot.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) entered = true; });
     await trigger(11);
     await until('normal dungeon entry', () => entered && bot.game.gameMode === 'adventure');
+    let dungeonGearBlocked = false;
+    const observeDungeonGear = message => { if (message.includes('던전 진행 중에는 장비를 변경할 수 없습니다')) dungeonGearBlocked = true; };
+    bot.on('messagestr', observeDungeonGear);
+    bot.chat('/rpg gear');
+    await until('gear edit blocked during dungeon', () => dungeonGearBlocked);
+    bot.off('messagestr', observeDungeonGear);
+    console.log('Dungeon equipment guard verified');
     // Keep the protocol client stationary during knockback. Paper still resolves range and damage.
     bot.physicsEnabled = false;
     const sword = bot.inventory.items().find(item => item.name === 'iron_sword');

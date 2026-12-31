@@ -31,7 +31,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private static final class State {
         long nextSkillInput;
         long castEpoch;
-        int mana; final long[] ready = new long[4]; long evadeUntil; int combo; long lastHit;
+        int mana; final long[] ready = new long[4]; long evadeUntil; int combo; long lastHit; long combatUntil;
         State(int m) {mana=m;}
     }
     private final Map<UUID,State> states=new HashMap<>();
@@ -88,6 +88,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     void changed(){dirty=true;}
     void saveNow(){dirty=true;flush();}
     void syncAmmo(Player p){if(clientBridge!=null)clientBridge.sendAmmo(p);}
+    boolean inCombat(Player p){return p!=null&&state(p).combatUntil>System.currentTimeMillis();}
+    private void markCombat(Player p){if(p!=null)state(p).combatUntil=Math.max(state(p).combatUntil,System.currentTimeMillis()+5000L);}
     String playerPath(Player p){return path(p);}
     private String path(Player p) {return "players."+p.getUniqueId();}
     private Job job(Player p) {
@@ -223,6 +225,13 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         getConfig().set(path(p)+".xp",Math.min(Integer.MAX_VALUE-100L,(long)xp(p)+reward));dirty=true;
         p.sendMessage("§a+"+reward+" RPG 경험치");
         if(level(p)>old){p.sendMessage("§b스킬 포인트 +"+(level(p)-old)+" · 스킬 메뉴에서 투자하세요.");p.sendTitle("§6LEVEL UP","§f레벨 "+level(p),5,40,10);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,1,1);}
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
+    public void markCombatDamage(EntityDamageByEntityEvent e){
+        if(e.getFinalDamage()<=0)return;
+        if(e.getEntity() instanceof Player victim){markCombat(victim);return;}
+        if(e.getDamager() instanceof Player attacker){markCombat(attacker);return;}
+        if(e.getDamager() instanceof Projectile projectile&&projectile.getShooter() instanceof Player shooter)markCombat(shooter);
     }
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
     public void onEvade(EntityDamageByEntityEvent e){

@@ -639,7 +639,12 @@ final class Equipment implements Listener {
         if(name.length()>72)name=name.substring(0,72);
         return name+(item.getAmount()>1?" ×"+item.getAmount():"");
     }
-    private boolean canManageGear(Player p){return p.isOnline()&&!p.isDead()&&(p.getGameMode()==GameMode.SURVIVAL||p.getGameMode()==GameMode.ADVENTURE);}
+    private boolean canManageGear(Player p){
+        if(!p.isOnline()||p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE))return false;
+        if(plugin.dungeon()!=null&&plugin.dungeon().active(p)){p.sendMessage("§c던전 진행 중에는 장비를 변경할 수 없습니다. 퇴장 후 공방을 이용하세요.");return false;}
+        if(plugin.inCombat(p)){p.sendMessage("§c전투 중에는 장비를 변경할 수 없습니다. 전투 종료 후 5초 뒤 이용하세요.");return false;}
+        return true;
+    }
     boolean unequipSlot(Player p,int equipmentSlot){
         if(!canManageGear(p))return false;
         if(equipmentSlot<0||equipmentSlot>7){p.sendMessage("§c잘못된 장비 슬롯입니다.");return false;}
@@ -813,6 +818,7 @@ final class Equipment implements Listener {
 
     private void reforgeClick(Menu menu,Player p,InventoryClickEvent event,int slot){
         if(slot==26){reopen(p);return;}
+        if(!canManageGear(p))return;
         ItemStack item=p.getInventory().getItemInMainHand();
         if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=p.getInventory().getHeldItemSlot()
                 ||isLocked(item)||salePrice(n(item,rarity),n(item,upgrade))==0){reopen(p);return;}
@@ -930,6 +936,7 @@ final class Equipment implements Listener {
         }
         if((slot!=48&&slot!=50)||event.getClick()!=ClickType.SHIFT_LEFT)return;
         if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
+        if(!canManageGear(player))return;
         var inventory=player.getInventory();
         var storage=inventory.getStorageContents();
         var current=batchQuote(storage,inventory.getHeldItemSlot(),menu.maxRank);
@@ -1060,6 +1067,7 @@ final class Equipment implements Listener {
         }
         if(clicked!=49||event.getClick()!=ClickType.SHIFT_LEFT)return;
         if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)return;
+        if(!canManageGear(player))return;
         var target=inventory.getItem(menu.targetSlot);
         if(!Objects.equals(menu.transferItems.get(menu.targetSlot),target)){
             player.sendMessage("§c받을 장비가 바뀌었습니다. 다시 선택하세요.");
@@ -1194,6 +1202,7 @@ final class Equipment implements Listener {
     }
 
     void open(Player p){
+        if(!canManageGear(p))return;
         Menu h=new Menu();Inventory inv=Bukkit.createInventory(h,27,"§8◆ JSP 장비 공방");h.inventory=inv;
         ItemStack pane=button(Material.GRAY_STAINED_GLASS_PANE," ");for(int i=0;i<27;i++)inv.setItem(i,pane);
         ItemStack hand=p.getInventory().getItemInMainHand();
@@ -1274,7 +1283,7 @@ final class Equipment implements Listener {
         if(clicked==15){sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
             if(e.getClick()!=ClickType.SHIFT_LEFT){p.sendMessage("§eShift+좌클릭으로 제작을 확정하세요.");return;}
-            if(p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE))return;
+            if(p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE)||!canManageGear(p))return;
             String target=clicked==18?"반지":clicked==20?"목걸이":"망토";
             String theme=clicked==18?"crypt":clicked==20?"grove":"ember";
             String title=clicked==18?"봉인 반지":clicked==20?"이끼 목걸이":"잿불 망토";
