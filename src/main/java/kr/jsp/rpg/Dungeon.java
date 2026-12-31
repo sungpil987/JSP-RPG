@@ -1,6 +1,7 @@
 package kr.jsp.rpg;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.boss.*;
@@ -115,12 +116,15 @@ final class Dungeon implements Listener {
             List.of(run==null?"§7클릭하여 난이도 변경":"§7진행 중인 도전에는 적용되지 않음",
                 hard?"§7강한 적 · 경험치/재화 추가":"§7기본 난이도 · 첫 도전에 추천")));
         DungeonLoot loot=run==null?target(player):run.target();
-        var preview=DungeonLoot.Reward.of(run==null?hard:run.hard(),false);
+        var protection=guarantee(player,run==null?hard:run.hard());
+        var preview=DungeonLoot.Reward.of(protection.hard(),false);
         inv.setItem(4,icon(switch(loot){case WEAPON->Material.IRON_SWORD;case ARMOR->Material.IRON_CHESTPLATE;case ACCESSORY->Material.AMETHYST_SHARD;},
             "§6장비 보상 · "+loot.title,List.of(run==null?"§e클릭하여 보상 종류 변경":"§7입장할 때 선택한 보상",
                 "§7클리어 시 선택한 종류에서 장비 1개 확정",
-                "§7"+((run==null?hard:run.hard())?"영웅":"희귀")+" ~ 신화 · 경험치 "+preview.xp(),
-                "§7"+DungeonLoot.odds(run==null?hard:run.hard()),
+                protection.preview(),
+                "§7"+protection.chances(),
+                "§8난이도별 누적 · 전설 이상 획득 시 초기화",
+                "§7경험치 "+preview.xp(),
                 "§7장비 필요 레벨 5 · 골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
                 "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
         inv.setItem(6,inbox.icon(player));
@@ -543,6 +547,14 @@ final class Dungeon implements Listener {
         }
         complete(killer);
     }
+    private String guaranteePath(Player player, boolean hard) {
+        return plugin.playerPath(player) + ".dungeon.misses." + (hard ? "hard" : "normal");
+    }
+
+    private DungeonLoot.Guarantee guarantee(Player player, boolean hard) {
+        return new DungeonLoot.Guarantee(hard, plugin.getConfig().getInt(guaranteePath(player, hard)));
+    }
+
     private void complete(Player player){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());if(run==null)return;
         cleanupSlot(run.slot());
@@ -565,9 +577,14 @@ final class Dungeon implements Listener {
         var reward=DungeonLoot.Reward.of(run.hard(),first);
         plugin.awardExperience(player,reward.xp());
         plugin.equipment().awardGold(player,reward.gold());
-        ItemStack gear=plugin.equipment().dungeonGear(player,run.target(),run.hard());
+        var protection=guarantee(player,run.hard());
+        int rank=protection.awardRank(ThreadLocalRandom.current().nextInt(1000));
+        ItemStack gear=plugin.equipment().dungeonGear(player,run.target(),rank);
         ItemStack trophy=themeTrophy(run.theme());
+        var next=protection.after(rank);
+        config.set(guaranteePath(player,run.hard()),next.misses());
         inbox.deliver(player,plugin.equipment().shards(reward.shards()),gear,trophy);
+        player.sendMessage("§6[던전 장비] "+(rank>=4?"전설 이상 획득! ":"")+"§f다음 도전 · "+next.preview());
         player.sendMessage("§d[테마 보상] "+trophy.getItemMeta().getDisplayName()+" §f1개");
         player.saveData();plugin.saveNow();
         player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료","§f경험치 +"+reward.xp()+" · 골드 +"+reward.gold(),10,60,15);

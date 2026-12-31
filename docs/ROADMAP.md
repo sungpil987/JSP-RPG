@@ -173,6 +173,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.130.0 PvP 치명타 피해자 전투 피드 | CI 통과 · 실화면 대기 | 플레이어가 치명타를 맞았을 때 피해자 화면에도 치명타 여부를 전달한다. 공격자는 기존 금색 치명타 숫자와 피드를 유지하고, 피해자는 금색 `✦ -숫자` 플로팅 숫자와 치명타 피드를 받는다. Paper 이벤트 우선순위를 조정해 실제 최종 피해 이벤트에서 표식이 전달되며, 수신 치명타 클라이언트 반영은 0.130.1에서 마무리했다. 기존 몬스터 피해·방어·안전지대·저장 형식은 유지한다. 첫 시도에서 import 누락과 회귀 가드 고정 문자열을 발견해 후속 커밋으로 수정했다. 최종 Actions 53032851945에서 Java BUILD SUCCESS, Windows 런처, Fabric UI, Paper 첫 플레이·던전·재시작 smoke와 `First-play protocol smoke passed`를 확인했다. 실제 두 클라이언트의 치명타 색상·가독성은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53032851945) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53032851945/artifacts/18357412621) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53032851945/artifacts/18356613836) |
 | 0.130.1 PvP 치명타 피해자 Fabric 핫픽스 | CI 통과 · 실화면 대기 | Fabric `CombatPanel`이 받은 피해 치명타(`HIT1|I|...|criticals`)를 일반 피해와 동일하게 저장하고 치명타 수를 HUD 요약에 반영한다. 서버 `CombatFeed`도 incoming critical을 더 이상 버리지 않아 피해자 액션바와 플러그인 피드가 공격자와 같은 치명타 정보를 공유한다. 0.130.0에서 남은 서버-클라이언트 불일치를 수정한 호환 핫픽스이며, 기존 프로토콜 필드·장비·플레이어 데이터는 유지한다. 최종 Actions 53039821394에서 Java BUILD SUCCESS, Fabric UI·Windows 런처, Paper 첫 플레이·던전·재시작 smoke와 `UI protocol passed`, `First-play protocol smoke passed`를 확인했다. 실제 두 클라이언트의 금색 치명타 색상·가독성은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394/artifacts/18361266595) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53039821394/artifacts/18361071287) |
 | 0.131.0 PvP 치명타 HUD 색상 | CI 통과 · 실화면 대기 | Fabric 전투 카드가 받은 피해를 항상 빨간색으로 표시하던 문제를 수정해, 수신 치명타가 하나라도 포함된 3초 집계 카드를 공격자와 동일한 금색으로 표시한다. 상세 줄에 `✦ 치명타 n`을 붙여 피해자도 일반 피해와 즉시 구분한다. 순수 `CombatPanel.hitColor`를 서버 프로토콜 smoke와 공유해 렌더링·회귀 검사가 같은 색상 규칙을 사용하며, 데이터·프로토콜·월드·장비 저장은 변경하지 않는다. 최종 Actions 53046928788 재실행(Attempt 2)에서 Java BUILD SUCCESS, Fabric UI·Windows 런처, `UI protocol passed`, Paper 첫 플레이·던전·재시작 smoke를 확인했다. 실제 Minecraft 화면의 색상 대비와 저해상도 배치는 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18363683529) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53046928788/artifacts/18362693069) |
+| 0.132.0 던전 장비 보장 | 보상 계산 검증 · Paper 확인 대기 | 난이도별 누적, 보상 선택 메뉴의 실제 확률과 남은 횟수, 클리어 후 안내를 추가했다. 일반 10단계와 고난도 6단계의 추첨값 각 1,000개를 검사했다. 가방 만석 지급과 사망·재접속 후 횟수 유지 검사를 프로토콜 테스트에 추가했다. |
 
 ## Estimated completion by area
 
@@ -186,7 +187,7 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 23% |
 | **Overall** | **About 50%** |
 
 0.122.0 장비·경제 추정 47% → 48%.
@@ -196,6 +197,8 @@ These conservative estimates are against the full requested game, not percentage
 0.125.0 전투·직업 보호 범위를 넓혔지만 신규 콘텐츠보다 데이터 안전성 개선에 해당하므로 전체 추정치는 50%를 유지한다.
 0.130.0 PvP 치명타 피해자 표시를 서버 표식까지 연결해 전투/클라이언트 영역을 각각 1% 상향했다.
 0.130.1 서버·Fabric 치명타 피드를 완성했지만 실제 두 클라이언트 확인 전 전체 추정치는 약 50%로 유지한다.
+0.132.0 던전 등 복합 분야 추정 22% → 23%. 장비 보장 구현과 추첨 분포 검증을 반영했다. 전체 약 50% 유지.
+
 0.131.0 피해자 치명타 HUD 색상까지 연결했지만 실제 화면 대비를 확인하기 전 전체 추정치는 약 50%로 유지한다.
 
 0.121.0 장비·경제 추정 46% → 47%. 기존 테스트의 직접 장착과 /rpg gear 명령을 실제 공방 가방 선택과 모루 클릭으로 대체했다. 전체 약 50%는 이전의 독립적인 범위 추정치이며 분야 평균이나 테스트 통과율이 아니다. 아직 직접 플레이와 가방 만석 교환, 다른 직업·잠금 장비, 재련 대기 상태를 확인해야 한다.

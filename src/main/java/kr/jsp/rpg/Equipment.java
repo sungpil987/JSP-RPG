@@ -385,9 +385,9 @@ final class Equipment implements Listener {
         }
         plugin.getLogger().info("Hunt forge verified 12 trimmed armor round trips");
     }
-    ItemStack dungeonGear(Player player,DungeonLoot target,boolean hard){
+    ItemStack dungeonGear(Player player,DungeonLoot target,int rank){
         var random=ThreadLocalRandom.current();
-        return create(player,DungeonLoot.rank(hard,random.nextInt(1000)),3,target.itemKind(random.nextInt(target.kinds)));
+        return create(player,rank,3,target.itemKind(random.nextInt(target.kinds)));
     }
     private ItemStack create(Player p,int rank,int tier){
         return create(p,rank,tier,ThreadLocalRandom.current().nextInt(8));

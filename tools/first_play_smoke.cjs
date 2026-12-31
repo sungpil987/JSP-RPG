@@ -354,9 +354,16 @@ async function run() {
     await click(26, 'normal dungeon for full clear');
     entered = false;
     returned = false;
+    const guaranteeText = client => JSON.stringify(client.currentWindow?.slots[4]?.nbt ?? {})
+        .match(/전설 이상 확정까지 최대 [0-9]+회/)?.[0];
+    assert.equal(guaranteeText(bot), '전설 이상 확정까지 최대 10회');
+    let nextGuarantee;
     let clears = 0;
     let rewards = 0;
     bot.on('messagestr', message => {
+        if (message.includes('[던전 장비]')) {
+            nextGuarantee = '전설 이상 확정까지 최대 ' + (message.includes('전설 이상 획득') ? 10 : 9) + '회';
+        }
         if (message.includes('클리어 시간')) clears++;
         if (message.includes('[테마 보상]')) rewards++;
     });
@@ -385,6 +392,8 @@ async function run() {
     assert.equal(trophiesHeld(), 0);
     await openMain();
     await click(26, 'full bag dungeon rewards');
+    assert(nextGuarantee);
+    assert.equal(guaranteeText(bot), nextGuarantee);
     const inboxText = () => JSON.stringify(bot.currentWindow?.slots[6]?.nbt ?? {});
     assert(inboxText().includes('지금 수령 가능 0개'), 'Expected no room for rewards');
     await click(6, 'claim with no room');
@@ -483,6 +492,7 @@ async function run() {
         const before = count('upgrade_shard');
         await openMain(reconnect);
         await click(26, 'dungeon menu after recovery', reconnect);
+        assert.equal(guaranteeText(reconnect), nextGuarantee, 'Death or reconnect changed guarantee');
         await click(23, 'exchange desk', reconnect);
         await click(15, 'incomplete set preview', reconnect);
         assert.equal(reconnect.currentWindow.slots[13]?.name, 'barrier');
