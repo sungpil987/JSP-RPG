@@ -416,6 +416,7 @@ def main():
                         deadline = time.monotonic() + 220
                         spawned = workshop_hit = False
                         combat_guard_buffer = False
+                        combat_guard_paused = False
                         dungeon_wave = 0
                         bag_filled = bag_partial = bag_cleared = False
                         death_fixture = False
@@ -469,6 +470,21 @@ def main():
                                     )
                                     process.stdin.flush()
                                     combat_guard_buffer = True
+                                if not combat_guard_paused and "COMBAT_GUARD_CLEANUP" in recent:
+                                    # Pause the isolated smoke world while the client waits
+                                    # out the authoritative combat lock; restore it immediately
+                                    # after the protected action succeeds.
+                                    process.stdin.write(
+                                        "difficulty peaceful\n"
+                                        "kill @e[type=!minecraft:player,distance=..12]\n"
+                                        "effect give JspPlaytest minecraft:regeneration 12 4 true\n"
+                                    )
+                                    process.stdin.flush()
+                                    combat_guard_paused = True
+                                if combat_guard_paused and "COMBAT_GUARD_READY" in recent:
+                                    process.stdin.write("difficulty normal\n")
+                                    process.stdin.flush()
+                                    combat_guard_paused = False
                                 if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
                                     # Stationary one-hit fixtures use the normal tagged-mob reward path.
                                     for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):

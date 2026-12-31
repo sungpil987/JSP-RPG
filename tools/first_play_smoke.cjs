@@ -324,8 +324,10 @@ async function run() {
     // The server lock is five seconds, but protocol packets can arrive a
     // tick after the rejection message. Use a fixed margin so the test does
     // not race the authoritative server timer.
+    console.log('COMBAT_GUARD_CLEANUP');
     await delay(8000);
     await click(7, 'protect again');
+    console.log('COMBAT_GUARD_READY');
     assert(protectedItem(bot.currentWindow.slots[4]));
     const blocked = new Set();
     function observeLock(message) {
