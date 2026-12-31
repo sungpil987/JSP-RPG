@@ -321,7 +321,10 @@ async function run() {
     assert.equal(wallet(),beforeSelection);
     assert.equal(JSON.stringify(bot.currentWindow.slots[4].nbt),quotedSword);
     console.log('Combat workshop verified denied enhance, sale, salvage and lock with unchanged sword and wallet', waits);
-    await delay(waits.at(-1)*1000 + 250);
+    // The server lock is five seconds, but protocol packets can arrive a
+    // tick after the rejection message. Use a fixed margin so the test does
+    // not race the authoritative server timer.
+    await delay(8000);
     await click(7, 'protect again');
     assert(protectedItem(bot.currentWindow.slots[4]));
     const blocked = new Set();
