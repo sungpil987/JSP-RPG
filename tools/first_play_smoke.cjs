@@ -537,9 +537,12 @@ async function run() {
         assert(loreAt(reconnect, 31).includes('보상 수령'));
         await click(31, 'claim letter reward', reconnect);
         await until('three letter shards', () => count('upgrade_shard') === before + 7);
-        await click(31, 'repeat claim rejected', reconnect);
-        assert.equal(count('upgrade_shard'), before + 7);
+        // A claimed quest ignores slot 31 and leaves the current window open.
+        assert(loreAt(reconnect, 31).includes('완료'));
+        await trigger(31, reconnect);
         await click(45, 'back to side quests', reconnect);
+        assert.equal(count('upgrade_shard'), before + 7);
+        assert(loreAt(reconnect, 31).includes('완료'));
         assert(loreAt(reconnect, 33).includes('수락 가능'));
         await click(16, 'weekly progress after reconnect', reconnect);
         assert(loreAt(reconnect, 19).includes('1/3'));
