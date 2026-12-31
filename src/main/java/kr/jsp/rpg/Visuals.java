@@ -159,7 +159,7 @@ final class Visuals implements Listener {
                 aiming.remove(id);
                 continue;
             }
-            Monster mob=!player.isDead()&&flag(player,"hud")&&flag(player,"target")?target(player):null;
+            LivingEntity mob=!player.isDead()&&flag(player,"hud")&&flag(player,"target")?target(player):null;
             if(mob==null||mob.isDead()||!mob.isValid()){
                 if(aiming.remove(id))combatMessage(player,"TARGET1");
                 continue;
@@ -188,7 +188,7 @@ final class Visuals implements Listener {
             if(feed!=null&&feed.render(nowMillis()).isEmpty())recentDamage.remove(player.getUniqueId());
             return;
         }
-        Monster target=flag(player,"target")?target(player):null;
+        LivingEntity target=flag(player,"target")?target(player):null;
         if(target==null||target.getPersistentDataContainer().has(creatureBoss,PersistentDataType.BYTE))clearTarget(player);else{
             String title=target.getCustomName();if(title==null||title.isBlank())title="§f"+target.getType().name().replace('_',' ');
             double targetMax=Objects.requireNonNull(target.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
@@ -208,8 +208,16 @@ final class Visuals implements Listener {
         }else player.sendActionBar("§b◆ MP "+p.mana(player)+"/"+p.maxMana(player)+" §3"+meter(p.mana(player),p.maxMana(player))+"  §eEXP "+p.experience(player)%100+"% §7| §fR "+p.cooldownLabel(player,0)+" §fSR "+p.cooldownLabel(player,1)+" §fF "+p.cooldownLabel(player,2)+" §fU "+p.cooldownLabel(player,3)+" §8| §7Shift+Q");
     }
     private void clearTarget(Player player){BossBar targetBar=targetBars.remove(player.getUniqueId());if(targetBar!=null){targetBar.removeAll();targetBar.setVisible(false);}}
-    private Monster target(Player player){
-        return p.creatures().trace(player,18,0,false).first();
+    private LivingEntity target(Player player){
+        Monster mob=p.creatures().trace(player,18,0,false).first();
+        return mob!=null?mob:playerTarget(player);
+    }
+    private Player playerTarget(Player viewer){
+        Location eye=viewer.getEyeLocation();
+        RayTraceResult hit=viewer.getWorld().rayTraceEntities(eye,eye.getDirection(),18,.35,
+            entity->entity instanceof Player other&&other!=viewer&&!other.isDead()&&other.isValid()
+                &&(other.getGameMode()==GameMode.SURVIVAL||other.getGameMode()==GameMode.ADVENTURE));
+        return hit!=null&&hit.getHitEntity() instanceof Player other?other:null;
     }
     private String meter(int value,int max){int f=Math.max(0,Math.min(10,10*value/Math.max(1,max)));return "§b"+"▰".repeat(f)+"§8"+"▱".repeat(10-f);}
     private static long nowMillis(){return System.nanoTime()/1_000_000L;}
