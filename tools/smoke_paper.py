@@ -414,7 +414,7 @@ def main():
                         env={**os.environ, "JSP_RESTART_CHECK_PATH": str(server_dir / "restart-expected.json")}
                     ) as client:
                         deadline = time.monotonic() + 220
-                        spawned = False
+                        spawned = workshop_hit = False
                         dungeon_wave = 0
                         bag_filled = bag_partial = bag_cleared = False
                         death_fixture = False
@@ -450,6 +450,15 @@ def main():
                                     process.stdin.write("kill JspPlaytest\n")
                                     process.stdin.flush()
                                     death_fixture = True
+                                if not workshop_hit and "WORKSHOP_COMBAT_READY" in recent:
+                                    process.stdin.write(
+                                        'execute at JspPlaytest run summon minecraft:husk ~2 ~ ~ {NoAI:1b,Silent:1b,Tags:["jsp_workshop_test"]}\n'
+                                        'execute at JspPlaytest run damage JspPlaytest 2 minecraft:mob_attack by @e[tag=jsp_workshop_test,limit=1,sort=nearest]\n'
+                                        'execute at JspPlaytest run kill @e[tag=jsp_workshop_test,distance=..5]\n'
+                                        'say WORKSHOP_HIT_SENT\n'
+                                    )
+                                    process.stdin.flush()
+                                    workshop_hit = True
                                 if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
                                     # Stationary one-hit fixtures use the normal tagged-mob reward path.
                                     for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):

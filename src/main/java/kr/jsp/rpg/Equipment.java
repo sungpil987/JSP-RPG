@@ -646,7 +646,11 @@ final class Equipment implements Listener {
     }
     private boolean canManageGear(Player p){
         if(!canViewGear(p))return false;
-        if(plugin.inCombat(p)){p.sendMessage("§c전투 중에는 장비를 변경할 수 없습니다. 전투 종료 후 5초 뒤 이용하세요.");return false;}
+        long seconds=plugin.gearWaitSeconds(p);
+        if(seconds>0){
+            p.sendMessage("§c전투 중 · 장비 변경까지 "+seconds+"초 남음 §7(추가 피해 시 갱신)");
+            return false;
+        }
         return true;
     }
     boolean unequipSlot(Player p,int equipmentSlot){
@@ -1285,7 +1289,7 @@ final class Equipment implements Listener {
             return;
         }
         if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
-        if(clicked==15){sell(p,menu,e);return;}
+        if(clicked==15){if(e.getClick()==ClickType.SHIFT_LEFT&&canManageGear(p))sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
             if(e.getClick()!=ClickType.SHIFT_LEFT){p.sendMessage("§eShift+좌클릭으로 제작을 확정하세요.");return;}
             if(p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE)||!canManageGear(p))return;
@@ -1296,6 +1300,8 @@ final class Equipment implements Listener {
             craftAccessory(p,target,theme,title,cost,crystals);reopen(p);return;
         }
         if(clicked!=10&&clicked!=12&&clicked!=14)return;
+        // A fight can start after the workshop has opened. Recheck before spending or destroying.
+        if(clicked!=12&&!canManageGear(p))return;
         ItemStack item=p.getInventory().getItemInMainHand();if(!isGear(item)){p.sendMessage("§cRPG 장비를 손에 들어주세요.");return;}
         if(menu.quotedItem==null||!menu.quotedItem.equals(item)||menu.quotedSlot!=p.getInventory().getHeldItemSlot()){
             p.sendMessage("§c장비가 바뀌었습니다. 공방에서 다시 확인하세요.");reopen(p);return;

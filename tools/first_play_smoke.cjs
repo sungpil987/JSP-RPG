@@ -277,6 +277,30 @@ async function run() {
     assert.equal(bot.currentWindow.slots[7].name, 'tripwire_hook');
     await click(7, 'unprotect sword');
     assert(!protectedItem(bot.currentWindow.slots[4]));
+    // Damage arrives with an unlocked, affordable weapon already quoted.
+    const quotedSword = JSON.stringify(bot.currentWindow.slots[4].nbt);
+    let hitSent = false;
+    const waits = [];
+    function observeCombat(message) {
+        if (message.includes('WORKSHOP_HIT_SENT')) hitSent = true;
+        const match = message.match(/장비 변경까지 ([1-5])초 남음/);
+        if (match) waits.push(Number(match[1]));
+    }
+    bot.on('messagestr', observeCombat);
+    console.log('WORKSHOP_COMBAT_READY');
+    await until('combat fixture sent', () => hitSent);
+    for (const [slot,mode] of [[10,0],[15,1],[14,1],[7,0]]) {
+        const expected = waits.length + 1;
+        bot.clickWindow(slot,0,mode).catch(error => console.log('Combat click:',error.message));
+        await until('combat rejection '+slot, () => waits.length === expected);
+    }
+    bot.off('messagestr', observeCombat);
+    await click(1, 'read bag during combat');
+    await click(49, 'refresh quote during combat');
+    assert.equal(wallet(),beforeSelection);
+    assert.equal(JSON.stringify(bot.currentWindow.slots[4].nbt),quotedSword);
+    console.log('Combat workshop verified denied enhance, sale, salvage and lock with unchanged sword and wallet', waits);
+    await delay(waits.at(-1)*1000 + 250);
     await click(7, 'protect again');
     assert(protectedItem(bot.currentWindow.slots[4]));
     const blocked = new Set();

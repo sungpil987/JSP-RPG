@@ -88,7 +88,10 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     void changed(){dirty=true;}
     void saveNow(){dirty=true;flush();}
     void syncAmmo(Player p){if(clientBridge!=null)clientBridge.sendAmmo(p);}
-    boolean inCombat(Player p){return p!=null&&state(p).combatUntil>System.currentTimeMillis();}
+    long gearWaitSeconds(Player p){
+        long remaining=state(p).combatUntil-System.currentTimeMillis();
+        return remaining<=0?0:Math.min(5,(remaining+999)/1000);
+    }
     void clearCombat(Player p){if(p!=null)state(p).combatUntil=0;}
     private void markCombat(Player p){if(p!=null)state(p).combatUntil=Math.max(state(p).combatUntil,System.currentTimeMillis()+5000L);}
     String playerPath(Player p){return path(p);}
@@ -230,7 +233,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void markCombatDamage(EntityDamageByEntityEvent e){
         if(e.getFinalDamage()<=0)return;
-        if(e.getEntity() instanceof Player victim){markCombat(victim);return;}
+        if(e.getEntity() instanceof Player victim)markCombat(victim);
         if(e.getDamager() instanceof Player attacker){markCombat(attacker);return;}
         if(e.getDamager() instanceof Projectile projectile&&projectile.getShooter() instanceof Player shooter)markCombat(shooter);
     }
