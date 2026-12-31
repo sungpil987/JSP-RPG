@@ -521,6 +521,8 @@ final class Equipment implements Listener {
         return value;
     }
     private final Map<Projectile,AttackProfile> shots=new WeakHashMap<>();
+    // Player-facing ammo feedback is transient; it never changes inventory or saved progression.
+    private final Map<UUID,Long> emptyAmmoNotice=new HashMap<>();
 
     private AttackProfile profile(Player player,ItemStack hand){
         var items=equipped(player,hand);
@@ -540,8 +542,45 @@ final class Equipment implements Listener {
 
     @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR)
     public void rememberShot(EntityShootBowEvent event){
-        if(event.getEntity() instanceof Player player&&event.getProjectile() instanceof Projectile shot)
+        if(event.getEntity() instanceof Player player&&event.getProjectile() instanceof Projectile shot){
             shots.put(shot,profile(player,event.getBow()));
+            if("ARCHER".equals(plugin.playerJob(player))&&event.getBow()!=null&&event.getBow().getType()==Material.BOW)
+                showAmmoAfterShot(player);
+        }
+    }
+
+    private boolean isArrow(ItemStack item){
+        if(item==null)return false;
+        return switch(item.getType()){
+            case ARROW,SPECTRAL_ARROW,TIPPED_ARROW -> true;
+            default -> false;
+        };
+    }
+
+    private int arrowCount(Player player){
+        int total=0;
+        ItemStack off=player.getInventory().getItemInOffHand();
+        if(isArrow(off))total+=off.getAmount();
+        for(ItemStack item:player.getInventory().getStorageContents())if(isArrow(item))total+=item.getAmount();
+        return total;
+    }
+
+    private void showAmmoAfterShot(Player player){
+        plugin.getServer().getScheduler().runTask(plugin,()->{
+            if(!player.isOnline())return;
+            int ammo=arrowCount(player);
+            UUID id=player.getUniqueId();
+            if(ammo>0)emptyAmmoNotice.remove(id);
+            player.sendActionBar(ammo==0?"§c화살 없음 · 길드 보급 16발/15골드":"§e화살 "+ammo+"개 남음");
+            if(ammo==0){
+                long now=System.currentTimeMillis();
+                Long last=emptyAmmoNotice.get(id);
+                if(last==null||now-last>=8000L){
+                    emptyAmmoNotice.put(id,now);
+                    player.sendMessage("§c화살이 떨어졌습니다. 마을 길드에서 16발을 15골드에 보급하세요.");
+                }
+            }
+        });
     }
 
     @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)

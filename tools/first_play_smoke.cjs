@@ -66,11 +66,15 @@ async function run() {
     await until('offhand arrows', () => bot.inventory.slots[45]?.name === 'arrow');
     await bot.look(0,1.1,true);
     let fired = false;
+    let ammoHud = false;
     bot.on('entitySpawn', entity => { if(entity.name === 'arrow') fired = true; });
+    bot.on('actionBar', message => { if(String(message).includes('화살 15개 남음')) ammoHud = true; });
+    bot._client.on('action_bar', packet => { if(String(packet.text ?? '').includes('화살 15개 남음')) ammoHud = true; });
     bot.activateItem();
     await delay(1350);
     bot.deactivateItem();
     await until('native arrow launch and ammo cost', () => fired && ammo() === 15);
+    await until('ammo action-bar feedback', () => ammoHud);
     await bot.unequip('off-hand');
     await openMain();
     await click(13, 'classes after bow shot');
