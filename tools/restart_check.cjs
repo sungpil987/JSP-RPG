@@ -21,7 +21,8 @@ async function run(){
         const swords=inventory().filter(item=>item.name==='iron_sword'&&JSON.stringify(item.nbt??{}).includes('길드 수습 무기'));
         return swords.length===1&&JSON.stringify(swords[0].nbt).includes('강화 1/10')&&count('upgrade_shard')===expected.shards;
     });
-    assert.equal(count('dungeon_trophy'),0,'spent trophy reappeared after restart');
+    assert(!inventory().some(item=>JSON.stringify(item.nbt??{}).includes('dungeon_trophy')
+        && JSON.stringify(item.nbt).includes('석실의 파편')), 'spent crypt trophy reappeared after restart');
     bot.chat('/rpg talents');
     await until('persisted blade specialization',()=>JSON.stringify(bot.currentWindow?.slots[12]?.nbt??{}).includes('연속 베기'));
     bot.closeWindow(bot.currentWindow);
@@ -33,6 +34,8 @@ async function run(){
     });
     bot.chat('/rpg dungeon');
     await until('dungeon menu',()=>bot.currentWindow?.slots[11]?.name==='iron_door');
+    const circuit=JSON.stringify(bot.currentWindow.slots[8].nbt);
+    assert(circuit.includes('누적 완주 1회') && circuit.includes('순회 0/3'));
     bot.clickWindow(11,0,0).catch(()=>{});
     await until('zombies in range',()=>bot.game.gameMode==='adventure'&&Object.values(bot.entities).some(e=>e.name==='zombie'&&e.position.distanceTo(bot.entity.position)<5));
     bot.chat('/rpg skill 2');

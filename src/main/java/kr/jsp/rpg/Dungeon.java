@@ -87,6 +87,25 @@ final class Dungeon implements Listener {
         return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
     }
 
+    private String circuitPath(Player player,boolean hard){
+        return plugin.playerPath(player)+".dungeon.circuit."+(hard?"hard":"normal");
+    }
+    private DungeonCircuit circuit(Player player,boolean hard){
+        String key=circuitPath(player,hard);
+        var config=plugin.getConfig();
+        return new DungeonCircuit(hard,config.getInt(key+".mask"),config.getInt(key+".rounds"));
+    }
+    private ItemStack circuitIcon(DungeonCircuit route,boolean locked){
+        List<String> lore=new ArrayList<>();
+        lore.add("§7누적 완주 "+route.rounds()+"회 · 난이도별 별도 진행");
+        for(String theme:DungeonObjective.THEMES)
+            lore.add((route.cleared(theme)?"§a✔ ":"§7□ ")+themeTitle(theme));
+        lore.add("§6완주 추가 보상 · "+route.gold()+" G · 강화 결정 "+route.shards()+"개");
+        lore.add("§7세 테마 완료 시 자동 지급 · 순회 다시 시작");
+        lore.add(locked?"§8도전 중에는 변경할 수 없습니다.":"§e클릭하여 "+themeTitle(route.next())+" 선택");
+        return icon(Material.ENDER_EYE,"§b"+(route.hard()?"고난도":"일반")+" 던전 순회 "+route.count()+"/3",lore);
+    }
+
     void open(Player player){
         String selected=theme(player);
         Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5"+themeTitle(selected));holder.inventory=inv;
@@ -132,6 +151,7 @@ final class Dungeon implements Listener {
             List.of("§7첫 공격 · "+(opener.warningTicks()/20.0)+"초 전 경고",
                 "§e"+opener.hint(),"§7빨간 바닥이 위험합니다. 초록 점은 안전 위치입니다.",
                 "§c체력 50% 이하 · 공격 직후 연속 강타 주의")));
+        inv.setItem(8,circuitIcon(circuit(player,run==null?hard:run.hard()),run!=null||pending));
         inv.setItem(6,inbox.icon(player));
         inv.setItem(15,icon(Material.OAK_DOOR,run==null&&!pending?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(pending?"§7저장된 귀환 위치로 다시 이동합니다.":run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
@@ -597,7 +617,12 @@ final class Dungeon implements Listener {
         plugin.changed();
         plugin.story().dungeonClear(player,run.theme(),run.hard());
         leave(player,false);
-        var reward=DungeonLoot.Reward.of(run.hard(),first);
+        var result=circuit(player,run.hard()).clear(run.theme());
+        var route=result.state();
+        String routeKey=circuitPath(player,run.hard());
+        config.set(routeKey+".mask",route.mask());
+        config.set(routeKey+".rounds",route.rounds());
+        var reward=result.addTo(DungeonLoot.Reward.of(run.hard(),first));
         plugin.awardExperience(player,reward.xp());
         plugin.equipment().awardGold(player,reward.gold());
         var protection=guarantee(player,run.hard());
@@ -613,6 +638,10 @@ final class Dungeon implements Listener {
         player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료","§f경험치 +"+reward.xp()+" · 골드 +"+reward.gold(),10,60,15);
         player.sendMessage("§a[보상] §f강화 결정 +"+reward.shards()+" · "+gear.getItemMeta().getDisplayName()
             +(first?" §e· 첫 클리어 추가 보상 포함":""));
+        if(result.completed()){
+            player.sendMessage("§6[순회 완주] "+route.rounds()+"회 · 위 보상에 "+route.gold()+" G와 강화 결정 "+route.shards()+"개 포함");
+            player.sendMessage("§b새 순회가 시작됩니다. 세 테마를 원하는 순서로 공략하세요.");
+        }else player.sendMessage("§b[던전 순회] "+route.count()+"/3 · "+(result.duplicate()?"이미 완료한 테마 · ":"")+"다음 추천 "+themeTitle(route.next()));
         player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));
         player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
     }
@@ -666,6 +695,15 @@ final class Dungeon implements Listener {
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
             if(slot==6){
                 inbox.claim(player,trophiesOnly);
+                open(player);
+                return;
+            }
+            if(slot==8){
+                if(runs.containsKey(player.getUniqueId())||plugin.getConfig().getBoolean(returnPath(player)+".pending"))return;
+                String base=plugin.playerPath(player)+".dungeon.";
+                var route=circuit(player,plugin.getConfig().getBoolean(base+"hard"));
+                plugin.getConfig().set(base+"theme",route.next());
+                plugin.changed();
                 open(player);
                 return;
             }

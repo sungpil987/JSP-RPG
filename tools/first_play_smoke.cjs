@@ -566,10 +566,55 @@ async function run() {
             assert(loreAt(reconnect, 12).includes('연속 베기'));
             reconnect.closeWindow(reconnect.currentWindow);
             console.log('Blade specialization verified in skill tree');
+            let circuitAwards = 0, chamberClears = 0;
+            const warnings = new Set(), impacts = new Set();
+            reconnect.on('messagestr', message => {
+                for (const name of ['가시뿌리', '화염 장벽']) {
+                    if (message.includes('[보스 예고] ' + name)) warnings.add(name);
+                    if (warnings.has(name) && message.includes('[보스] ' + name + ' · ')) impacts.add(name);
+                }
+                if (message.includes('[순회 완주]') && message.includes('300 G') && message.includes('8개')) circuitAwards++;
+                if (message.includes('클리어 시간')) chamberClears++;
+            });
+            const routes = [
+                ['가시뿌리', ['husk','cave_spider','stray','ravager']],
+                ['화염 장벽', ['zombified_piglin','wither_skeleton','blaze','blaze']]
+            ];
+            for (const [index,[name,mobs]] of routes.entries()) {
+                reconnect.chat('/rpg dungeon');
+                await until('circuit menu', () => reconnect.currentWindow?.slots[8]?.name === 'ender_eye');
+                assert(loreAt(reconnect,8).includes('순회 '+(index+1)+'/3'));
+                if (index===0) {
+                    await click(13,'hard circuit',reconnect);
+                    assert(loreAt(reconnect,8).includes('고난도 던전 순회 0/3'));
+                    await click(13,'normal circuit',reconnect);
+                }
+                await click(8,'choose missing theme',reconnect);
+                assert(loreAt(reconnect,2).includes(name));
+                await trigger(11,reconnect);
+                let lastX;
+                for (const [wave,mob] of mobs.entries()) {
+                    await until('circuit '+name+' '+mob, () => {
+                        const pos=reconnect.entity.position;
+                        return reconnect.game.gameMode==='adventure' && (lastX===undefined || Math.abs(pos.x-lastX)>10)
+                            && Object.values(reconnect.entities).some(e=>e.name===mob && e.position.distanceTo(pos)<12);
+                    });
+                    lastX=reconnect.entity.position.x;
+                    if (wave===3) await until(name+' warning and impact',()=>impacts.has(name));
+                    console.log('DUNGEON_FIXTURE_WAVE_'+(5+index*4+wave));
+                }
+                await until('circuit return',()=>chamberClears===index+1 && reconnect.game.gameMode==='survival');
+                console.log('Boss warning, impact and clear verified',name);
+            }
+            assert.equal(circuitAwards,1);
+            console.log('Circuit verified three themes and one bonus');
             const origin = reconnect.entity.position.clone();
             const shards = count('upgrade_shard');
             await openMain(reconnect);
             await click(26, 'dungeon before full server restart', reconnect);
+            assert(loreAt(reconnect,8).includes('일반 던전 순회 0/3'));
+            assert(loreAt(reconnect,8).includes('누적 완주 1회'));
+            await click(8,'select crypt for restart',reconnect);
             let restartedEntry = false;
             reconnect.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) restartedEntry = true; });
             await trigger(11, reconnect);

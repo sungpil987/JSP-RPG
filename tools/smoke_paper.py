@@ -417,14 +417,16 @@ def main():
                         cwd=ROOT, stdout=output, stderr=subprocess.STDOUT,
                         env={**os.environ, "JSP_RESTART_CHECK_PATH": str(server_dir / "restart-expected.json")}
                     ) as client:
-                        deadline = time.monotonic() + 220
+                        deadline = time.monotonic() + 320
                         spawned = workshop_hit = False
                         combat_guard_buffer = False
                         combat_guard_paused = False
                         dungeon_wave = 0
                         bag_filled = bag_partial = bag_cleared = False
                         death_fixture = False
-                        wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton")
+                        wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton",
+                                      "husk", "cave_spider", "stray", "ravager",
+                                      "zombified_piglin", "wither_skeleton", "blaze", "blaze")
                         try:
                             while client.poll() is None and time.monotonic() < deadline:
                                 recent = transcript.read_text(encoding="utf-8", errors="replace")
@@ -448,6 +450,8 @@ def main():
                                 if dungeon_wave < len(wave_types) and f"DUNGEON_FIXTURE_WAVE_{dungeon_wave + 1}" in recent:
                                     # Accelerate this run with attributed damage. Native mobs and rewards stay in use.
                                     kind = wave_types[dungeon_wave]
+                                    if dungeon_wave in (4, 8):
+                                        process.stdin.write("effect give JspPlaytest minecraft:resistance 35 4 true\n")
                                     process.stdin.write(
                                         f"execute at JspPlaytest as @e[type=minecraft:{kind},distance=..14] "
                                         "run damage @s 1000 minecraft:player_attack by JspPlaytest\n"
@@ -500,7 +504,7 @@ def main():
                                     spawned = True
                                 time.sleep(.2)
                             if client.poll() is None:
-                                raise subprocess.TimeoutExpired(client.args, 220)
+                                raise subprocess.TimeoutExpired(client.args, 320)
                             if client.returncode:
                                 raise subprocess.CalledProcessError(client.returncode, client.args)
                         finally:
