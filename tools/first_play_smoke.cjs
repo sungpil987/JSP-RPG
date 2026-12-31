@@ -71,12 +71,56 @@ async function run() {
     await click(27, 'first adventure after workshop');
     await click(22, 'first dungeon menu');
     assert.equal(bot.currentWindow.slots[11]?.name, 'iron_door');
+    const origin = bot.entity.position.clone();
     let entered = false;
+    let incoming = false;
+    let outgoing = false;
+    let floatingLoss = false;
+    let floatingHit = false;
+    function observeDamage(message) {
+        const line = message.toString();
+        incoming ||= /받은 피해\s+[0-9]/.test(line);
+        outgoing ||= /준 피해\s+[0-9]/.test(line);
+    }
+    bot.on('actionBar', observeDamage);
+    bot._client.on('action_bar', packet => observeDamage(packet.text ?? ''));
+    bot._client.on('system_chat', packet => {
+        if (packet.isActionBar) observeDamage(packet.content);
+    });
+    bot._client.on('entity_metadata', packet => {
+        if (bot.entities[packet.entityId]?.name !== 'text_display') return;
+        for (const entry of packet.metadata) {
+            if (typeof entry.value !== 'string') continue;
+            const value = entry.value;
+            if (/-[0-9]+[.][0-9]/.test(value)) floatingLoss = true;
+            else if (/[0-9]+[.][0-9]/.test(value)) floatingHit = true;
+        }
+    });
     bot.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) entered = true; });
     await trigger(11);
     await until('normal dungeon entry', () => entered && bot.game.gameMode === 'adventure');
-    await until('dungeon mob damages the player', () => bot.health < 20);
-    console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon entry and incoming damage');
+    const sword = bot.inventory.items().find(item => item.name === 'iron_sword');
+    assert(sword, 'Missing starter sword');
+    await bot.equip(sword, 'hand');
+    await until('dungeon mob damages the player', () => bot.health < 20 && incoming);
+    for (let attempt = 0; attempt < 8 && !outgoing; attempt++) {
+        const enemy = bot.nearestEntity(entity => entity.name === 'zombie'
+            && entity.position.distanceTo(bot.entity.position) < 3);
+        if (enemy) {
+            await bot.lookAt(enemy.position.offset(0, 1, 0), true);
+            bot.attack(enemy);
+        }
+        await delay(350);
+    }
+    console.log('Combat signals', { incoming, outgoing, floatingHit, floatingLoss });
+    assert(outgoing, 'Starter sword should deal damage');
+    await until('both floating damage numbers', () => floatingHit && floatingLoss);
+    await openMain();
+    await click(26, 'active dungeon');
+    await trigger(15);
+    await until('return to original location', () => bot.game.gameMode === 'survival'
+        && bot.entity.position.distanceTo(origin) < 3);
+    console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 
 run().catch(error => {
