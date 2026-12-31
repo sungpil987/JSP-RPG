@@ -378,11 +378,23 @@ def main():
                         ["node", str(ROOT / "tools" / "first_play_smoke.cjs")],
                         cwd=ROOT, stdout=output, stderr=subprocess.STDOUT
                     ) as client:
-                        deadline = time.monotonic() + 110
+                        deadline = time.monotonic() + 160
                         spawned = False
+                        dungeon_wave = 0
+                        wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton")
                         try:
                             while client.poll() is None and time.monotonic() < deadline:
-                                if not spawned and "FIRST_HUNT_FIXTURE_READY" in transcript.read_text(encoding="utf-8"):
+                                recent = transcript.read_text(encoding="utf-8", errors="replace")
+                                if dungeon_wave < len(wave_types) and f"DUNGEON_FIXTURE_WAVE_{dungeon_wave + 1}" in recent:
+                                    # Accelerate this run with attributed damage. Native mobs and rewards stay in use.
+                                    kind = wave_types[dungeon_wave]
+                                    process.stdin.write(
+                                        f"execute at JspPlaytest as @e[type=minecraft:{kind},distance=..14] "
+                                        "run damage @s 1000 minecraft:player_attack by JspPlaytest\n"
+                                    )
+                                    process.stdin.flush()
+                                    dungeon_wave += 1
+                                if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
                                     # Stationary one-hit fixtures use the normal tagged-mob reward path.
                                     for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
                                         nbt = '{NoAI:1b,Health:1.0f,BukkitValues:{"jsp-rpg:test_mob":1b}}'
@@ -391,7 +403,7 @@ def main():
                                     spawned = True
                                 time.sleep(.2)
                             if client.poll() is None:
-                                raise subprocess.TimeoutExpired(client.args, 110)
+                                raise subprocess.TimeoutExpired(client.args, 160)
                             if client.returncode:
                                 raise subprocess.CalledProcessError(client.returncode, client.args)
                         finally:

@@ -167,6 +167,35 @@ async function run() {
     await trigger(10);
     await until('enhanced guild weapon', () => enhanced);
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
+    bot.closeWindow(bot.currentWindow);
+    await openMain();
+    await click(26, 'normal dungeon for full clear');
+    entered = false;
+    returned = false;
+    let clears = 0;
+    let rewards = 0;
+    bot.on('messagestr', message => {
+        if (message.includes('클리어 시간')) clears++;
+        if (message.includes('[테마 보상]')) rewards++;
+    });
+    await trigger(11);
+    await until('second dungeon entry', () => entered);
+    const stages = ['zombie', 'zombie', 'skeleton', 'wither_skeleton'];
+    let oldX;
+    for (let i = 0; i < stages.length; i++) {
+        await until('live mobs in chamber '+(i+1), () => {
+            const position = bot.entity.position;
+            return (oldX===undefined || Math.abs(position.x-oldX)>10)
+                && Object.values(bot.entities).some(entity => entity.name === stages[i]
+                    && entity.position.distanceTo(position) < 12);
+        });
+        oldX = bot.entity.position.x;
+        console.log('DUNGEON_FIXTURE_WAVE_'+(i+1));
+    }
+    await until('clear rewards and return', () => clears===1 && rewards===1 && returned);
+    await until('crypt trophy in inventory', () => bot.inventory.items().some(
+        item => item.name==='amethyst_shard' && JSON.stringify(item.nbt).includes('석실의 파편')));
+    console.log('Normal dungeon verified four waves, one clear, trophy and confirmed return');
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 
