@@ -284,6 +284,7 @@ final class Dungeon implements Listener {
         }
     }
     void enter(Player player){
+        if(player.isDead()||!player.isOnline())return;
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}
         Run active=runs.get(player.getUniqueId());if(active!=null){player.teleport(room(active.slot(),active.wave()));return;}
         if(plugin.getConfig().getBoolean(returnPath(player)+".pending",false)){
@@ -482,7 +483,8 @@ final class Dungeon implements Listener {
     void leave(Player player,boolean failed){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());
         if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
-        if(!player.isOnline()||back==null)return;
+        if(!player.isOnline()||player.isDead())return;
+        if(back==null){recoverReturn(player);return;}
         GameMode previous=mode==null?GameMode.SURVIVAL:mode;
         if(!restoreDestination(player,back,previous)){
             player.sendMessage("§c[던전] 귀환을 완료하지 못했습니다. 재접속하면 다시 시도합니다.");
@@ -520,7 +522,20 @@ final class Dungeon implements Listener {
             if(slot==11){player.closeInventory();enter(player);}else if(slot==13){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중인 도전의 난이도는 변경할 수 없습니다.");return;}String key=plugin.playerPath(player)+".dungeon.hard";boolean hard=!plugin.getConfig().getBoolean(key,false);plugin.getConfig().set(key,hard);plugin.changed();player.sendMessage(hard?"§c고난도로 설정했습니다.":"§a일반 난이도로 설정했습니다.");open(player);}else if(slot==15){player.closeInventory();leave(player,true);}else if(slot==23){openExchange(player);}else if(slot==24){player.closeInventory();plugin.story().open(player,"daily");}else if(slot==22){if(runs.containsKey(player.getUniqueId())){player.sendMessage("§c진행 중에는 테마를 바꿀 수 없습니다.");return;}String next=switch(theme(player)){case "crypt"->"grove";case "grove"->"ember";default->"crypt";};plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",next);plugin.changed();open(player);}});}
     @EventHandler public void drag(InventoryDragEvent e){if(e.getView().getTopInventory().getHolder() instanceof Menu||e.getView().getTopInventory().getHolder() instanceof ExchangeMenu)e.setCancelled(true);}
     @EventHandler public void death(PlayerDeathEvent e){Player p=e.getEntity();stopBossPattern(p.getUniqueId());clearBossBar(p.getUniqueId());Run run=runs.remove(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}}}
-    @EventHandler public void respawn(org.bukkit.event.player.PlayerRespawnEvent e){Player player=e.getPlayer();Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());if(back!=null){e.setRespawnLocation(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);player.sendMessage("§c[던전] 쓰러져 도전이 종료되었습니다.");}}
+    @EventHandler public void respawn(org.bukkit.event.player.PlayerRespawnEvent e){
+        Player player=e.getPlayer();
+        Location back=returnPoints.remove(player.getUniqueId());
+        GameMode mode=returnModes.remove(player.getUniqueId());
+        if(!plugin.getConfig().getBoolean(returnPath(player)+".pending",false))return;
+        // The event can be overridden by another listener. Keep the saved destination
+        // until the actual respawn and original game mode have both been confirmed.
+        if(back!=null&&back.getWorld()!=null){
+            e.setRespawnLocation(back);
+            if(mode!=null)player.setGameMode(mode);
+        }
+        player.sendMessage("§c[던전] 쓰러져 도전이 종료되었습니다.");
+        Bukkit.getScheduler().runTask(plugin,()->recoverReturn(player));
+    }
     private void cleanupSlot(int slot){
         if(world==null)return;
         for(int roomIndex=0;roomIndex<5;roomIndex++){
@@ -544,7 +559,7 @@ final class Dungeon implements Listener {
 
     private void recoverReturn(Player player){
         String path=returnPath(player);
-        if(!player.isOnline()||runs.containsKey(player.getUniqueId())
+        if(!player.isOnline()||player.isDead()||runs.containsKey(player.getUniqueId())
                 ||!plugin.getConfig().getBoolean(path+".pending",false))return;
         World destination=Bukkit.getWorld(plugin.getConfig().getString(path+".world","world"));
         if(destination==null){
@@ -557,8 +572,10 @@ final class Dungeon implements Listener {
         GameMode previous;
         try{previous=GameMode.valueOf(plugin.getConfig().getString(path+".mode","SURVIVAL"));}
         catch(IllegalArgumentException invalid){previous=GameMode.SURVIVAL;}
-        if(!restoreDestination(player,back,previous)){
-            player.sendMessage("§c[던전] 귀환 위치로 이동하지 못했습니다. 재접속하면 다시 시도합니다.");
+        boolean alreadyReturned=player.getWorld()==destination&&player.getLocation().distanceSquared(back)<=1
+            &&player.getGameMode()==previous;
+        if(!alreadyReturned&&!restoreDestination(player,back,previous)){
+            player.sendMessage("§c[던전] 귀환 위치로 이동하지 못했습니다. 재접속하거나 던전 메뉴에서 다시 시도해 주세요.");
             return;
         }
         int slot=plugin.getConfig().getInt(path+".slot",-1);
