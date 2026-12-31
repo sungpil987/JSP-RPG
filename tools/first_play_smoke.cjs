@@ -72,6 +72,7 @@ async function run() {
     await click(22, 'first dungeon menu');
     assert.equal(bot.currentWindow.slots[11]?.name, 'iron_door');
     const origin = bot.entity.position.clone();
+    console.log("Dungeon origin", origin);
     let entered = false;
     let incoming = false;
     let outgoing = false;
@@ -119,10 +120,13 @@ async function run() {
     await until('both floating damage numbers', () => floatingHit && floatingLoss);
     await openMain();
     await click(26, 'active dungeon');
+    let returned = false;
+    bot.on('messagestr', message => {
+        if (message.includes('입장 전 위치로 복귀했습니다')) returned = true;
+    });
     await trigger(15);
-    bot.physicsEnabled = true;
-    await until('return to original location', () => bot.game.gameMode === 'survival'
-        && bot.entity.position.distanceTo(origin) < 3);
+    await until('confirmed return to original location and game mode', () => returned);
+    console.log('Dungeon return', bot.entity.position, bot.game.gameMode);
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 

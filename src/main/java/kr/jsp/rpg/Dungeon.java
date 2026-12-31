@@ -467,7 +467,17 @@ final class Dungeon implements Listener {
     void leave(Player player,boolean failed){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());
         if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
-        if(player.isOnline()&&back!=null){player.teleport(back);player.setGameMode(mode==null?GameMode.SURVIVAL:mode);clearPersistedReturn(player);if(failed)player.sendMessage("§c[던전] 도전이 종료되었습니다.");}
+        if(!player.isOnline()||back==null)return;
+        GameMode previous=mode==null?GameMode.SURVIVAL:mode;
+        boolean moved=player.teleport(back);
+        player.setGameMode(previous);
+        if(!moved||player.getWorld()!=back.getWorld()||player.getLocation().distanceSquared(back)>1
+                ||player.getGameMode()!=previous){
+            player.sendMessage("§c[던전] 귀환을 완료하지 못했습니다. 재접속하면 다시 시도합니다.");
+            return;
+        }
+        clearPersistedReturn(player);
+        if(failed)player.sendMessage("§e[던전] 도전을 종료하고 입장 전 위치로 복귀했습니다.");
     }
     @EventHandler public void click(InventoryClickEvent e){
         Object holder=e.getView().getTopInventory().getHolder();
