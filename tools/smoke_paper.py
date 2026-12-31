@@ -123,7 +123,7 @@ def main():
     if missing_themes:
         raise SystemExit("Themed dungeon regression: " + ", ".join(missing_themes))
     creature_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Creatures.java").read_text(encoding="utf-8")
-    creature_contract = ["String diagnostic(Player player)", "커스텀 몬스터=12블록 안에 없음", "판정폭×높이=", "표시파트="]
+    creature_contract = ["String diagnostic(Player player)", "커스텀 몬스터=12블록 안에 없음", "판정폭×높이=", "표시파트=", "replaceVanillaStrike(", "resolvingStrike.add(id)", "PendingStrike(", "meleeReach(mob,victim,pending.profile())", "strikes.keySet().removeIf"]
     missing_creature = [marker for marker in creature_contract if marker not in creature_source]
     if missing_creature:
         raise SystemExit("Creature diagnostics regression guard failed: " + ", ".join(missing_creature))

@@ -26,6 +26,9 @@ final class Creatures implements Listener {
     private final Map<UUID,Render> rendered=new HashMap<>();
     private final Map<UUID,Long> attacks=new HashMap<>();
     private final Map<UUID,Long> nextAttack=new HashMap<>();
+    private record PendingStrike(UUID target,long landsAt,CreatureStrike profile){}
+    private final Map<UUID,PendingStrike> strikes=new HashMap<>();
+    private final Set<UUID> resolvingStrike=new HashSet<>();
     private final Map<UUID,BossFight> fights=new HashMap<>();
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>();
@@ -39,7 +42,7 @@ final class Creatures implements Listener {
         Render(Monster m,Model md){mob=m;model=md;x=m.getLocation().getX();z=m.getLocation().getZ();}
     }
     private static final class BossFight {
-        long next,hit;Location center;double radius;int phase=1;boolean circle=true;
+        long next,hit;Location center;double radius,damage;int phase=1;boolean circle=true;
         BossFight(long now){next=now+60;}
     }
     Creatures(RpgPlugin plugin,NamespacedKey tier){p=plugin;tierKey=tier;key=new NamespacedKey(p,"creature_model");bossKey=new NamespacedKey(p,"creature_boss");}
@@ -66,7 +69,7 @@ final class Creatures implements Listener {
         }catch(Exception ex){models.clear();p.getLogger().warning("Creature models unavailable; vanilla combat remains active: "+ex);}
         Bukkit.getScheduler().runTaskTimer(p,this::update,2L,2L);
     }
-    void stop(){for(Render r:new ArrayList<>(rendered.values()))remove(r);bars.values().forEach(BossBar::removeAll);bars.clear();fights.clear();attacks.clear();nextAttack.clear();}
+    void stop(){for(Render r:new ArrayList<>(rendered.values()))remove(r);bars.values().forEach(BossBar::removeAll);bars.clear();fights.clear();attacks.clear();nextAttack.clear();strikes.clear();resolvingStrike.clear();}
     @EventHandler public void pack(PlayerResourcePackStatusEvent e){
         if(e.getStatus()==PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)ready.add(e.getPlayer().getUniqueId());
         else if(e.getStatus()==PlayerResourcePackStatusEvent.Status.DECLINED||e.getStatus()==PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD)ready.remove(e.getPlayer().getUniqueId());
@@ -163,12 +166,17 @@ final class Creatures implements Listener {
         });
     }
     private boolean isBoss(Monster m){return m.getPersistentDataContainer().has(bossKey,PersistentDataType.BYTE);}
-    @EventHandler(ignoreCancelled=true) public void attack(EntityDamageByEntityEvent e){
+    // Keep vanilla pathfinding, but non-boss custom mobs have only one melee damage source.
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.LOWEST) public void replaceVanillaStrike(EntityDamageByEntityEvent e){
+        if(e.getEntity() instanceof Player&&e.getDamager() instanceof Monster m&&m.getPersistentDataContainer().has(key,PersistentDataType.STRING)
+                &&!isBoss(m)&&!resolvingStrike.contains(m.getUniqueId()))e.setCancelled(true);
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR) public void attack(EntityDamageByEntityEvent e){
         if(e.getDamager() instanceof Monster m&&m.getPersistentDataContainer().has(key,PersistentDataType.STRING))attacks.put(m.getUniqueId(),tick+10);
     }
     @EventHandler public void death(EntityDeathEvent e){
         UUID id=e.getEntity().getUniqueId();Render r=rendered.get(id);if(r!=null)remove(r);
-        attacks.remove(id);nextAttack.remove(id);fights.remove(id);
+        attacks.remove(id);nextAttack.remove(id);fights.remove(id);strikes.remove(id);resolvingStrike.remove(id);
     }
     private boolean near(Monster m,Player player,double distance){return player.isOnline()&&player.getWorld().equals(m.getWorld())&&player.getLocation().distanceSquared(m.getLocation())<=distance*distance;}
     private boolean canRender(Monster m){
@@ -241,25 +249,56 @@ final class Creatures implements Listener {
             bar.setTitle("§5◆ 고대 숲의 군주 §f"+(hp<=.5?"PHASE 2":"PHASE 1")+" §c"+(int)Math.ceil(boss.getHealth())+" HP");bar.setColor(hp<=.5?BarColor.RED:BarColor.PURPLE);bar.setProgress(Math.max(0,Math.min(1,hp)));bar.setVisible(true);
         }
         fights.keySet().removeIf(id->!seenBoss.contains(id));attacks.entrySet().removeIf(x->x.getValue()<tick);
+        strikes.keySet().removeIf(id->!seen.contains(id));nextAttack.keySet().removeIf(id->!seen.contains(id));
+    }
+    private boolean validTarget(Monster mob,Player player,double range){
+        return player!=null&&!player.isDead()&&combatMode(player)&&near(mob,player,range);
+    }
+    private boolean meleeReach(Monster mob,Player player,CreatureStrike profile){
+        return validTarget(mob,player,18)&&mob.hasLineOfSight(player)
+            &&modelBounds(mob).expand(profile.reach(),.45,profile.reach()).overlaps(player.getBoundingBox());
     }
     private void retaliate(Monster mob){
-        if(mob.getWorld().getDifficulty()==Difficulty.PEACEFUL||p.town()!=null&&p.town().isReadyTown(mob.getWorld()))return;
-        Player target=null;double nearest=18*18;
-        for(Player player:mob.getWorld().getPlayers()){
-            if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE)continue;
-            double distance=player.getLocation().distanceSquared(mob.getLocation());
-            if(distance<nearest){nearest=distance;target=player;}
+        UUID id=mob.getUniqueId();
+        if(mob.getWorld().getDifficulty()==Difficulty.PEACEFUL||p.town()!=null&&p.town().isReadyTown(mob.getWorld())){
+            strikes.remove(id);mob.setTarget(null);return;
         }
-        mob.setTarget(target);
-        if(target==null||!mob.hasLineOfSight(target)||tick<nextAttack.getOrDefault(mob.getUniqueId(),0L))return;
-        org.bukkit.util.BoundingBox body=modelBounds(mob).expand(.7,.45,.7);
-        if(!body.overlaps(target.getBoundingBox()))return;
-        var attack=mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
-        if(attack==null)return;
-        nextAttack.put(mob.getUniqueId(),tick+20);
-        attacks.put(mob.getUniqueId(),tick+8);
-        mob.getWorld().playSound(mob.getLocation(),Sound.ENTITY_PLAYER_ATTACK_STRONG,0.7f,0.9f);
-        target.damage(attack.getValue(),mob);
+        PendingStrike pending=strikes.get(id);
+        if(pending!=null){
+            Player victim=Bukkit.getPlayer(pending.target());
+            if(!validTarget(mob,victim,18)){strikes.remove(id);nextAttack.put(id,tick+pending.profile().recovery());return;}
+            if(tick<pending.landsAt())return;
+            strikes.remove(id);
+            nextAttack.put(id,tick+pending.profile().recovery());
+            if(!meleeReach(mob,victim,pending.profile())){
+                victim.playSound(victim.getLocation(),Sound.ENTITY_PLAYER_ATTACK_NODAMAGE,.55f,1.25f);
+                return;
+            }
+            var damage=mob.getAttribute(Attribute.GENERIC_ATTACK_DAMAGE);
+            if(damage==null)return;
+            resolvingStrike.add(id);
+            try{victim.damage(damage.getValue(),mob);}finally{resolvingStrike.remove(id);}
+            mob.getWorld().playSound(mob.getLocation(),Sound.ENTITY_PLAYER_ATTACK_STRONG,.7f,.9f);
+            return;
+        }
+        Player target=mob.getTarget() instanceof Player previous&&validTarget(mob,previous,18)?previous:null;
+        if(target==null){
+            double nearest=18*18;
+            for(Player player:mob.getWorld().getPlayers()){
+                if(!validTarget(mob,player,18)||!mob.hasLineOfSight(player))continue;
+                double distance=player.getLocation().distanceSquared(mob.getLocation());
+                if(distance<nearest){nearest=distance;target=player;}
+            }
+        }
+        if(mob.getTarget()!=target)mob.setTarget(target);
+        if(target==null||tick<nextAttack.getOrDefault(id,0L))return;
+        String kind=mob.getPersistentDataContainer().getOrDefault(key,PersistentDataType.STRING,"");
+        CreatureStrike profile=CreatureStrike.of(kind);
+        if(!meleeReach(mob,target,profile))return;
+        strikes.put(id,new PendingStrike(target.getUniqueId(),tick+profile.windup(),profile));
+        attacks.put(id,tick+profile.windup()+4);
+        mob.getWorld().spawnParticle(Particle.CRIT,mob.getLocation().add(0,1,0),8,.3,.3,.3,.02);
+        target.playSound(mob.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,.6f,profile.pitch());
     }
     private void fight(Monster m){
         BossFight b=fights.computeIfAbsent(m.getUniqueId(),id->new BossFight(tick));
@@ -270,7 +309,7 @@ final class Creatures implements Listener {
                 Location center=b.center;double radius=b.radius;
                 center.getWorld().spawnParticle(Particle.EXPLOSION_LARGE,center.clone().add(0,.4,0),6,radius/2,.25,radius/2,0);
                 center.getWorld().playSound(center,Sound.ENTITY_GENERIC_EXPLODE,1,0.8f);
-                for(Player player:center.getWorld().getPlayers())if(player.getLocation().distanceSquared(center)<=radius*radius&&combatMode(player)){player.damage(b.phase==2?10:7,m);}
+                for(Player player:center.getWorld().getPlayers())if(player.getLocation().distanceSquared(center)<=radius*radius&&validTarget(m,player,24)&&m.hasLineOfSight(player)){player.damage(b.damage,m);}
                 b.center=null;b.next=tick+(b.phase==2?45:80);
             }else{
                 for(int deg=0;deg<360;deg+=12){double angle=Math.toRadians(deg);b.center.getWorld().spawnParticle(Particle.REDSTONE,b.center.clone().add(Math.cos(angle)*b.radius,.15,Math.sin(angle)*b.radius),1,new Particle.DustOptions(Color.RED,1.5f));}
@@ -278,9 +317,9 @@ final class Creatures implements Listener {
         }
         if(tick<b.next)return;
         Player target=null;
-        for(Player player:m.getWorld().getPlayers())if(near(m,player,13)&&combatMode(player)&&(target==null||player.getLocation().distanceSquared(m.getLocation())<target.getLocation().distanceSquared(m.getLocation())))target=player;
+        for(Player player:m.getWorld().getPlayers())if(validTarget(m,player,13)&&m.hasLineOfSight(player)&&(target==null||player.getLocation().distanceSquared(m.getLocation())<target.getLocation().distanceSquared(m.getLocation())))target=player;
         if(target==null)return;
-        b.circle=!b.circle;b.center=(b.circle?m.getLocation():target.getLocation()).clone();b.radius=b.circle?(b.phase==2?5.5:4.5):3.2;b.hit=tick+30;
+        b.circle=!b.circle;b.center=(b.circle?m.getLocation():target.getLocation()).clone();b.radius=b.circle?(b.phase==2?5.5:4.5):3.2;b.damage=b.phase==2?10:7;b.hit=tick+30;
         attacks.put(m.getUniqueId(),tick+40);
         target.sendMessage(b.circle?"§c[위험] 지면 강타! 빨간 원 밖으로 피하세요.":"§c[위험] 뿌리 폭발! 표시된 범위에서 벗어나세요.");
         m.getWorld().playSound(m.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,1,.6f);
