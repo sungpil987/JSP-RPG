@@ -210,7 +210,8 @@ public final class UiProtocolCheck {
         check(panel.summary(true,2900).amount().equals("3.5"));
         check(panel.summary(false,2900).amount().equals("<0.1"));
         panel.accept("HIT1|O|0.7|1|1",3000);
-        panel.accept("HIT1|I|5.1|1|1",3200);\n        check(panel.hit(false,3200).criticals()==1);
+        panel.accept("HIT1|I|5.1|1|1",3200);
+        check(panel.hit(false,3200).criticals()==1);
         check(panel.summary(true,3200).amount().equals("4.2"));
         check(panel.summary(true,3200).hits()==3&&panel.summary(true,3200).crits()==2);
         check(panel.summary(false,3200).amount().equals("5.1+"));
