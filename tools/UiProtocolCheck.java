@@ -217,9 +217,9 @@ public final class UiProtocolCheck {
         check(panel.summary(false,3200).amount().equals("5.1+"));
         check(panel.summary(true,4600).amount().equals("0.7"));
         check(panel.summary(false,4900).amount().equals("5.1"));
-        check(RpgHud.hitColor(false,1)==0xFFFFCE61);
-        check(RpgHud.hitColor(false,0)==0xFFFF8A86);
-        check(RpgHud.hitColor(true,0)==0xFFA3E2D0);
+        check(CombatPanel.hitColor(false,1)==0xFFFFCE61);
+        check(CombatPanel.hitColor(false,0)==0xFFFF8A86);
+        check(CombatPanel.hitColor(true,0)==0xFFA3E2D0);
         check(panel.summary(true,6000)==null);
         check(CombatPanel.danger(5,20)&&!CombatPanel.danger(6,20)&&!CombatPanel.danger(0,20));
         check(!CombatPanel.danger(Integer.MAX_VALUE,Integer.MAX_VALUE));

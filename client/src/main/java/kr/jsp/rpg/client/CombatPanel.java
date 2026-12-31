@@ -38,7 +38,7 @@ final class CombatPanel {
     }
     private final Window outgoingWindow=new Window(),incomingWindow=new Window();
     Summary summary(boolean outgoing,long now){return (outgoing?outgoingWindow:incomingWindow).read(now);}
-    static boolean danger(int hp,int max){return hp>0&&max>0&&4L*hp<=max;}
+    static int hitColor(boolean outgoing,long criticals){\n        return criticals>0?0xFFFFCE61:(outgoing?0xFFA3E2D0:0xFFFF8A86);\n    }\n\n    static boolean danger(int hp,int max){return hp>0&&max>0&&4L*hp<=max;}
     private Target current;
     private Hit dealt,taken;
     private double previous;
