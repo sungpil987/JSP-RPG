@@ -58,7 +58,7 @@ def main():
         subprocess.run(["java", "-cp", classes, "kr.jsp.rpg.client.UiProtocolCheck"], check=True)
     dungeon_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Dungeon.java").read_text(encoding="utf-8")
     dungeon_contract = [
-        "room(run.slot(),run.wave())",
+        "cleanupSlot(run.slot())",
         "boolean boss=wave==3",
         'default->{Skeleton ranged=world.spawn(spawn,Skeleton.class)',
         "활 파수꾼",
