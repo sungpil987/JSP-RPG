@@ -214,7 +214,7 @@ final class Visuals implements Listener {
     }
     private Player playerTarget(Player viewer){
         Location eye=viewer.getEyeLocation();
-        RayTraceResult hit=viewer.getWorld().rayTraceEntities(eye,eye.getDirection(),18,.35,
+        org.bukkit.util.RayTraceResult hit=viewer.getWorld().rayTraceEntities(eye,eye.getDirection(),18,.35,
             entity->entity instanceof Player other&&other!=viewer&&!other.isDead()&&other.isValid()
                 &&(other.getGameMode()==GameMode.SURVIVAL||other.getGameMode()==GameMode.ADVENTURE));
         return hit!=null&&hit.getHitEntity() instanceof Player other?other:null;
