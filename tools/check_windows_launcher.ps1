@@ -9,7 +9,7 @@ try {
     & $script -PrepareOnly
     if ((Get-Content 'server/eula.txt' -Raw).Trim() -ne 'eula=false') { throw 'Fresh install EULA' }
     if ((Test-Path 'server/paper.jar') -or (Test-Path 'server/plugins/JSP-RPG.jar')) { throw 'EULA gate' }
-    if (!(Select-String 'server/server.properties' 'server-ip=127.0.0.1' -SimpleMatch -Quiet)) { throw 'Fresh install local binding' }
+    if (!(Select-String -Path 'server/server.properties' -Pattern 'server-ip=127.0.0.1' -SimpleMatch -Quiet)) { throw 'Fresh install local binding' }
 
     'eula=true' | Set-Content -Encoding ASCII 'server/eula.txt'
     'server-port=25577' | Set-Content -Encoding ASCII 'server/server.properties'
