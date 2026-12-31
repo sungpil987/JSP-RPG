@@ -185,8 +185,22 @@ async function run() {
             enhanced = true;
         }
     });
-    await until('first hunt fixture mobs', () => bot.nearestEntity(entity => entity.name === 'husk'
-        && entity.position.distanceTo(bot.entity.position) < 3));
+    const nearbyHusks = () => Object.values(bot.entities).filter(entity => entity.name === 'husk'
+        && entity.position.distanceTo(bot.entity.position) < 3).length;
+    await until('all five first hunt fixture mobs', () => nearbyHusks() === 5);
+    await bot.equip(bot.inventory.items().find(item => item.name === 'iron_sword'), 'hand');
+    let slamCount = 0;
+    bot.on('messagestr', message => {
+        const result = message.match(/지면 강타! (\d+)마리 적중/);
+        if (result) slamCount = Number(result[1]);
+    });
+    bot.setControlState('sneak', true);
+    await delay(250);
+    bot.activateItem();
+    await delay(150);
+    bot.setControlState('sneak', false);
+    await until('confirmed ground slam count', () => slamCount >= 5 && nearbyHusks() === 0 && progress === 4);
+    console.log('Ground slam verified five fixture kills and confirmed hit report', slamCount);
     for (let i = 0; i < 60; i++) {
         const enemy = bot.nearestEntity(entity => entity.name === 'husk'
             && entity.position.distanceTo(bot.entity.position) < 3);
