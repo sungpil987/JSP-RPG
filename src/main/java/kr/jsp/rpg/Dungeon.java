@@ -47,6 +47,7 @@ final class Dungeon implements Listener {
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
         if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout("crypt");if(Boolean.getBoolean("jsp.rpg.verify-dungeon-themes"))verifyAllThemesInTemporaryWorld();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
+    boolean active(Player player){return runs.containsKey(player.getUniqueId());}
     private DungeonLoot target(Player player){
         return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
     }

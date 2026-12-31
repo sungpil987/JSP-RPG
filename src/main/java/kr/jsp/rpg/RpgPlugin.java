@@ -277,6 +277,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 if(args.length!=2){p.sendMessage("§e/rpg class warrior|mage|archer|assassin|paladin|necromancer|lancer|monk");return true;}
                 Job j;
                 try{j=Job.valueOf(args[1].toUpperCase(Locale.ROOT));}catch(IllegalArgumentException ex){p.sendMessage("§c잘못된 직업");return true;}
+                if(j!=job(p)&&!canChangeBuild(p))return true;
                 getConfig().set(path(p)+".class",j.name().toLowerCase(Locale.ROOT));dirty=true;flush();
                 State s=state(p);s.mana=Math.min(s.mana,j.max);giveWeapon(p);
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
@@ -333,8 +334,13 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         z.getPersistentDataContainer().set(mobKey,PersistentDataType.BYTE,(byte)type);
         if(type>=2){z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));z.getEquipment().setItemInMainHandDropChance(0);}
     }
-    private static final int[] SKILL_COST={15,30,12,60};
-    private static final int[] SKILL_MS={3000,8000,4000,45000};
+    boolean canChangeBuild(Player p){
+        if(!p.isOnline()||p.isDead())return false;
+        if((dungeon!=null&&dungeon.active(p))||(regions!=null&&regions.travelCooling(p))){
+            p.sendMessage("§c던전 도전 중이거나 전투 후 10초 동안 직업과 전직을 변경할 수 없습니다.");return false;
+        }
+        return true;
+    }
 
     private boolean hasSkillWeapon(Player p){
         ItemStack hand=p.getInventory().getItemInMainHand();
@@ -347,8 +353,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         StringBuilder out=new StringBuilder("SK1|").append(s.mana).append('|').append(level(p))
             .append('|').append(hasSkillWeapon(p)?1:0);
         for(int i=0;i<4;i++){
-            out.append('|').append(SKILL_COST[i]).append('|').append(SKILL_MS[i])
-                .append('|').append(Math.max(0,Math.min(SKILL_MS[i],s.ready[i]-now)));
+            int duration=progression.skillCooldown(i);
+            out.append('|').append(progression.skillCost(p,i)).append('|').append(duration)
+                .append('|').append(Math.max(0,Math.min(duration,s.ready[i]-now)));
         }
         return out.toString();
     }
@@ -366,11 +373,11 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private void cast(Player p,int i){
         if(p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
         if(i!=2&&!hasSkillWeapon(p)){p.sendMessage("§c장비의 직업 또는 레벨 조건을 충족하지 못했습니다.");return;}
-        State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=SKILL_COST[i];
+        State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=progression.skillCost(p,i);
         if(i==3&&level(p)<10){p.sendMessage("§c궁극기는 Lv.10에 해금됩니다.");return;}
         if(now<s.ready[i]){p.sendMessage("§c재사용 대기 "+((s.ready[i]-now+999)/1000)+"초");return;}
         if(s.mana<cost){p.sendMessage("§c마나 부족");return;}
-        s.mana-=cost;s.ready[i]=now+SKILL_MS[i];
+        s.mana-=cost;s.ready[i]=now+progression.skillCooldown(i);
         if(i==2){
             Vector v=p.getLocation().getDirection().setY(0);if(v.lengthSquared()<.001)v=new Vector(0,0,1);
             p.setVelocity(v.normalize().multiply(1.05).setY(.15));s.evadeUntil=now+450;
