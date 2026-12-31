@@ -173,6 +173,10 @@ async function run() {
     assert(sword, 'Missing starter sword');
     await bot.equip(sword, 'hand');
     await until('dungeon mob damages the player', () => bot.health < 20 && incoming);
+    // Keep the protocol fixture alive after proving incoming damage; this only
+    // protects the CI bot and does not change the server's combat rules.
+    bot.chat('/effect give @s resistance 10 4 true');
+    await delay(250);
     for (let attempt = 0; attempt < 8 && !outgoing; attempt++) {
         const enemy = bot.nearestEntity(entity => entity.name === 'zombie'
             && entity.position.distanceTo(bot.entity.position) < 3);
