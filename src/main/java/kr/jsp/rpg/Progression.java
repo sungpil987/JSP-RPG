@@ -39,11 +39,22 @@ final class Progression {
         i.setItem(4,icon(0,"§6"+title(a)+" · 스킬 포인트 "+points(a),"§7레벨당 1점 · 직업별 독립 성장"));
         String[] names={p.primary(a),p.secondary(a),ultimate(a),"직업 숙련"};
         String[] controls={"우클릭 · "+costLine(a,0),"Shift+우클릭 · "+costLine(a,1),"Shift+F · "+costLine(a,3)+" · Lv.10","상시 패시브"};
-        for(int j=0;j<4;j++)i.setItem(10+j*2,icon(j==0?3:j==1?8:j==2?6:1,"§e"+names[j]+" §f"+rank(a,j)+"/5","§7"+controls[j],j==3?"§7"+passive(a):"§7랭크당 스킬 피해 +12%",j==3?"§7랭크당 피해 +2.5%, 치명타 +1%":"§7클릭하여 강화",j==3?"§73랭크부터 마나 회복 +1":"§7필요 포인트 1"));
+        SkillStyle style=SkillStyle.of(job(a));
+        for(int j=0;j<4;j++){
+            var lore=new ArrayList<String>();
+            lore.add("§7"+controls[j]);
+            if(j==0){lore.add("§f"+style.primaryDescription());if(job(a)==4||job(a)==5)lore.add("§a체력 2 회복");}
+            if(j==1){lore.add("§f"+style.secondaryDescription());lore.add("§b"+style.secondaryEffect());}
+            if(j==2)lore.add(job(a)==2||job(a)==6?"§f직선 관통 · 20블록":"§f3단계 파동 · 최종 반경 6.6블록");
+            lore.add(j==3?"§7"+passive(a):"§7랭크당 스킬 피해 +12%");
+            lore.add(j==3?"§7랭크당 피해 +2.5%, 치명타 +1%":"§7클릭하여 강화 · 필요 포인트 1");
+            if(j==3)lore.add("§73랭크부터 마나 회복 +1");
+            i.setItem(10+j*2,icon(j==0?3:j==1?8:j==2?6:1,"§e"+names[j]+" §f"+rank(a,j)+"/5",lore.toArray(String[]::new)));
+        }
         i.setItem(21,icon(2,"§6"+BRANCH[job(a)][0]+(branch(a)==1?" §a[선택]":""),"§7Lv.10 전직 · 스킬 피해 +15%","§e"+skillName(a,TalentProfile.focus(job(a),1))+" 피해 추가 +15%p","§7클릭하여 선택"));
         i.setItem(23,icon(5,"§6"+BRANCH[job(a)][1]+(branch(a)==2?" §a[선택]":""),"§7Lv.10 전직 · 초당 MP +2, 피해 감소 +8%p","§e"+skillName(a,TalentProfile.focus(job(a),2))+" 마나 소모 -20% (올림)","§7클릭하여 선택"));
         i.setItem(31,icon(7,"§e스킬 포인트 초기화","§7무료 · Shift+클릭으로 확인"));
-        i.setItem(33,icon(9,"§b회피","§7F · "+costLine(a,2)));
+        i.setItem(33,icon(9,"§b회피","§7F / V(Fabric) · "+costLine(a,2),"§7바라보는 수평 방향으로 이동","§a0.45초간 전투 피해 회피"));
     }
     boolean click(Player a,int slot){
         if((slot==21||slot==23||slot==31)&&!p.canChangeBuild(a))return false;

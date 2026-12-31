@@ -392,21 +392,16 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         }
         double dmg=((i==0?7:i==1?12:28)+Math.min(level(p),100)*.45)*progression.skillMultiplier(p,i);
         if(i==3){ultimate(p,j,dmg);return;}
+        SkillStyle style=SkillStyle.of(j.ordinal());
         if(i==0){
-            switch(j){
-                case WARRIOR -> arc(p,5,dmg,Particle.SWEEP_ATTACK);
-                case MAGE -> ray(p,13,dmg,Particle.FLAME);
-                case ARCHER -> ray(p,18,dmg,Particle.CRIT);
-                case ASSASSIN -> {ray(p,6,dmg+2,Particle.SMOKE_NORMAL);}
-                case PALADIN -> {arc(p,5,dmg,Particle.END_ROD);heal(p,2);}
-                case NECROMANCER -> {ray(p,12,dmg,Particle.SOUL_FIRE_FLAME);heal(p,2);}
-                case LANCER -> ray(p,9,dmg+2,Particle.CRIT);
-                case MONK -> arc(p,4,dmg,Particle.CRIT_MAGIC);
-            }
+            Particle particle=switch(j){case WARRIOR->Particle.SWEEP_ATTACK;case MAGE->Particle.FLAME;case ARCHER,LANCER->Particle.CRIT;case ASSASSIN->Particle.SMOKE_NORMAL;case PALADIN->Particle.END_ROD;case NECROMANCER->Particle.SOUL_FIRE_FLAME;case MONK->Particle.CRIT_MAGIC;};
+            if(style.primaryRay())ray(p,style.primaryRange(),dmg+style.primaryBonus(),particle);
+            else arc(p,style.primaryRange(),dmg+style.primaryBonus(),particle);
+            if(j==Job.PALADIN||j==Job.NECROMANCER)heal(p,2);
         }else{
             Particle particle=switch(j){case WARRIOR->Particle.CRIT;case MAGE->Particle.SNOWFLAKE;case ARCHER->Particle.CRIT_MAGIC;case ASSASSIN->Particle.SPELL_MOB;case PALADIN->Particle.END_ROD;case NECROMANCER->Particle.SOUL;case LANCER->Particle.SWEEP_ATTACK;case MONK->Particle.CLOUD;};
-            Location center=j==Job.ARCHER?groundAim(p,5):p.getLocation();
-            List<Monster> targets=area(p,center,4.5,dmg,particle);
+            Location center=style.secondaryOffset()>0?groundAim(p,style.secondaryOffset()):p.getLocation();
+            List<Monster> targets=area(p,center,style.secondaryRadius(),dmg*style.secondaryMultiplier(),particle);
             if(j==Job.PALADIN){heal(p,5);effect(p,org.bukkit.potion.PotionEffectType.DAMAGE_RESISTANCE,100,0);}
             if(j==Job.NECROMANCER)heal(p,4);
             if(j==Job.MONK)effect(p,org.bukkit.potion.PotionEffectType.SPEED,100,0);

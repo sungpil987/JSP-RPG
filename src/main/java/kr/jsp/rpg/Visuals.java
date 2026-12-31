@@ -289,7 +289,7 @@ final class Visuals implements Listener {
             if(page.equals("first")){
                 i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7RPG 몬스터 5마리 처치",p.town().firstHuntStatus(player),"§7보상: 강화 가능한 직업 무기와 재료"));
                 i.setItem(13,button(11,"§a안개 숲으로 이동","§7Lv.1 사냥터 · 장비와 경험치 획득"));
-                i.setItem(15,button(3,"§d전투 조작법","§7직업 스킬과 회피 조작 확인"));
+                i.setItem(15,button(3,"§d전투 조작법","§7R / 우클릭: 주력기","§7G / Shift+우클릭: 보조기","§7V / F: 회피","§7X / Shift+F: 궁극기 · Lv.10","§e클릭: 스킬 성장과 실제 범위 확인"));
                 i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장"));
                 i.setItem(22,button(14,"§5첫 던전 도전","§7봉인 던전 메뉴에서 일반 난이도 선택"));
                 i.setItem(24,button(6,"§b리소스팩 다시 받기","§7모델이 기본 외형으로 보일 때 사용"));

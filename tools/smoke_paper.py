@@ -128,7 +128,7 @@ def main():
     if missing_creature:
         raise SystemExit("Creature diagnostics regression guard failed: " + ", ".join(missing_creature))
     plugin_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "RpgPlugin.java").read_text(encoding="utf-8")
-    skill_contract = ["castState.castEpoch!=epoch", "states.get(p.getUniqueId())!=castState", "onSkillTeleport(PlayerTeleportEvent e)", "groundAim(p,5)", "skillSound(j)", "combatMode(p)"]
+    skill_contract = ["castState.castEpoch!=epoch", "states.get(p.getUniqueId())!=castState", "onSkillTeleport(PlayerTeleportEvent e)", "groundAim(p,style.secondaryOffset())", "skillSound(j)", "combatMode(p)"]
     if any(marker not in plugin_source for marker in skill_contract):
         raise SystemExit("Skill lifecycle regression")
     if "creatures.diagnostic(p)" not in plugin_source:
