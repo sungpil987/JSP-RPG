@@ -176,6 +176,17 @@ These conservative estimates are against the full requested game, not percentage
 
 ## January 1 first-play readiness gates
 
+### 2027-01-01 첫 플레이 기준판 0.120.0
+
+테스트 기준은 [실행 52927288988](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988)의 [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18314835615)와 [선택 Fabric 클라이언트](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18313868161)로 유지한다. 이후 빌드와 섞지 않는다. Java 테스트 34개 통과. 아래 항목은 실제 PC에서 확인할 순서다.
+
+1. 기존 서버는 콘솔에서 `stop`으로 종료한다. 기존 폴더는 그대로 두고 새 폴더에 서버 ZIP 전체를 푼다. 새 캐릭터로 진행한다.
+2. Windows 64비트 Java 17에서 `start.bat` 실행 후 약관에 동의할 경우에만 `server/eula.txt`를 `eula=true`로 수정하고 재실행한다. 콘솔에 Done이 뜨면 Java Edition 1.20.1에서 `127.0.0.1:25565`에 접속하고 서버 리소스팩을 허용한다.
+3. Shift+Q → 첫 모험 안내 → 첫 번째 사냥 수락 → 안개 숲. 마을 밖에서 자연 생성된 RPG 몬스터를 상대로 무기 외형, 양방향 피해와 숫자, 5마리 처치 진행을 확인한다. 길드 보상 수령 후 공방에서 보상 무기 강화를 시도한다.
+4. 선택 검사로 Fabric Loader 0.15.11과 Fabric API 0.92.2+1.20.1을 사용한 별도 1.20.1 프로필의 mods 폴더에 API와 클라이언트 JAR을 넣는다. J 화면과 HUD, 한글 잘림, 일반 던전 보스전을 확인한다. 자동 검사는 사냥과 던전 일부에 테스트용 조건을 사용했다.
+5. 종료 후 서버 콘솔에서 `stop`을 입력하고 저장 종료를 기다린다. 재실행해 장비와 골드를 확인한다. 문제 발생 시 재시작 전에 화면과 `server/logs/latest.log`를 따로 보관한다.
+
+
 The 0.120.0 build passed nine of ten first-play checks. The remaining check requires a real Windows client.
 
 | Gate | Evidence |
