@@ -161,8 +161,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.120.3 Fabric 궁수 탄약 HUD | CI 통과 · 실화면 대기 | 0.120.2 액션바 탄약 피드백을 전용 클라이언트의 신분 패널에도 연결했다. 서버는 기존 SYNC 길이와 저장 데이터를 바꾸지 않고 AMMO 수량 보조 패킷을 전송하며, 비궁수는 -1로 숨긴다. Actions 52962393415에서 Java 17 빌드·테스트 34개(실패 0), Fabric 클라이언트, Paper 기동·마을/던전/리소스팩/48개 무기 바인딩/플레이어 백업과 자동 접속의 활 발사·탄약 HUD 회귀를 확인했다. 실제 Fabric 화면 크기·발사 후 갱신·재접속 가독성은 내일 클라이언트에서 확인한다. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415/artifacts/18328459344) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415/artifacts/18329050991) |
 | 0.120.4 탄약 동기화 수정 | CI 통과 · 실화면 대기 | 0.120.3 자동 접속 검사는 액션바만 확인했다. Fabric이 임시 객체에 버리던 수량을 현재 세션에 적용하고 상점·HUD 집계 통일. Paper 채널에서 궁수 선택·재선택·발사·전사 변경 16→16→15→숨김, 보급 구매와 재시작 확인. 클라이언트 수신 로직 별도 검사 통과. 보조 손 소진 안내와 실제 표시 확인 필요. 전체 약 50% 유지. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18328683542) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18329366076) |
 | 0.121.0 공방 가방 | CI 통과 · 실화면 대기 | 가방 36칸에서 장비와 다음 강화 비용·확률을 확인하고 손에 든 아이템과 교환. Paper 자동 접속에서 길드 보상 후 명령어 없이 공방 진입, 취소·선택 시 재화 표시 유지, 미리보기 문구 미혼입, +1 공격력 3→5, 재접속·정상 재시작 보존 확인. Java 34개, Windows 런처, Fabric 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330543208) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330593958) |
-
-| 0.122.0 공방 장비 보호 | 검증 중 | 가방 우클릭과 손 장비 잠금, 분해 수량 표시. |
+| 0.122.0 공방 장비 보호 | CI 통과 · 실화면 대기 | Paper 가방 우클릭 잠금, 손 장비 잠금 해제·재잠금, 판매·분해 차단, 잠금 상태 +1 강화(공격 4→6), 재접속 후 잠금 확인. 분해 수량 표시 추가. Java 34개, Windows 준비, Fabric 빌드 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093/artifacts/18331694459) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093/artifacts/18331727499) |
 
 ## Estimated completion by area
 
@@ -172,12 +171,14 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 36% |
 | Combat and classes | 29% |
-| Equipment and economy | 47% |
+| Equipment and economy | 48% |
 | Art, HUD, and client experience | 33% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
+
+0.122.0 장비·경제 추정 47% → 48%. Fabric 없이도 장비 보호부터 강화와 재접속까지 검증했다. 전체 추정 약 50% 유지.
 
 0.121.0 장비·경제 추정 46% → 47%. 기존 테스트의 직접 장착과 /rpg gear 명령을 실제 공방 가방 선택과 모루 클릭으로 대체했다. 전체 약 50%는 이전의 독립적인 범위 추정치이며 분야 평균이나 테스트 통과율이 아니다. 아직 직접 플레이와 가방 만석 교환, 다른 직업·잠금 장비, 재련 대기 상태를 확인해야 한다.
 
