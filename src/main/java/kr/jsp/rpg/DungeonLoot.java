@@ -31,6 +31,8 @@ enum DungeonLoot {
         return 2;
     }
 
+    static String odds(boolean hard){return hard?"영웅 74% · 전설 22% · 신화 4%":"희귀 40% · 영웅 45% · 전설 13% · 신화 2%";}
+
     record Reward(int xp,int gold,int shards){
         static Reward of(boolean hard,boolean first){
             return new Reward(hard?750:500,(hard?400:100)+(first?150:0),(hard?10:5)+(first?3:0));

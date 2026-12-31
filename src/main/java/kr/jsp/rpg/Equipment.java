@@ -96,15 +96,17 @@ final class Equipment implements Listener {
         gold(p,switch(tier){case 3->100;case 2->35;case 1->18;default->5;});
         var r=ThreadLocalRandom.current();
         if(tier>=2||r.nextDouble()<(tier==1?.45:.12))give(p,shards(tier==3?5:tier==2?2:1));
-        double chance=switch(tier){case 3->1;case 2->.55;case 1->.30;default->.07;};
-        if(r.nextDouble()>=chance)return;
-        int roll=r.nextInt(1000);
-        int rank=tier==3?(roll<20?5:roll<150?4:roll<600?3:2):
-                 tier==2?(roll<20?4:roll<180?3:roll<600?2:1):
-                 tier==1?(roll<40?3:roll<230?2:roll<600?1:0):
-                 (roll<20?2:roll<250?1:0);
+        String pityPath=plugin.playerPath(p)+".loot.streak.tier"+tier;
+        int misses=FieldLoot.streak(tier,plugin.getConfig().getInt(pityPath,0));
+        if(!FieldLoot.drops(tier,misses,r.nextInt(100))){
+            if(FieldLoot.guarantee(tier)>1){plugin.getConfig().set(pityPath,misses+1);plugin.changed();}
+            return;
+        }
+        boolean guaranteed=FieldLoot.guarantee(tier)>1&&misses+1>=FieldLoot.guarantee(tier);
+        if(FieldLoot.guarantee(tier)>1){plugin.getConfig().set(pityPath,0);plugin.changed();}
+        int rank=FieldLoot.rank(tier,r.nextInt(1000));
         ItemStack i=create(p,rank,tier);
-        give(p,i);p.sendMessage("§6◆ 전리품 획득: "+i.getItemMeta().getDisplayName());
+        give(p,i);p.sendMessage("§6◆ "+(guaranteed?"연속 사냥 보장":"전리품 획득")+": "+i.getItemMeta().getDisplayName());
         if(rank>=3)p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,0.8f,1.4f);
     }
     ItemStack forgeArmor(HuntForge.Recipe recipe){
@@ -397,6 +399,7 @@ final class Equipment implements Listener {
         };
         ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();var d=m.getPersistentDataContainer();
         d.set(rarity,PersistentDataType.INTEGER,rank);d.set(upgrade,PersistentDataType.INTEGER,0);
+        d.set(gearUid,PersistentDataType.STRING,UUID.randomUUID().toString());
         d.set(req,PersistentDataType.INTEGER,tier==3?5:tier==2?3:1);
         d.set(slot,PersistentDataType.STRING,switch(kind){
             case 0->"무기";case 1->"투구";case 2->"갑옷";case 3->"각반";case 4->"장화";

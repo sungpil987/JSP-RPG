@@ -87,7 +87,8 @@ final class Dungeon implements Listener {
             "§6장비 보상 · "+loot.title,List.of(run==null?"§e클릭하여 보상 종류 변경":"§7입장할 때 선택한 보상",
                 "§7클리어 시 선택한 종류에서 장비 1개 확정",
                 "§7"+((run==null?hard:run.hard())?"영웅":"희귀")+" ~ 신화 · 경험치 "+preview.xp(),
-                "§7골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
+                "§7"+DungeonLoot.odds(run==null?hard:run.hard()),
+                "§7장비 필요 레벨 5 · 골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
                 "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
         inv.setItem(6,inbox.icon(player));
         inv.setItem(15,icon(Material.OAK_DOOR,run==null&&!pending?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(pending?"§7저장된 귀환 위치로 다시 이동합니다.":run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
