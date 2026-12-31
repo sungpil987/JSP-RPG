@@ -121,6 +121,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.67.0 장신구 외형 바인딩 | CI 통과 | 반지·목걸이·망토별 Game-icons.net 아이콘 모델과 서버 CMD 연결, 기존 장착품의 팩 전송 시 자동 CMD 보정. Actions 52742271882 및 52744384301에서 Paper/Fabric 빌드, Paper 기동·기존 자원 smoke·장신구 모델 경로 검사 통과. 클라이언트에서 손/인벤토리 표시와 크기는 미검증. |
 | 0.66.0 장신구·방어구 세트 효과 | CI 통과 | [Actions run 52734987510](https://github.com/sungpil987/JSP-RPG/actions/runs/52734987510)에서 Fabric 클라이언트 빌드와 Java 17 Paper 플러그인 빌드, Paper 1.20.1 기동·던전 방 생성·마을 임포트·HTTP 리소스팩·48개 무기 바인딩·플레이어 데이터 백업 검사를 통과. 장착 중인 무기·방어구·장신구에서 세트 ID를 합산해 2부위/4부위 효과를 계산하고, 제작 장신구 세 종류에 각각 석실 수호·황혼 감시자·봉인 파수 세트를 부여. 공격·치명타·방어 및 받는 피해 경감에 보너스를 연결하고 장비 설명에 활성 효과를 표시. 기존 아이템과 플레이어 저장 구조는 유지. 실제 조합별 수치, 교체 즉시 갱신, 장착/재접속 뒤 효과 유지 및 HUD 설명은 클라이언트 플레이 검증 대기. 외부 에셋 없음. 서버: [artifact 18234895395](https://github.com/sungpil987/JSP-RPG/actions/runs/52734987510/artifacts/18234895395), Fabric: [artifact 18233413812](https://github.com/sungpil987/JSP-RPG/actions/runs/52734987510/artifacts/18233413812). |
 | 0.65.0 던전 증표 장신구 제작 | CI 통과 | [Actions run 52731581649](https://github.com/sungpil987/JSP-RPG/actions/runs/52731581649)에서 Java 17 Paper/Fabric 빌드와 Paper 1.20.1 기동·던전/마을/팩/48개 무기/백업 smoke, Java 테스트 8개 및 제작 회귀 가드를 통과. 대장간 GUI에서 침묵 석실 증표로 봉인 반지(골드 120·결정 6), 이끼 성소 증표로 목걸이(골드 150·결정 8), 잿불 요새 증표로 망토(골드 180·결정 10)를 확정 제작. 각 증표·골드·결정·빈 인벤토리 칸을 소비 전에 확인하고, 희귀 등급 고정 옵션과 개별 PDC UUID로 제작품을 구분. 기존 무작위 장신구 전리품도 유지. 실제 메뉴 클릭·소비·제작품 장착 및 재접속은 플레이 확인 대기. 외부 에셋 없음. 서버: [artifact 18231844375](https://github.com/sungpil987/JSP-RPG/actions/runs/52731581649/artifacts/18231844375), Fabric: [artifact 18232743564](https://github.com/sungpil987/JSP-RPG/actions/runs/52731581649/artifacts/18232743564).
+| 0.89.0 장인의 축복 | CI 통과 · 실플레이 대기 | Java 17 테스트 21개·Paper 기동·Fabric 패키지 검사 통과. 공방 강화 능력치·비용·부족분·최대 시도 수 안내, 장비별 실패 보정, 재련 잠금 및 장비 변경 차단. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385/artifacts/18289474201) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385/artifacts/18288104109) |
 
 ## Estimated completion by area
 
@@ -130,14 +131,14 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
 | Combat and classes | 27% |
-| Equipment and economy | 35% |
+| Equipment and economy | 37% |
 | Art, HUD, and client experience | 33% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 20% |
 | **Overall** | **About 50%** |
 
-The 0.88 estimate rises to 50% for persistent dungeon reward overflow and a claim control. Live dungeon completion, claims and abrupt shutdown recovery remain separate checks. The estimate covers implemented scope.
+0.89 keeps the overall scope estimate at 50%. Equipment and economy move from 35% to 37% for bounded upgrade costs, stat previews and item safeguards. Area estimates are independent, not averaged. No new terrain or client artwork.
 
 ## World and story configuration
 
@@ -169,6 +170,8 @@ Use `/rpg town npc guide|smith|merchant|guild` as an operator while standing on 
 The generation switch is optional. Leave it on while using the bundled frontier. Disabling it skips the bundled frontier load/build path, so point all replaced zones at existing worlds. The custom anchor supports travelling, regional mobs and story objectives, while bundled lodge, ruin and guardian placement still depends on the generated frontier. Full configurable placement for those features is future work.
 
 ## Next work
+
+**0.89 workshop acceptance** — Paper startup exercises a forged weapon through +10 with worst rolls and item serialization between attempts. Separately, 3,400 roll cases give a +0 to +10 ceiling of 4,840 G and 259 shards. Test live with a legacy item, a mixed-stat cloak and a locked weapon. Compare preview and combat stats, check both shortfalls, switch items and double-click, verify one charge only, reconnect after a miss and verify +15 percentage points per failure (cap 100%), reset on success, and no charge at +10. Shift-left confirms reroll or salvage. Check fixed-stat recipe items before expanding rerolls to offer a keep-or-replace choice. Keep terrain deferred.
 
 **0.88 dungeon reward inbox acceptance** — Clear a dungeon with a full bag and confirm excess gear, upgrade shards and the theme trophy appear in 던전 보상함. Gold and XP are credited during the clear. Free part of a stack or an inventory slot, left-click the inbox and verify that only the items that fit move out. Reconnect and restart normally, then check the remainder, item metadata and retaking the trophy at the exchange. Check multiple players independently. The existing YAML config and Minecraft inventory save separately, so abrupt shutdown recovery during the claim is unverified. The new menu icon is [Locked Chest by Lorc](https://game-icons.net/1x1/lorc/locked-chest.html), CC BY 3.0, recolored gold from the pinned Game-icons.net source.
 
