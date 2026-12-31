@@ -140,7 +140,7 @@ def main():
         raise SystemExit("UI reply must only reach its owner")
     if '"SYNC7".equals(request)' not in bridge_source or 'fields.add(equipped(plugin.equipment().accessoryForClient' not in bridge_source:
         raise SystemExit("Accessory SYNC7 contract regression")
-    accessory_craft_contract = ['private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals)', 'trophyCount(p,theme)<1', 'gold(p)<cost||count(p)<crystals', 'p.getInventory().firstEmpty()<0', 'consumeTrophy(p,theme)', 'private ItemStack craftedAccessory(String target,String title)', 'UUID.randomUUID().toString()', 'inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작"', 'inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작"', 'inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작"', 'clicked==18||clicked==20||clicked==24']
+    accessory_craft_contract = ['private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals)', 'trophyCount(p,theme)<1', 'gold(p)<cost||count(p)<crystals', 'give(p,item)', 'commitWorkshop(p)', 'consumeTrophy(p,theme)', 'private ItemStack craftedAccessory(String target,String title)', 'UUID.randomUUID().toString()', 'inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작"', 'inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작"', 'inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작"', 'clicked==18||clicked==20||clicked==24']
     missing_craft = [marker for marker in accessory_craft_contract if marker not in equipment_source]
     if missing_craft:
         raise SystemExit("Accessory crafting regression: " + ", ".join(missing_craft))

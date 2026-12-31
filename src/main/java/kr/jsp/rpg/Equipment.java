@@ -76,6 +76,7 @@ final class Equipment implements Listener {
     private long gold(Player p){return Math.max(0,plugin.getConfig().getLong(plugin.playerPath(p)+".gold",0));}
     private void gold(Player p,long delta){plugin.getConfig().set(plugin.playerPath(p)+".gold",Math.max(0,Math.min(1000000000L,gold(p)+delta)));plugin.changed();}
     private void give(Player p,ItemStack i){plugin.dungeon().inbox().deliver(p,i);}
+    private void commitWorkshop(Player p){p.saveData();plugin.saveNow();}
     ItemStack shards(int amount){
         ItemStack i=new ItemStack(Material.AMETHYST_SHARD,amount);ItemMeta m=i.getItemMeta();
         m.setDisplayName("§d강화 결정");m.setLore(List.of("§7장비 강화와 재련에 사용"));m.getPersistentDataContainer().set(shard,PersistentDataType.INTEGER,1);i.setItemMeta(m);return i;
@@ -721,6 +722,7 @@ final class Equipment implements Listener {
         if(paid){gold(p,-Reforge.GOLD);spend(p,Reforge.SHARDS);}
         p.getInventory().setItemInMainHand(result);
         menu.quotedItem=result.clone();
+        commitWorkshop(p);
         p.sendMessage(paid?"§6재련 후보 저장 · -60 G / 결정 -3":slot==11?"§f기존 옵션 유지":"§a새 옵션 적용 완료");
         showReforge(menu,p,result);
     }
@@ -832,6 +834,7 @@ final class Equipment implements Listener {
         if(next==null){player.sendMessage("§c결정을 받을 공간이 부족합니다.");return;}
         inventory.setStorageContents(next);
         if(!salvage)awardGold(player,current.gold());
+        commitWorkshop(player);
         player.sendMessage("§a장비 "+current.items().size()+"개 "+(salvage?"분해 · 결정 +"+current.shards():"판매 · +"+current.gold()+" G"));
         drawBatch(player,menu);
     }
@@ -963,6 +966,7 @@ final class Equipment implements Listener {
         spend(player,result.shards());
         inventory.setItem(menu.quotedSlot,result.source());
         inventory.setItem(menu.targetSlot,result.target());
+        commitWorkshop(player);
         player.playSound(player.getLocation(),Sound.BLOCK_ANVIL_USE,.7f,1.35f);
         player.sendMessage("§a강화 계승 완료 §7(-"+result.gold()+" G · 결정 -"+result.shards()+"개)");
         reopen(player);
@@ -1005,7 +1009,7 @@ final class Equipment implements Listener {
         menu.quotedItem=null;
         player.getInventory().setItemInMainHand(null);
         awardGold(player,price);
-        plugin.saveConfig();
+        commitWorkshop(player);
         player.playSound(player.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.65f,1.1f);
         player.sendMessage("§a장비 판매 완료 §e+"+price+" G");
         reopen(player);
@@ -1030,9 +1034,9 @@ final class Equipment implements Listener {
             "§7좌클릭 · 공격 / 방어 / 치명타 선택","§7후보 생성 60 G · 결정 3개","§e기존 옵션 유지 또는 새 옵션 적용"));
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해","§7Shift+좌클릭: 손에 든 장비 분해","§7장비는 사라지고 강화 결정 획득"));
         inv.setItem(16,button(Material.GOLD_INGOT,"§6보유 재화","§e골드: "+gold(p),"§d강화 결정: "+count(p)));
-        inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7재료: 침묵 석실 증표 1개","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%"));
-        inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7재료: 이끼 성소 증표 1개","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%"));
-        inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작","§7재료: 잿불 요새 증표 1개","§7골드 180 · 강화 결정 10개","§a공격 +2 · 방어 +4 · 치명타 +4%"));
+        inv.setItem(18,button(Material.GOLD_NUGGET,"§9봉인 반지 제작","§7석실 증표 "+trophyCount(p,"crypt")+"/1","§7골드 120 · 강화 결정 6개","§a공격 +4 · 치명타 +9%","§7필요 레벨 5 · Shift+좌클릭으로 제작"));
+        inv.setItem(20,button(Material.AMETHYST_SHARD,"§b이끼 목걸이 제작","§7이끼 증표 "+trophyCount(p,"grove")+"/1","§7골드 150 · 강화 결정 8개","§a방어 +5 · 치명타 +5%","§7필요 레벨 5 · Shift+좌클릭으로 제작"));
+        inv.setItem(24,button(Material.PHANTOM_MEMBRANE,"§6잿불 망토 제작","§7잿불 증표 "+trophyCount(p,"ember")+"/1","§7골드 180 · 강화 결정 10개","§a공격 +2 · 방어 +4 · 치명타 +4%","§7필요 레벨 5 · Shift+좌클릭으로 제작"));
         inv.setItem(25,workshopIcon(9104,"§6강화 계승","§7손에 든 강화 장비를 같은 부위의 +0 장비로 계승"));
         inv.setItem(23,workshopIcon(9120,"§6장비 일괄 정리","§7가방 속 장비 선별 · 예상 수익 확인"));
         inv.setItem(22,button(Material.BOOK,"§f능력치 확인","§7클릭: 현재 장비 능력치"));
@@ -1057,6 +1061,8 @@ final class Equipment implements Listener {
         if(clicked==26){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline())plugin.visuals().open(p,"main");});return;}if(clicked==22){stats(p);return;}
         if(clicked==15){sell(p,menu,e);return;}
         if(clicked==18||clicked==20||clicked==24){
+            if(e.getClick()!=ClickType.SHIFT_LEFT){p.sendMessage("§eShift+좌클릭으로 제작을 확정하세요.");return;}
+            if(p.isDead()||(p.getGameMode()!=GameMode.SURVIVAL&&p.getGameMode()!=GameMode.ADVENTURE))return;
             String target=clicked==18?"반지":clicked==20?"목걸이":"망토";
             String theme=clicked==18?"crypt":clicked==20?"grove":"ember";
             String title=clicked==18?"봉인 반지":clicked==20?"이끼 목걸이":"잿불 망토";
@@ -1082,7 +1088,7 @@ final class Equipment implements Listener {
         if(clicked!=10&&isLocked(item)){p.sendMessage("§c잠금 장비는 재련하거나 분해할 수 없습니다.");return;}
         if(clicked==14){
             menu.quotedItem=null;
-            p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));p.sendMessage("§a장비 분해 완료");reopen(p);return;
+            p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));commitWorkshop(p);p.sendMessage("§a장비 분해 완료");reopen(p);return;
         }
         if(clicked==10&&u>=10){p.sendMessage("§c최대 강화입니다.");return;}
         Enhancement q=quote(item);
@@ -1094,6 +1100,7 @@ final class Equipment implements Listener {
         menu.quotedItem=null;
         gold(p,-cost);spend(p,crystals);
         p.getInventory().setItemInMainHand(result);
+        commitWorkshop(p);
         p.sendMessage(message+" §7(-"+cost+" G · 결정 -"+crystals+")");
         if(success)p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.6f,1.4f);
         reopen(p);
@@ -1115,11 +1122,12 @@ final class Equipment implements Listener {
     private void craftAccessory(Player p,String target,String theme,String title,long cost,int crystals){
         if(trophyCount(p,theme)<1){p.sendMessage("§c해당 테마 던전 증표가 필요합니다.");return;}
         if(gold(p)<cost||count(p)<crystals){p.sendMessage("§c골드 또는 강화 결정이 부족합니다.");return;}
-        if(p.getInventory().firstEmpty()<0){p.sendMessage("§c제작 전에 가방에 빈 슬롯을 하나 확보하세요.");return;}
+        // Prepare the item before consuming the materials; overflow uses the shared inbox.
+        ItemStack item=craftedAccessory(target,title);
         if(!consumeTrophy(p,theme)){p.sendMessage("§c던전 증표를 확인할 수 없습니다. 다시 시도하세요.");return;}
         gold(p,-cost);spend(p,crystals);
-        ItemStack item=craftedAccessory(target,title);
-        p.getInventory().addItem(item);
+        give(p,item);
+        commitWorkshop(p);
         p.playSound(p.getLocation(),Sound.BLOCK_ANVIL_USE,.8f,1.25f);
         p.sendMessage("§a[대장간] §f"+item.getItemMeta().getDisplayName()+"§f 제작 완료");
     }
