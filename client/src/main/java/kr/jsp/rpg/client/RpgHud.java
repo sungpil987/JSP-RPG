@@ -28,12 +28,13 @@ final class RpgHud {
         int panelFloor=stripTop-(effects?27:0);
         boolean canLower=panelFloor>=190;
         if(cfg.showIdentity){
-            int panelW=W<460?132:150,identityH=d.ammo>=0?52:38;
+            int panelW=W<460?132:150,identityH=53+(d.ammo>=0?15:0);
             int y=cfg.statusBottom&&canLower?panelFloor-(identityH+8):12;
             c.fill(12,y,12+panelW,y+identityH,0xB516120D);c.fill(12,y,12+panelW,y+1,0xFFE0BD78);
             c.drawTextWithShadow(font,font.trimToWidth("Lv."+d.level+"  "+d.job,panelW-18),21,y+7,0xFFFFD98D);
             c.drawTextWithShadow(font,font.trimToWidth(String.format("%,d G",d.gold),panelW-18),21,y+22,0xFFE8DFCE);
-            if(d.ammo>=0)c.drawTextWithShadow(font,font.trimToWidth("화살 "+d.ammo+"개",panelW-18),21,y+37,0xFFFFC45E);
+            c.drawTextWithShadow(font,font.trimToWidth("강화 결정 "+d.shards+"개",panelW-18),21,y+37,0xFFD7A8E8);
+            if(d.ammo>=0)c.drawTextWithShadow(font,font.trimToWidth("화살 "+d.ammo+"개",panelW-18),21,y+52,0xFFFFC45E);
         }
         if(cfg.showMap){
             int mapW=W<460?128:138,mapX=W-mapW-12,mapY=cfg.mapBottom&&canLower?panelFloor-62:12;
