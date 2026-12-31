@@ -125,6 +125,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.90.0 선택 재련 | CI 통과 · 실플레이 대기 | 단일 옵션 선택, 결과 보관·비교·유지·적용, 재련 상한과 중복 결제 방지. Java 17 테스트 24개, Paper 무기·방어구 직렬화 및 리소스팩 아이콘 3종, Fabric 패키지 검사 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008/artifacts/18289719139) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008/artifacts/18290177014) |
 | 0.91.0 장비 일괄 정리 | CI 통과 · 실플레이 대기 | 등급 필터, 대상과 예상 수익 표시, 일괄 판매·분해 및 중요 장비 보호. Paper에서 필터, 골드 계산, 변경된 선택 감지, 가득 찬 인벤토리의 결정 지급과 공방 아이콘 검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774/artifacts/18290791254) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774/artifacts/18289782437) |
 | 0.92.0 강화 계승 | CI 통과 · 실플레이 대기 | 공방 계승 대상 선택, 장비와 능력치 비교, 재화 확인, 확정, 첫 플레이 안내. Paper에서 8직업 무기와 아이템 저장·복원 검사. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870/artifacts/18289494181) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870/artifacts/18289493998) |
+| 0.93.0 첫 모험 안내 | CI 통과 · 실제 화면 확인 대기 | 첫 접속 무기 지급을 마을 준비와 분리. 길드·안개 숲·공방·던전 바로가기. Paper에 프로토콜 클라이언트가 접속해 무기 수령, 의뢰 수락, 공방과 던전 메뉴 진입을 확인. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52873170929) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52873170929/artifacts/18292325167) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52873170929/artifacts/18291567001) |
 
 ## Estimated completion by area
 
@@ -173,6 +174,8 @@ Use `/rpg town npc guide|smith|merchant|guild` as an operator while standing on 
 The generation switch is optional. Leave it on while using the bundled frontier. Disabling it skips the bundled frontier load/build path, so point all replaced zones at existing worlds. The custom anchor supports travelling, regional mobs and story objectives, while bundled lodge, ruin and guardian placement still depends on the generated frontier. Full configurable placement for those features is future work.
 
 ## Next work
+
+**First playtest target, January 1, 2027** — Start from a fresh or backed-up install. Verify the resource pack in Minecraft, enter the first adventure guide, hunt in 안개 숲, collect the guild reward, upgrade gear and complete a normal dungeon. Review damage numbers, hitboxes, Fabric HUD and reconnect persistence. Fix any progression blockers before adding more equipment systems. Protocol tests verify server interaction and leave rendering and full dungeon combat for live testing.
 
 **0.92 first-play and enhancement transfer acceptance** — Use the packaged README from a fresh or backed-up server. Check pack acceptance, combat and damage numbers, then verify enhancement and transfer from a held item to a compatible +0 item. Each transferred level costs 25 G and one shard. Transfer preserves both items and their base stats and resets enhancement failure counters. Check locked and pending items, changed targets, insufficient materials, fast repeat clicks and reconnect. Verify the Fabric HUD using J on a modded client. Next equipment milestone is sockets with an explicit preview and inventory-space checks.
 
