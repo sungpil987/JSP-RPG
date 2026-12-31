@@ -67,6 +67,7 @@ final class Visuals implements Listener {
     void sendPack(Player player){
         p.equipment().refreshAccessoryModels(player);
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
+        ItemStack offhand=player.getInventory().getItemInOffHand();if(skin(offhand))player.getInventory().setItemInOffHand(offhand);
         if(packUrl==null){player.sendMessage("§c리소스팩 서버가 열리지 않았습니다. 서버 로그 확인.");return;}
         player.setResourcePack(packUrl+"?v="+HexFormat.of().formatHex(packHash,0,6),packHash);
     }
@@ -90,6 +91,7 @@ final class Visuals implements Listener {
     @EventHandler public void quit(PlayerQuitEvent e){focusMode(e.getPlayer(),false);packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
     private void prepare(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
+        ItemStack offhand=player.getInventory().getItemInOffHand();if(skin(offhand))player.getInventory().setItemInOffHand(offhand);
         for(ItemStack i:player.getInventory().getContents())if(isCompass(i))return;
         if(player.getInventory().firstEmpty()<0){player.sendMessage("§e메뉴 나침반을 받으려면 인벤토리를 비우고 /rpg menu 사용.");return;}
         ItemStack i=icon(Material.COMPASS,9000,"§6모험가의 나침반","§7우클릭: 통합 메뉴","§7Shift+Q: 통합 메뉴");ItemMeta m=i.getItemMeta();m.getPersistentDataContainer().set(menuKey,PersistentDataType.BYTE,(byte)1);i.setItemMeta(m);player.getInventory().addItem(i);

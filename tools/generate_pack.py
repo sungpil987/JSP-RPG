@@ -199,19 +199,27 @@ def validate_model(ref, seen=None):
     for override in d.get('overrides',[]):
         model=override.get('model')
         if model:validate_model(model if ':' in model else 'minecraft:'+model,seen)
+manifest=[]
 for job,(models,base) in enumerate(sets):
     assert len(set(models))==6, f'Class {job} repeats a weapon model across rarity ranks'
     for rank,ref in enumerate(models):
         cmd=1000+job*10+rank
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base])
         validate_model(ref)
+        manifest.append({'job':job,'rank':rank,'base':base,'cmd':cmd,'model':ref})
 for accessory,base in enumerate(('gold_nugget','amethyst_shard','phantom_membrane')):
     for rank in range(6):
         cmd=9300+accessory*10+rank;ref=f'jsp:item/menu_{17+accessory*6+rank}'
         assert any(x['predicate'].get('custom_model_data')==cmd and x['model']==ref for x in overrides[base]),(base,cmd)
         validate_model(ref)
+assert len(manifest)==48 and len({entry['cmd'] for entry in manifest})==48
+for base in ('iron_sword','blaze_rod','bow'):
+    expected=[entry['cmd'] for entry in manifest if entry['base']==base]
+    actual=[entry['predicate']['custom_model_data'] for entry in overrides[base]]
+    assert actual==sorted(expected),(base,'CMD order matters for Minecraft threshold matching')
+put('jsp-weapon-manifest.json',{'schema':1,'weapons':manifest})
 print('Verified 48 class/rank weapons and 18 accessory type/rank model bindings with textures')
-put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.9.6'}})
+put('pack.mcmeta',{'pack':{'pack_format':15,'description':'JSP RPG | Weapon Variety 0.107.1'}})
 copy('CREDITS.md','docs/ASSET-LICENSES.md')
 with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
     for path,data in sorted(files.items()):

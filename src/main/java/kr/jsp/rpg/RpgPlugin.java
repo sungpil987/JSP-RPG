@@ -417,7 +417,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     private void heal(Player p,double amount){p.setHealth(Math.min(Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue(),p.getHealth()+amount));}
     private void effect(Player p,org.bukkit.potion.PotionEffectType type,int ticks,int level){p.addPotionEffect(new org.bukkit.potion.PotionEffect(type,ticks,level));}
-    private Sound skillSound(Job j){return switch(j){case MAGE->Sound.ENTITY_BLAZE_SHOOT;case ARCHER->Sound.ENTITY_ARROW_SHOOT;case PALADIN->Sound.BLOCK_AMETHYST_BLOCK_CHIME;case NECROMANCER->Sound.ENTITY_SOUL_ESCAPE;case ASSASSIN->Sound.ENTITY_PLAYER_ATTACK_SWEEP;case LANCER->Sound.ITEM_TRIDENT_THROW;case MONK->Sound.ENTITY_PLAYER_ATTACK_STRONG;default->Sound.ENTITY_PLAYER_ATTACK_SWEEP;};}
+    private Sound skillSound(Job j){return switch(j){case MAGE->Sound.ENTITY_BLAZE_SHOOT;case ARCHER->Sound.ENTITY_ARROW_SHOOT;case PALADIN->Sound.BLOCK_AMETHYST_BLOCK_CHIME;case NECROMANCER->Sound.ENTITY_WITHER_AMBIENT;case ASSASSIN->Sound.ENTITY_PLAYER_ATTACK_SWEEP;case LANCER->Sound.ITEM_TRIDENT_THROW;case MONK->Sound.ENTITY_PLAYER_ATTACK_STRONG;default->Sound.ENTITY_PLAYER_ATTACK_SWEEP;};}
     private Location groundAim(Player p,double range){
         Location eye=p.getEyeLocation();Vector direction=horizontalFacing(p);
         var block=p.getWorld().rayTraceBlocks(eye,direction,range,FluidCollisionMode.NEVER,true);

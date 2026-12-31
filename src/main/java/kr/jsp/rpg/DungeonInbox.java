@@ -85,6 +85,7 @@ final class DungeonInbox {
         if(!player.isOnline()||player.isDead())return;
         var waiting=pending(player);
         if(waiting.isEmpty()){player.sendMessage("§7보상함이 비어 있습니다.");return;}
+        if(plugin.visuals()!=null)for(ItemStack item:waiting)plugin.visuals().skin(item);
         var leftover=transfer(player.getInventory(),waiting);
         long count=waiting.stream().mapToLong(ItemStack::getAmount).sum()
             -leftover.stream().mapToLong(ItemStack::getAmount).sum();

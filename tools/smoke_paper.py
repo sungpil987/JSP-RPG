@@ -360,13 +360,31 @@ def main():
                         model = models[0].split(":", 1)[1]
                         pack.read(f"assets/jsp/models/{model}.json")
                         pack.read(f"assets/jsp/textures/{model}.png")
-                        bound = 0
-                        for base in ("iron_sword", "blaze_rod", "bow"):
+                        manifest = json.loads(pack.read("jsp-weapon-manifest.json"))
+                        expected_bases = ("iron_sword", "blaze_rod", "bow", "iron_sword",
+                                          "iron_sword", "blaze_rod", "iron_sword", "iron_sword")
+                        weapons = manifest["weapons"]
+                        if manifest["schema"] != 1 or len(weapons) != 48:
+                            raise ValueError("weapon manifest count/schema")
+                        by_cmd = {entry["cmd"]: entry for entry in weapons}
+                        if len(by_cmd) != 48:
+                            raise ValueError("duplicate weapon CMD")
+                        for job, base in enumerate(expected_bases):
+                            seen_models = set()
                             model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
-                            bound += sum(1000 <= override.get("predicate", {}).get("custom_model_data", -1) <= 1075
-                                         for override in model.get("overrides", []))
-                        if bound != 48:
-                            raise ValueError(f"expected 48 weapon bindings, found {bound}")
+                            for rank in range(6):
+                                cmd = 1000 + job * 10 + rank
+                                entry = by_cmd[cmd]
+                                if (entry["job"], entry["rank"], entry["base"]) != (job, rank, base):
+                                    raise ValueError(f"weapon manifest mismatch {cmd}")
+                                matches = [o["model"] for o in model["overrides"]
+                                           if o["predicate"].get("custom_model_data") == cmd]
+                                if matches != [entry["model"]] or entry["model"] in seen_models:
+                                    raise ValueError(f"weapon model binding mismatch {cmd}")
+                                seen_models.add(entry["model"])
+                                namespace, model_name = entry["model"].split(":", 1)
+                                pack.read(f"assets/{namespace}/models/{model_name}.json")
+                        print("HTTP pack verified exact 48 class/rank bindings and distinct model references")
                         for accessory, base in enumerate(("gold_nugget", "amethyst_shard", "phantom_membrane")):
                             model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
                             for rank in range(6):
