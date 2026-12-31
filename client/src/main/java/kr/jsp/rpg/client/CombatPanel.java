@@ -79,7 +79,7 @@ final class CombatPanel {
                 if(count<1||crits<0||crits>count||!(f[2].equals("<0.1")||f[2].matches("[0-9]{1,12}[.][0-9]")))return;
                 Hit hit=new Hit(f[2],count,crits,now);
                 if(f[1].equals("O")){dealt=hit;outgoingWindow.add(hit);}
-                if(f[1].equals("I")&&crits==0){taken=hit;incomingWindow.add(hit);}
+                if(f[1].equals("I")){taken=hit;incomingWindow.add(hit);}
             }
         }catch(NumberFormatException ignored){}
     }
