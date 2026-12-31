@@ -198,9 +198,35 @@ async function run() {
                     && entity.position.distanceTo(position) < 12);
         });
         oldX = bot.entity.position.x;
+        if (i === stages.length - 1) {
+            const empty = () => bot.inventory.slots.slice(9,45).filter(item => !item).length;
+            console.log('INBOX_FILL_SLOTS=' + empty());
+            await until('full storage before boss reward', () => empty() === 0);
+        }
         console.log('DUNGEON_FIXTURE_WAVE_'+(i+1));
     }
     await until('clear rewards and return', () => clears===1 && rewards===1 && returned);
+    const trophiesHeld = () => bot.inventory.items().filter(item =>
+        JSON.stringify(item.nbt ?? {}).includes('dungeon_trophy')).reduce((n,item) => n + item.count, 0);
+    assert.equal(trophiesHeld(), 0);
+    await openMain();
+    await click(26, 'full bag dungeon rewards');
+    const inboxText = () => JSON.stringify(bot.currentWindow?.slots[6]?.nbt ?? {});
+    assert(inboxText().includes('지금 수령 가능 0개'), 'Expected no room for rewards');
+    await click(6, 'claim with no room');
+    assert(inboxText().includes('지금 수령 가능 0개'), 'Full bag lost pending items');
+    bot.closeWindow(bot.currentWindow);
+    console.log('INBOX_CLEAR_FILLER');
+    await until('free storage', () => !bot.inventory.items().some(item => item.name === 'wooden_hoe'));
+    await openMain();
+    await click(26, 'reward inbox with space');
+    assert(inboxText().includes('보관 0개'));
+    await click(6, 'collect overflow');
+    assert(inboxText().includes('미수령 0묶음'));
+    await click(6, 'empty inbox again');
+    bot.closeWindow(bot.currentWindow);
+    await until('one recovered trophy', () => trophiesHeld() === 1);
+    console.log('Inbox verified full storage, retained rewards, preview, claim and empty retry');
     await until('crypt trophy in inventory', () => bot.inventory.items().some(
         item => item.name==='amethyst_shard' && JSON.stringify(item.nbt).includes('석실의 파편')));
     console.log('Normal dungeon verified four waves, one clear, trophy and confirmed return');

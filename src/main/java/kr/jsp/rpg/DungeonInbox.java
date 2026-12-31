@@ -64,10 +64,32 @@ final class DungeonInbox {
         }
     }
 
+    private static long total(List<ItemStack> items){
+        return items.stream().mapToLong(ItemStack::getAmount).sum();
+    }
+
+    void remind(Player player){
+        if(!player.isOnline()||player.isDead())return;
+        long count=total(pending(player));
+        if(count>0)player.sendMessage("§e[모험가 보상함] §f미수령 "+count+"개 · Shift+Q → 던전 → 보상함");
+    }
+
     ItemStack icon(Player player){
         var waiting=pending(player);
         var lore=new ArrayList<String>();
-        lore.add("§7미수령 "+waiting.size()+"묶음 · "+waiting.stream().mapToLong(ItemStack::getAmount).sum()+"개");
+        long count=total(waiting);
+        lore.add("§7미수령 "+waiting.size()+"묶음 · "+count+"개");
+        if(!waiting.isEmpty()){
+            // Simulate the same transfer on copies, including partially filled stacks.
+            Inventory preview=Bukkit.createInventory(null,36);
+            ItemStack[] storage=player.getInventory().getStorageContents();
+            for(int slot=0;slot<storage.length;slot++)
+                if(storage[slot]!=null)preview.setItem(slot,storage[slot].clone());
+            if(plugin.visuals()!=null)for(ItemStack item:waiting)plugin.visuals().skin(item);
+            long left=total(transfer(preview,waiting));
+            lore.add("§a지금 수령 가능 "+(count-left)+"개 §7· 보관 "+left+"개");
+            if(left>0)lore.add("§e가방을 비우면 나머지도 받을 수 있습니다.");
+        }
         for(ItemStack item:waiting.stream().limit(4).toList()){
             var meta=item.getItemMeta();
             String name=meta!=null&&meta.hasDisplayName()?meta.getDisplayName():item.getType().name();
@@ -89,7 +111,7 @@ final class DungeonInbox {
         var leftover=transfer(player.getInventory(),waiting);
         long count=waiting.stream().mapToLong(ItemStack::getAmount).sum()
             -leftover.stream().mapToLong(ItemStack::getAmount).sum();
-        if(count==0){player.sendMessage("§c가방 공간이 부족합니다.");return;}
+        if(count==0){player.sendMessage("§c가방 공간이 부족합니다. §f보상함에 "+total(waiting)+"개가 그대로 보관됩니다.");return;}
         save(player,leftover);
         player.saveData();
         plugin.saveNow();

@@ -416,11 +416,23 @@ def main():
                         deadline = time.monotonic() + 220
                         spawned = False
                         dungeon_wave = 0
+                        bag_filled = bag_cleared = False
                         death_fixture = False
                         wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton")
                         try:
                             while client.poll() is None and time.monotonic() < deadline:
                                 recent = transcript.read_text(encoding="utf-8", errors="replace")
+                                fill = re.search(r"INBOX_FILL_SLOTS=(\d+)", recent)
+                                if fill and not bag_filled:
+                                    slots = int(fill.group(1))
+                                    assert 0 < slots <= 36
+                                    process.stdin.write(f"give JspPlaytest minecraft:wooden_hoe {slots}\n")
+                                    process.stdin.flush()
+                                    bag_filled = True
+                                if bag_filled and not bag_cleared and "INBOX_CLEAR_FILLER" in recent:
+                                    process.stdin.write("clear JspPlaytest minecraft:wooden_hoe\n")
+                                    process.stdin.flush()
+                                    bag_cleared = True
                                 if dungeon_wave < len(wave_types) and f"DUNGEON_FIXTURE_WAVE_{dungeon_wave + 1}" in recent:
                                     # Accelerate this run with attributed damage. Native mobs and rewards stay in use.
                                     kind = wave_types[dungeon_wave]

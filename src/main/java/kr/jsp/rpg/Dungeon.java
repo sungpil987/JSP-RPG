@@ -740,6 +740,7 @@ final class Dungeon implements Listener {
 
     @EventHandler public void join(PlayerJoinEvent event){
         Player player=event.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin,()->inbox.remind(player),60L);
         if(plugin.getConfig().getBoolean(returnPath(player)+".pending",false)){
             player.sendMessage("§e[던전] 지난 도전의 출발 위치와 게임 모드를 복구합니다.");
             Bukkit.getScheduler().runTaskLater(plugin,()->recoverReturn(player),20L);
