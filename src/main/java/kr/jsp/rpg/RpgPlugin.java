@@ -137,22 +137,33 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     @EventHandler public void onQuit(PlayerQuitEvent e){if(clientBridge!=null)clientBridge.forget(e.getPlayer());states.remove(e.getPlayer().getUniqueId());flush();}
     @EventHandler public void onJoin(PlayerJoinEvent e){
         Player player=e.getPlayer();
-        String key=path(player)+".onboarding.town-pending";
-        if(!player.hasPlayedBefore()&&!getConfig().getBoolean(key,false)){
-            getConfig().set(key,true);dirty=true;flush();
+        String onboarding=path(player)+".onboarding";
+        String pending=onboarding+".town-pending";
+        if(!player.hasPlayedBefore()&&!getConfig().getBoolean(onboarding+".town-complete",false)){
+            getConfig().set(pending,true);
+            dirty=true;
+            flush();
         }
-        if(!getConfig().getBoolean(key,false))return;
+        if(!getConfig().getBoolean(pending,false))return;
         getServer().getScheduler().runTaskLater(this,()->{
             if(!player.isOnline())return;
+            String starter=onboarding+".starter-granted";
+            if(!getConfig().getBoolean(starter,false)){
+                giveWeapon(player);
+                getConfig().set(starter,true);
+                dirty=true;
+                flush();
+            }
             Location arrival=town==null?null:town.arrival();
-            if(arrival==null)return;
-            player.teleport(arrival);
-            giveWeapon(player);
-            getConfig().set(key,false);
-            getConfig().set(path(player)+".onboarding.town-complete",true);
-            dirty=true;flush();
-            player.sendTitle("§6은빛 쉼터","§f모험을 시작할 준비가 되었어요",10,60,15);
-            player.sendMessage("§6[JSP] §f마을 광장으로 이동했습니다. Shift+Q 또는 나침반으로 지역 지도와 퀘스트를 확인하세요.");
+            if(arrival==null||!player.teleport(arrival)){
+                player.sendMessage("§6[JSP] §f마을 이동을 기다리는 중입니다. Shift+Q → 첫 모험 안내에서 사냥을 시작할 수 있습니다.");
+                return;
+            }
+            getConfig().set(pending,false);
+            getConfig().set(onboarding+".town-complete",true);
+            dirty=true;
+            flush();
+            player.sendTitle("§6은빛 쉼터","§fShift+Q → 첫 모험 안내",10,60,15);
         },40L);
     }
     @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}

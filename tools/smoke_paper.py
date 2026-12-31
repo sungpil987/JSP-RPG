@@ -371,6 +371,12 @@ def main():
                                     raise ValueError(f"missing accessory model binding {base}:{cmd} -> {model_path}")
                 except Exception as error:
                     missing.append(f"HTTP resource pack delivery ({error})")
+            if not missing and os.environ.get("GITHUB_ACTIONS") == "true":
+                try:
+                    subprocess.run(["node", str(ROOT / "tools" / "first_play_smoke.cjs")],
+                                   cwd=ROOT, check=True, timeout=90)
+                except (subprocess.SubprocessError, OSError) as error:
+                    missing.append(f"first-play protocol test ({error})")
             if process.poll() is None and process.stdin:
                 process.stdin.write("stop\n")
                 process.stdin.flush()

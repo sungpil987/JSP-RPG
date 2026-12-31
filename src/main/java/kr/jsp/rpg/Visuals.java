@@ -259,7 +259,7 @@ final class Visuals implements Listener {
     }
     private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
     void open(Player player,String page){
-        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,page.equals("world")?54:45,"§8JSP §6◆ §0"+switch(page){case "world"->"대륙 월드맵";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";default->"모험가 메뉴";});h.inv=i;
+        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,page.equals("world")?54:45,"§8JSP §6◆ §0"+switch(page){case "world"->"대륙 월드맵";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";case "first"->"첫 모험 안내";default->"모험가 메뉴";});h.inv=i;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<i.getSize();a++)i.setItem(a,pane);
         if(!page.equals("world"))for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
         if(page.equals("main")){
@@ -271,12 +271,21 @@ final class Visuals implements Listener {
             i.setItem(20,button(0,"§6모험가 길드","§7의뢰 확인 및 마을 안내"));
             i.setItem(24,button(13,"§e퀘스트 일지","§7메인 스토리, 서브 퀘스트, 일일 의뢰"));
             i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 3개 구역 · 보스"));
+            i.setItem(27,button(13,"§6첫 모험 안내","§7의뢰 → 안개 숲 → 공방 → 봉인 던전"));
             i.setItem(29,button(4,"§6장비 공방","§7손에 든 장비 강화, 재련, 분해"));
             i.setItem(31,button(5,"§a환경 설정","§7HUD, 피해량, 리소스팩"));
             i.setItem(33,button(6,"§b리소스팩 다시 받기","§7무기와 UI 외형 적용"));
             i.setItem(40,button(7,"§c닫기"));
         }else{
             i.setItem(page.equals("world")?49:40,button(7,"§e뒤로 가기"));
+            if(page.equals("first")){
+                i.setItem(11,button(13,"§e첫 번째 사냥 의뢰","§7길드에서 의뢰를 수락하고 몬스터 5마리 처치","§7완료 후 길드에서 보상 수령"));
+                i.setItem(13,button(11,"§a안개 숲으로 이동","§7Lv.1 사냥터 · 장비와 경험치 획득"));
+                i.setItem(15,button(3,"§d전투 조작법","§7직업 스킬과 회피 조작 확인"));
+                i.setItem(20,button(4,"§6장비 공방","§7강화·재련과 새 장비 성장"));
+                i.setItem(22,button(14,"§5첫 던전 도전","§7봉인 던전 메뉴에서 일반 난이도 선택"));
+                i.setItem(24,button(6,"§b리소스팩 다시 받기","§7모델이 기본 외형으로 보일 때 사용"));
+            }
             if(page.equals("world"))p.regions().fill(i,player);
             if(page.equals("class"))for(int a=0;a<8;a++)i.setItem((a<4?10:19)+(a%4)*2,icon(materials[a],1000+a*10,"§6"+labels[a]+(jobs[a].equals(p.playerJob(player))?" §a[선택됨]":""),"§7"+primary[a],"§7"+secondary[a],"§e클릭하여 직업 선택"));
             if(page.equals("character")){
@@ -302,7 +311,17 @@ final class Visuals implements Listener {
             if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==(h.page.equals("world")?49:40)){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
-                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
+                case "first" -> {
+                    switch(slot){
+                        case 11 -> p.town().open(player,"guild");
+                        case 13 -> {player.closeInventory();p.regions().travel(player,"woods");}
+                        case 15 -> open(player,"skills");
+                        case 20 -> p.equipment().open(player);
+                        case 22 -> p.dungeon().open(player);
+                        case 24 -> {player.closeInventory();sendPack(player);}
+                    }
+                }
+                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}
