@@ -30,7 +30,11 @@ async function click(slot, label, client = bot) {
     // The server closes this window or replaces it. Some protocol versions
     // reject the click promise when the old window closes before its ACK.
     client.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
-    await until(label, () => client.currentWindow && client.currentWindow !== previous);
+    // Open Window and Window Items arrive separately, sometimes across ticks.
+    await until(label, () => {
+        const next = client.currentWindow;
+        return next && next !== previous && next.slots.slice(0, next.inventoryStart).some(Boolean);
+    });
 }
 
 async function trigger(slot, client = bot) {
