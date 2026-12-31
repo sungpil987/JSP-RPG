@@ -30,6 +30,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     }
     private static final class State {
         long nextSkillInput;
+        long castEpoch;
         int mana; final long[] ready = new long[4]; long evadeUntil; int combo; long lastHit;
         State(int m) {mana=m;}
     }
@@ -166,7 +167,9 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             player.sendTitle("§6은빛 쉼터","§fShift+Q → 첫 모험 안내",10,60,15);
         },40L);
     }
-    @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.evadeUntil=0;s.combo=0;}
+    @EventHandler public void onDeath(PlayerDeathEvent e){State s=state(e.getEntity());s.castEpoch++;s.evadeUntil=0;s.combo=0;}
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR) public void onSkillTeleport(PlayerTeleportEvent e){State s=states.get(e.getPlayer().getUniqueId());if(s!=null){s.castEpoch++;s.evadeUntil=0;}}
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.MONITOR) public void onSkillMode(PlayerGameModeChangeEvent e){State s=states.get(e.getPlayer().getUniqueId());if(s!=null){s.castEpoch++;s.evadeUntil=0;}}
     @SuppressWarnings("unchecked")
     private void hookMythic(){
         var plugin=getServer().getPluginManager().getPlugin("MythicMobs");
@@ -279,7 +282,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                 try{j=Job.valueOf(args[1].toUpperCase(Locale.ROOT));}catch(IllegalArgumentException ex){p.sendMessage("§c잘못된 직업");return true;}
                 if(j!=job(p)&&!canChangeBuild(p))return true;
                 getConfig().set(path(p)+".class",j.name().toLowerCase(Locale.ROOT));dirty=true;flush();
-                State s=state(p);s.mana=Math.min(s.mana,j.max);giveWeapon(p);
+                State s=state(p);s.castEpoch++;s.mana=Math.min(s.mana,j.max);giveWeapon(p);
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");
@@ -372,8 +375,10 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         return true;
     }
 
+    private boolean combatMode(Player p){return p.isOnline()&&!p.isDead()&&(p.getGameMode()==GameMode.SURVIVAL||p.getGameMode()==GameMode.ADVENTURE);}
     private void cast(Player p,int i){
-        if(p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
+        if(!combatMode(p))return;
+        if(i!=2&&town!=null&&town.isReadyTown(p.getWorld())){p.sendMessage("§7안전지대에서는 공격 스킬을 사용할 수 없습니다.");return;}
         if(i!=2&&!hasSkillWeapon(p)){p.sendMessage("§c장비의 직업 또는 레벨 조건을 충족하지 못했습니다.");return;}
         State s=state(p);Job j=job(p);long now=System.currentTimeMillis();int cost=progression.skillCost(p,i);
         if(i==3&&level(p)<10){p.sendMessage("§c궁극기는 Lv.10에 해금됩니다.");return;}
@@ -381,8 +386,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         if(s.mana<cost){p.sendMessage("§c마나 부족");return;}
         s.mana-=cost;s.ready[i]=now+progression.skillCooldown(i);
         if(i==2){
-            Vector v=p.getLocation().getDirection().setY(0);if(v.lengthSquared()<.001)v=new Vector(0,0,1);
-            p.setVelocity(v.normalize().multiply(1.05).setY(.15));s.evadeUntil=now+450;
+            Vector v=horizontalFacing(p);
+            p.setVelocity(v.multiply(1.05).setY(.15));s.evadeUntil=now+450;
             p.getWorld().spawnParticle(Particle.CLOUD,p.getLocation(),18,.4,.2,.4,.08);p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,1.6f);return;
         }
         double dmg=((i==0?7:i==1?12:28)+Math.min(level(p),100)*.45)*progression.skillMultiplier(p,i);
@@ -400,21 +405,29 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             }
         }else{
             Particle particle=switch(j){case WARRIOR->Particle.CRIT;case MAGE->Particle.SNOWFLAKE;case ARCHER->Particle.CRIT_MAGIC;case ASSASSIN->Particle.SPELL_MOB;case PALADIN->Particle.END_ROD;case NECROMANCER->Particle.SOUL;case LANCER->Particle.SWEEP_ATTACK;case MONK->Particle.CLOUD;};
-            Location center=j==Job.ARCHER?p.getLocation().add(horizontalFacing(p).multiply(5)):p.getLocation();
+            Location center=j==Job.ARCHER?groundAim(p,5):p.getLocation();
             List<Monster> targets=area(p,center,4.5,dmg,particle);
             if(j==Job.PALADIN){heal(p,5);effect(p,org.bukkit.potion.PotionEffectType.DAMAGE_RESISTANCE,100,0);}
             if(j==Job.NECROMANCER)heal(p,4);
             if(j==Job.MONK)effect(p,org.bukkit.potion.PotionEffectType.SPEED,100,0);
             if(j==Job.MAGE||j==Job.ASSASSIN||j==Job.LANCER)for(Monster mob:targets)if(mob.isValid()&&!mob.isDead())mob.addPotionEffect(new org.bukkit.potion.PotionEffect(j==Job.ASSASSIN?org.bukkit.potion.PotionEffectType.WEAKNESS:org.bukkit.potion.PotionEffectType.SLOW,60,0));
         }
-        p.playSound(p.getLocation(),j==Job.MAGE?Sound.ENTITY_BLAZE_SHOOT:j==Job.ARCHER?Sound.ENTITY_ARROW_SHOOT:Sound.ENTITY_PLAYER_ATTACK_SWEEP,1,i==0?1:0.65f);
+        p.playSound(p.getLocation(),skillSound(j),.8f,i==0?1:0.75f);
         p.sendMessage("§b"+(i==0?j.primary:j.secondary)+"!");
     }
     private void heal(Player p,double amount){p.setHealth(Math.min(Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue(),p.getHealth()+amount));}
     private void effect(Player p,org.bukkit.potion.PotionEffectType type,int ticks,int level){p.addPotionEffect(new org.bukkit.potion.PotionEffect(type,ticks,level));}
+    private Sound skillSound(Job j){return switch(j){case MAGE->Sound.ENTITY_BLAZE_SHOOT;case ARCHER->Sound.ENTITY_ARROW_SHOOT;case PALADIN->Sound.BLOCK_AMETHYST_BLOCK_CHIME;case NECROMANCER->Sound.ENTITY_SOUL_ESCAPE;case ASSASSIN->Sound.ENTITY_PLAYER_ATTACK_SWEEP;case LANCER->Sound.ITEM_TRIDENT_THROW;case MONK->Sound.ENTITY_PLAYER_ATTACK_STRONG;default->Sound.ENTITY_PLAYER_ATTACK_SWEEP;};}
+    private Location groundAim(Player p,double range){
+        Location eye=p.getEyeLocation();Vector direction=horizontalFacing(p);
+        var block=p.getWorld().rayTraceBlocks(eye,direction,range,FluidCollisionMode.NEVER,true);
+        double distance=block==null?range:Math.max(0,eye.toVector().distance(block.getHitPosition())-.45);
+        return p.getLocation().add(direction.multiply(distance));
+    }
     private void ultimate(Player p,Job j,double dmg){
         Particle fx=switch(j){case WARRIOR->Particle.SWEEP_ATTACK;case MAGE->Particle.FLAME;case ARCHER->Particle.CRIT;case ASSASSIN->Particle.SMOKE_NORMAL;case PALADIN->Particle.END_ROD;case NECROMANCER->Particle.SOUL_FIRE_FLAME;case LANCER->Particle.ELECTRIC_SPARK;case MONK->Particle.CLOUD;};
         Location center=p.getLocation().clone();
+        State castState=state(p);long epoch=++castState.castEpoch;
         p.sendTitle("§6"+progression.ultimate(p),"§f궁극기",5,25,10);
         p.getWorld().playSound(center,Sound.ENTITY_WITHER_SHOOT,.7f,.8f);
         if(j==Job.PALADIN){heal(p,10);effect(p,org.bukkit.potion.PotionEffectType.DAMAGE_RESISTANCE,160,1);}
@@ -424,10 +437,11 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         for(int wave=1;wave<=3;wave++){
             final int n=wave;
             Bukkit.getScheduler().runTaskLater(this,()->{
-                if(!p.isOnline()||p.isDead()||!p.getWorld().equals(center.getWorld())||job(p)!=j)return;
+                if(!combatMode(p)||states.get(p.getUniqueId())!=castState||castState.castEpoch!=epoch||!p.getWorld().equals(center.getWorld())||job(p)!=j||p.getLocation().distanceSquared(center)>64)return;
                 double radius=n*2.2;
                 for(int a=0;a<360;a+=9){double angle=Math.toRadians(a);Location l=center.clone().add(Math.cos(angle)*radius,.25,Math.sin(angle)*radius);p.getWorld().spawnParticle(fx,l,2,.12,.15,.12,.02);}
-                if(n==3)area(p,center,6.6,dmg,fx);
+                p.getWorld().playSound(center,n==3?skillSound(j):Sound.BLOCK_NOTE_BLOCK_BASS,.55f,n==3?.7f:.75f+n*.2f);
+                if(n==3){p.getWorld().spawnParticle(Particle.FLASH,center.clone().add(0,1,0),1);area(p,center,6.6,dmg,fx);}
             },wave*5L);
         }
     }
@@ -438,6 +452,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         for(double d=.5;d<=line.length();d+=.5){
             Location point=origin.clone().add(dir.clone().multiply(d));
             p.getWorld().spawnParticle(particle,point,3,.15,.15,.15,.02);
+            if(d%1==0)p.getWorld().spawnParticle(Particle.CRIT,point,1,.03,.03,.03,0);
         }
         for(Monster mob:line.hits()){
             if(mob.isValid()&&!mob.isDead()&&mob.getWorld().equals(p.getWorld()))mob.damage(damage,p);
