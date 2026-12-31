@@ -21,3 +21,5 @@ All art is free of charge. Attribution included inside generated resource pack. 
 - v0.9.6 elBukkit Magic-RP models from the same pinned source: staff_magicka, crystalball, staff_wolf, lixwglow, rivenglow, longbow_standby, egypt bow, skinny bow, and hookshot. Upstream states Creative Commons 3.0 but does not specify the exact variant; distribution remains noncommercial and attribution is retained.
 
 - v0.72.0 Fabric skill icons by Lorc (http://lorcblog.blogspot.com), Game-icons.net, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). [Pinned originals](https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc). Backgrounds removed, tinted by skill type and rasterized to 48 × 48. Source mapping in tools/skill_art.py and assets/jsp_rpg/SKILL-CREDITS.txt in the client JAR. Run the “Prepare licensed skill icons” workflow commands before a local client build for the full art set.
+
+- v0.88.0 dungeon reward inbox uses [Locked Chest by Lorc](https://game-icons.net/1x1/lorc/locked-chest.html), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Recolored gold and rasterized from the pinned Game-icons.net revision listed above.

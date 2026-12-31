@@ -37,7 +37,8 @@ final class Dungeon implements Listener {
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
     }
-    Dungeon(RpgPlugin plugin){this.plugin=plugin;mobKey=new NamespacedKey(plugin,"dungeon_mob");bossKey=new NamespacedKey(plugin,"dungeon_boss");}
+    private final DungeonInbox inbox;
+    Dungeon(RpgPlugin plugin){this.plugin=plugin;inbox=new DungeonInbox(plugin);mobKey=new NamespacedKey(plugin,"dungeon_mob");bossKey=new NamespacedKey(plugin,"dungeon_boss");}
 
     void start(){
         world=Bukkit.getWorld(WORLD);
@@ -70,6 +71,20 @@ final class Dungeon implements Listener {
                 "§7"+((run==null?hard:run.hard())?"영웅":"희귀")+" ~ 신화 · 경험치 "+preview.xp(),
                 "§7골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
                 "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
+        var waiting=inbox.pending(player);
+        var inboxLore=new ArrayList<String>();
+        inboxLore.add("§7미수령 보상 "+waiting.size()+"묶음");
+        for(ItemStack item:waiting.stream().limit(4).toList()){
+            var meta=item.getItemMeta();
+            String name=meta.hasDisplayName()?meta.getDisplayName():item.getType().name();
+            inboxLore.add("§f"+name+" ×"+item.getAmount());
+        }
+        inboxLore.add("§e좌클릭하여 가방에 들어가는 만큼 수령");
+        var inboxIcon=icon(Material.PAPER,"§6던전 보상함",inboxLore);
+        var inboxMeta=inboxIcon.getItemMeta();
+        inboxMeta.setCustomModelData(9117);
+        inboxIcon.setItemMeta(inboxMeta);
+        inv.setItem(6,inboxIcon);
         inv.setItem(15,icon(Material.OAK_DOOR,"§7마을로 귀환",List.of("§7진행 중인 도전은 실패 처리됩니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§7오늘 의뢰: §e"+plugin.story().dungeonQuestSummary(player,selected),"§8진행 중인 도전에는 적용되지 않음")));
@@ -425,14 +440,14 @@ final class Dungeon implements Listener {
         if(run.hard())config.set(base+"-hard-clears",(int)Math.min(Integer.MAX_VALUE,(long)config.getInt(base+"-hard-clears")+1));
         plugin.changed();
         plugin.story().dungeonClear(player,run.theme());
-        // Return before granting items so overflow spawns at the player's return point.
         leave(player,false);
         var reward=DungeonLoot.Reward.of(run.hard(),first);
         plugin.awardExperience(player,reward.xp());
         plugin.equipment().awardGold(player,reward.gold());
-        plugin.equipment().awardShards(player,reward.shards());
-        ItemStack gear=plugin.equipment().awardDungeonGear(player,run.target(),run.hard());
-        giveThemeTrophy(player,run.theme());
+        ItemStack gear=plugin.equipment().dungeonGear(player,run.target(),run.hard());
+        ItemStack trophy=themeTrophy(run.theme());
+        inbox.deliver(player,plugin.equipment().shards(reward.shards()),gear,trophy);
+        player.sendMessage("§d[테마 보상] "+trophy.getItemMeta().getDisplayName()+" §f1개");
         plugin.saveNow();
         player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료","§f경험치 +"+reward.xp()+" · 골드 +"+reward.gold(),10,60,15);
         player.sendMessage("§a[보상] §f강화 결정 +"+reward.shards()+" · "+gear.getItemMeta().getDisplayName()
@@ -440,16 +455,14 @@ final class Dungeon implements Listener {
         player.sendMessage("§e클리어 시간 "+formatRecord(elapsed)+(record?" §6· 개인 기록 갱신!":""));
         player.playSound(player.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
     }
-    private void giveThemeTrophy(Player player,String theme){
+    private ItemStack themeTrophy(String theme){
         Material material=switch(theme){case "grove"->Material.MOSS_BLOCK;case "ember"->Material.MAGMA_CREAM;default->Material.AMETHYST_SHARD;};
         String name=switch(theme){case "grove"->"§a이끼 성소의 심장";case "ember"->"§6잿불 요새의 핵";default->"§5침묵하는 석실의 파편";};
         ItemStack trophy=new ItemStack(material);ItemMeta meta=trophy.getItemMeta();meta.setDisplayName(name);
         meta.setLore(List.of("§7던전 테마 공략 증표","§8기념품 · 버리지 않아도 됩니다"));
         meta.getPersistentDataContainer().set(new NamespacedKey(plugin,"dungeon_trophy"),PersistentDataType.STRING,theme);
         trophy.setItemMeta(meta);
-        Map<Integer,ItemStack> overflow=player.getInventory().addItem(trophy);
-        overflow.values().forEach(item->player.getWorld().dropItemNaturally(player.getLocation(),item));
-        player.sendMessage("§d[테마 보상] "+name+" §f1개");
+        return trophy;
     }
     void leave(Player player,boolean failed){
         stopBossPattern(player.getUniqueId());clearBossBar(player.getUniqueId());Run run=runs.remove(player.getUniqueId());Location back=returnPoints.remove(player.getUniqueId());GameMode mode=returnModes.remove(player.getUniqueId());
@@ -466,8 +479,15 @@ final class Dungeon implements Listener {
             return;
         }
         if(!(holder instanceof Menu))return;
-        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();Bukkit.getScheduler().runTask(plugin,() -> {
+        e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();
+        if(slot==6&&e.getClick()!=ClickType.LEFT)return;
+        Bukkit.getScheduler().runTask(plugin,() -> {
             if(player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
+            if(slot==6){
+                inbox.claim(player);
+                open(player);
+                return;
+            }
             if(slot==4){
                 if(runs.containsKey(player.getUniqueId()))return;
                 plugin.getConfig().set(plugin.playerPath(player)+".dungeon.target",target(player).next().name());

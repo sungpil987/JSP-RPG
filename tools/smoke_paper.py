@@ -104,7 +104,7 @@ def main():
     missing_collection = [marker for marker in dungeon_collection_contract if marker not in dungeon_source]
     if missing_collection:
         raise SystemExit("Dungeon trophy collection UI regression: " + ", ".join(missing_collection))
-    dungeon_reward_contract = ["giveThemeTrophy(player,run.theme())", "dungeon_trophy", "던전 테마 공략 증표", "overflow.values().forEach"]
+    dungeon_reward_contract = ["themeTrophy(run.theme())", "dungeon_trophy", "던전 테마 공략 증표", "inbox.deliver(player"]
     dungeon_exchange_contract = ["private void openExchange(Player player)", "slot==23", "private boolean consumeTrophies(Player player,Map<String,Integer> costs)", "§7비용: 해당 테마 증표 1개", "§7각 증표 1개씩 필요", "§a보상: 강화 결정 18개", "plugin.equipment().awardShards(player,reward)"]
     missing_exchange = [marker for marker in dungeon_exchange_contract if marker not in dungeon_source]
     if missing_exchange:
@@ -302,6 +302,7 @@ def main():
                     break
             required = ["Enabling JSP-RPG", "Loaded community creature models:", "Dedicated dungeon world and five chamber route generated.", "Dungeon layout verified for crypt: five chambers, doors, passage, floor, walls, boss ring, and final-room trim.",
             "Dungeon theme runtime verified: crypt, grove, ember; five chambers and passages.",
+            "Dungeon inbox verified partial delivery, full capacity and YAML metadata",
             "Hunt forge verified 24 class weapon round trips",
             "Hunt forge verified 12 trimmed armor round trips",
             "Frontier keepers verified: 3 villagers after reindex",
@@ -328,6 +329,14 @@ def main():
                     with zipfile.ZipFile(io.BytesIO(pack_bytes)) as pack:
                         if pack.testzip() is not None or "pack.mcmeta" not in pack.namelist():
                             raise ValueError("resource pack ZIP validation failed")
+                        paper = json.loads(pack.read("assets/minecraft/models/item/paper.json"))
+                        models = [entry["model"] for entry in paper["overrides"]
+                                  if entry["predicate"].get("custom_model_data") == 9117]
+                        if len(models) != 1 or not models[0].startswith("jsp:item/"):
+                            raise ValueError("Missing dungeon inbox model")
+                        model = models[0].split(":", 1)[1]
+                        pack.read(f"assets/jsp/models/{model}.json")
+                        pack.read(f"assets/jsp/textures/{model}.png")
                         bound = 0
                         for base in ("iron_sword", "blaze_rod", "bow"):
                             model = json.loads(pack.read(f"assets/minecraft/models/item/{base}.json"))
