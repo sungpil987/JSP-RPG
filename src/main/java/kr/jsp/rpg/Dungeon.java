@@ -572,7 +572,7 @@ final class Dungeon implements Listener {
         config.set(base+"-clears",(int)Math.min(Integer.MAX_VALUE,(long)clears+1));
         if(run.hard())config.set(base+"-hard-clears",(int)Math.min(Integer.MAX_VALUE,(long)config.getInt(base+"-hard-clears")+1));
         plugin.changed();
-        plugin.story().dungeonClear(player,run.theme());
+        plugin.story().dungeonClear(player,run.theme(),run.hard());
         leave(player,false);
         var reward=DungeonLoot.Reward.of(run.hard(),first);
         plugin.awardExperience(player,reward.xp());

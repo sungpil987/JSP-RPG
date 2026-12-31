@@ -29,6 +29,13 @@ final class Story implements Listener {
         new Quest("s4","side","설산 구조 신호","로웬",15,"","frost",2,6,false,480,450,10,new String[]{"설산 정찰대의 신호가 끊겼다.","서리 망령을 정리하고 길을 확보해 줘."}),
         new Quest("s5","side","사라진 사막 호송대","미라",18,"","dunes",2,7,false,620,600,12,new String[]{"붉은 모래바다에서 호송대가 실종됐어.","모래 약탈자를 처치하고 흔적을 찾아 줘."}),
         new Quest("s6","side","분화구 진압 작전","브람",22,"","volcano",2,8,false,750,780,16,new String[]{"화염 분화구의 열기가 길드까지 번진다.","잿불 정령을 처치해 분화구 주변을 안정시켜 줘."}),
+        new Quest("m8","main","VIII. 돌아온 맹세","로웬",22,"m7","any",1,1,false,1600,1350,25,new String[]{"화산이 잠잠해지자 네가 서약한 날의 종소리가 들렸다.","성소와 지하성에서 동시에 구조 신호가 왔어.","그날의 맹세에 따라 먼저 갈 곳을 정하자."}),
+        new Quest("m9","main","IX. 종지기의 이름","엘린",22,"m8","any",1,1,false,1700,1450,26,new String[]{"구조 신호는 백 년 전에 죽은 종지기의 것이야.","그가 남긴 명부에는 마을 아이들의 이름이 적혀 있어.","남은 봉인에서 명부의 뒷장을 찾아 줘."}),
+        new Quest("m10","main","X. 불 속의 명부","브람",22,"m9","any",1,1,false,1800,1550,28,new String[]{"명부 뒷장에 내 이름도 있더군. 이건 희생자 명단이 아니야.","종지기는 마을 사람들의 이름을 불러 집으로 이끌었어.","잿불 요새의 군주가 삼킨 종을 되찾아 다오."}),
+        new Quest("m11","main","XI. 새벽의 세 번의 종","로웬",22,"m10","any",1,3,false,3000,2500,45,new String[]{"종은 돌아왔지만 아직 소리가 나지 않는다.","세 수호자의 가장 강한 모습을 꺾고 봉인을 하나씩 풀어라.","그때는 나도 종지기의 이름을 불러 주마."}),
+        new Quest("s7","side","배달되지 않은 편지","미라",1,"","any",1,1,false,180,120,3,new String[]{"지하성으로 떠난 우편 배달부가 돌아오지 않아.","마지막 편지의 수신인은 나야. 길을 열어 줄래?"}),
+        new Quest("s8","side","이끼 묻은 소인","미라",1,"s7","any",1,1,false,240,180,4,new String[]{"편지에는 글 대신 이끼로 찍힌 지도가 들어 있었어.","성소의 길을 따라가면 배달부를 찾을 수 있을 거야."}),
+        new Quest("s9","side","마지막 배달","엘린",1,"s8","any",1,1,false,320,240,6,new String[]{"배달부는 요새에 갇힌 사람들에게 약을 전하고 있었어.","요새를 돌파해 줘. 이번에는 우리가 그를 데리러 가자."}),
         new Quest("d1","daily","오늘의 토벌","로웬",1,"","any",1,10,false,100,150,4,new String[]{"오늘도 길드가 사냥 의뢰를 접수한다."}),
         new Quest("d2","daily","정예 추적","로웬",5,"","any",2,4,false,180,200,5,new String[]{"정예급 위협을 제거하는 특별 의뢰다."}),
         new Quest("d3","daily","위험 개체 현상 수배","로웬",12,"","any",3,1,false,300,350,8,new String[]{"오늘의 위험 개체를 찾아 토벌하라."}),
@@ -81,9 +88,14 @@ final class Story implements Listener {
     private String region(Player a,Quest q){return investigation(a,q)?"ruins":q.region;}
     private int tier(Player a,Quest q){return investigation(a,q)?2:q.tier;}
     private int needed(Player a,Quest q){return investigation(a,q)?4:q.kills;}
+    private DungeonObjective objective(Player a,Quest q){
+        boolean branch=q.id.equals("m8")||q.id.equals("m9");
+        return DungeonObjective.forQuest(q.id,branch&&investigation(a,find("m3")));
+    }
     private int count(Player a,Quest q){
-        if(q.id.equals("w1")){
-            int themes=0;for(String id:List.of("crypt","grove","ember"))if(p.getConfig().getBoolean(key(a,q)+".themes."+id,false))themes++;
+        var target=objective(a,q);
+        if(target!=null&&target.distinct()){
+            int themes=0;for(String id:DungeonObjective.THEMES)if(p.getConfig().getBoolean(key(a,q)+".themes."+id,false))themes++;
             return themes;
         }
         return Math.max(0,Math.min(needed(a,q),p.getConfig().getInt(key(a,q)+".kills",0)));
@@ -92,9 +104,11 @@ final class Story implements Listener {
     private boolean done(Player a,Quest q){return state(a,q).equals("active")&&visited(a,q)&&count(a,q)>=needed(a,q);}
     private String regionName(String id){return switch(id){case "woods"->"안개 숲";case "ruins"->"황혼 폐허";case "abyss"->"잿빛 전장";case "frost"->"서리 봉우리";case "dunes"->"붉은 모래바다";case "volcano"->"화염 분화구";default->"모든 지역";};}
     private String goal(Player a,Quest q){
-        String dungeon=switch(q.id){case "d4"->"침묵 석실";case "d5"->"이끼 성소";case "d6"->"잿불 요새";default->null;};
-        if(dungeon!=null)return dungeon+" 던전 클리어 "+count(a,q)+"/"+needed(a,q);
-        if(q.id.equals("w1"))return "서로 다른 테마 던전 정복 "+count(a,q)+"/3";
+        var target=objective(a,q);
+        if(target!=null){
+            String label=target.distinct()?"서로 다른 테마":DungeonObjective.title(target.theme());
+            return (target.hardOnly()?"고난도 ":"")+label+" 클리어 "+count(a,q)+"/"+needed(a,q);
+        }
         return regionName(region(a,q))+" "+(tier(a,q)==3?"보스":tier(a,q)==2?"정예 이상":"RPG 몬스터")+" "+count(a,q)+"/"+needed(a,q);
     }
     private String summary(Player a,Quest q){return done(a,q)?"§a보상 수령 가능":switch(state(a,q)){case "active"->"§b진행 중";case "claimed"->"§8완료";default->available(a,q)?"§e수락 가능":"§c잠김";};}
@@ -102,7 +116,7 @@ final class Story implements Listener {
     void kill(Player a,int tier,String region,String model){
         if(!playing(a)||tier<1)return;
         for(Quest q:Q){
-            if(!state(a,q).equals("active")||done(a,q)||tier<tier(a,q))continue;
+            if(objective(a,q)!=null||!state(a,q).equals("active")||done(a,q)||tier<tier(a,q))continue;
             String wanted=region(a,q);
             if(!wanted.equals("any")&&!wanted.equals(region))continue;
             if(q.id.equals("m4")&&!model.equals("treant")&&!model.equals("JSPGuardian"))continue;
@@ -121,19 +135,21 @@ final class Story implements Listener {
             default->"수락 가능";
         };
     }
-    void dungeonClear(Player a,String theme){
+    void dungeonClear(Player a,String theme,boolean hard){
         if(!playing(a))return;
-        String id=switch(theme){case "grove"->"d5";case "ember"->"d6";default->"d4";};
-        Quest q=find(id);
-        if(q!=null&&state(a,q).equals("active")&&!done(a,q)&&count(a,q)<needed(a,q)){
-            p.getConfig().set(key(a,q)+".kills",count(a,q)+1);p.changed();
-            a.sendMessage("§6[던전 의뢰 완료] "+q.name+" · 일지에서 보상을 수령하세요.");
-            a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.65f,1.25f);
-        }
-        Quest weekly=find("w1");
-        if(weekly!=null&&state(a,weekly).equals("active")&&!done(a,weekly)){
-            String path=key(a,weekly)+".themes."+theme;
-            if(!p.getConfig().getBoolean(path,false)){p.getConfig().set(path,true);p.changed();a.sendMessage("§d[주간 의뢰] "+goal(a,weekly));if(done(a,weekly))a.sendMessage("§6[주간 의뢰 완료] 보상을 일지에서 수령하세요.");}
+        for(Quest q:Q){
+            var target=objective(a,q);
+            if(target==null||!target.accepts(theme,hard)||!state(a,q).equals("active")||done(a,q))continue;
+            if(target.distinct()){
+                String path=key(a,q)+".themes."+theme;
+                if(p.getConfig().getBoolean(path,false))continue;
+                p.getConfig().set(path,true);
+            }else p.getConfig().set(key(a,q)+".kills",count(a,q)+1);
+            p.changed();
+            if(done(a,q)){
+                a.sendMessage("§6[던전 의뢰 완료] "+q.name+" · 일지에서 보상을 수령하세요.");
+                a.playSound(a.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.65f,1.25f);
+            }else a.sendMessage("§d["+q.name+"] "+goal(a,q));
         }
     }
     void visit(Player a,String id){
@@ -164,7 +180,11 @@ final class Story implements Listener {
         a.sendTitle("§6퀘스트 완료","§f"+q.name,5,40,10);
         a.playSound(a.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.8f,1);
         a.sendMessage("§6보상: 경험치 "+q.xp+" / 골드 "+q.gold+" / 강화 결정 "+q.shards);
-        if(q.id.equals("m4"))a.sendMessage("§d[메인 스토리] 제1막 완료. 다음 이야기를 기대해 주세요.");
+        if(q.id.equals("m11"))a.sendMessage("§6[제3막 완료] 종이 세 번 울리고, 숲의 새들이 다시 노래하기 시작했다.");
+        if(q.id.equals("s9"))a.sendMessage("§a[미라] 배달부가 무사히 돌아왔어. 이번 편지는 네게 썼어. 고마워!");
+        for(Quest next:Q)if(next.prerequisite.equals(q.id))
+            a.sendMessage("§e[다음 이야기] "+next.name+" · Lv."+next.level+" · 일지에서 수락");
+
     }
     String[] clientTrack(Player a){
         Quest q=find(tracked(a));
@@ -206,9 +226,9 @@ final class Story implements Listener {
     private List<Quest> group(String id){return Q.stream().filter(q->q.group.equals(id)).toList();}
     void open(Player a,String page){
         Menu h=new Menu(page,"");Inventory inv=menu(h,"§8JSP ◆ 퀘스트 일지");
-        inv.setItem(4,icon(9113,"§6메인 스토리 · 제1·2막","§7"+group("main").stream().filter(q->claimed(a,q.id)).count()+"/7 챕터 완료"));
+        inv.setItem(4,icon(9113,"§6메인 스토리 · 제1~3막","§7"+group("main").stream().filter(q->claimed(a,q.id)).count()+"/"+group("main").size()+" 챕터 완료"));
         String[] groups={"main","side","daily","weekly","repeat"};String[] names={"메인 스토리","서브 퀘스트","일일 의뢰","주간 의뢰","반복 의뢰"};
-        for(int j=0;j<4;j++)inv.setItem(10+j*2,icon(9113+j,(page.equals(groups[j])?"§e":"§7")+names[j],groups[j].equals("daily")?"§7매일 00:00 한국 시간 갱신":"§7클릭하여 목록 보기"));
+        for(int j=0;j<groups.length;j++)inv.setItem(10+j*2,icon(9113+(j%4),(page.equals(groups[j])?"§e":"§7")+names[j],groups[j].equals("daily")?"§7매일 00:00 한국 시간 갱신":"§7클릭하여 목록 보기"));
         List<Quest> list=group(page);
         for(int j=0;j<list.size();j++){
             Quest q=list.get(j);inv.setItem(19+j*2,icon(9113,q.name,summary(a,q),"§7담당: "+q.npc+" · Lv."+q.level,"§f"+goal(a,q),"§7클릭하여 상세 정보"));
@@ -222,15 +242,22 @@ final class Story implements Listener {
     private void detail(Player a,Quest q){
         Menu h=new Menu("detail",q.id);Inventory inv=menu(h,"§8"+q.name);
         List<String> lore=new ArrayList<>();lore.add("§7"+q.npc+" · "+summary(a,q));for(String line:q.dialogue)lore.add("§f"+line);
+        var target=objective(a,q);
+        if(target!=null&&target.distinct()){
+            for(String theme:DungeonObjective.THEMES)
+                lore.add((p.getConfig().getBoolean(key(a,q)+".themes."+theme,false)?"§a✔ ":"§7□ ")+DungeonObjective.title(theme));
+        }
+        if(q.id.equals("m8")||q.id.equals("m9"))
+            lore.add(!claimed(a,"m3")?"§7III장의 맹세에 따라 순서 결정":investigation(a,find("m3"))?"§b조사 · 지하성 → 성소":"§a수호 · 성소 → 지하성");
         inv.setItem(4,icon(9114,"§6"+q.name,lore.toArray(String[]::new)));
-        inv.setItem(20,icon(9113,"§e목표",goal(a,q),q.visit?"§7지역 방문 "+(visited(a,q)?"완료":"필요"):"§7처치 목표","§7필요 Lv."+q.level,q.prerequisite.isEmpty()?"§7선행 퀘스트 없음":"§7선행: "+find(q.prerequisite).name));
+        inv.setItem(20,icon(9113,"§e목표",goal(a,q),target!=null?"§7수락 후 "+(target.hardOnly()?"고난도만 인정":"일반·고난도 인정"):q.visit?"§7지역 방문 "+(visited(a,q)?"완료":"필요"):"§7처치 목표","§7필요 Lv."+q.level,q.prerequisite.isEmpty()?"§7선행 퀘스트 없음":"§7선행: "+find(q.prerequisite).name));
         inv.setItem(24,icon(9115,"§6보상","§e경험치 "+q.xp,"§6골드 "+q.gold,"§d강화 결정 "+q.shards));
         if(q.id.equals("m3")&&state(a,q).equals("new")){
             inv.setItem(30,icon(9114,"§a마을을 지키겠다","§7안개 숲 몬스터 8마리","§7이 챕터의 선택은 저장됩니다."));
             inv.setItem(32,icon(9114,"§b진실을 조사하겠다","§7황혼 폐허 정예 4마리","§7이 챕터의 선택은 저장됩니다."));
         }else inv.setItem(31,icon(9115,done(a,q)?"§a보상 수령":state(a,q).equals("new")?"§a퀘스트 수락":summary(a,q)));
         inv.setItem(39,icon(9116,tracked(a).equals(q.id)?"§e추적 해제":"§e퀘스트 추적"));
-        inv.setItem(41,icon(9111,"§b지역 지도"));
+        inv.setItem(41,icon(9111,target!=null?"§b던전 메뉴 · 테마와 난이도 확인":"§b지역 지도"));
         inv.setItem(45,icon(9107,"§e일지로 돌아가기"));inv.setItem(53,icon(9107,"§c닫기"));
         a.openInventory(inv);
     }
@@ -244,7 +271,7 @@ final class Story implements Listener {
             if(h.page.equals("detail")){
                 Quest q=find(h.id);if(q==null)return;
                 if(slot==45){open(a,q.group);return;}
-                if(slot==41){p.visuals().open(a,"world");return;}
+                if(slot==41){if(objective(a,q)!=null)p.dungeon().open(a);else p.visuals().open(a,"world");return;}
                 if(slot==39&&state(a,q).equals("active")){track(a,tracked(a).equals(q.id)?"":q.id);}
                 else if(slot==31&&done(a,q)){claim(a,q);}
                 else if(slot==31&&state(a,q).equals("new")&&!q.id.equals("m3")){if(available(a,q))accept(a,q,"");else a.sendMessage("§c선행 퀘스트 및 레벨 조건을 확인하세요.");}

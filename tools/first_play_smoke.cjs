@@ -351,7 +351,23 @@ async function run() {
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
     bot.closeWindow(bot.currentWindow);
     await openMain();
-    await click(26, 'normal dungeon for full clear');
+    const loreAt = (client, slot) => JSON.stringify(client.currentWindow?.slots[slot]?.nbt ?? {});
+    await click(24, 'story journal');
+    assert(loreAt(bot, 4).includes('/11 챕터 완료'));
+    assert(loreAt(bot, 39).includes('새벽의 세 번의 종'));
+    assert(loreAt(bot, 39).includes('잠김'));
+    assert(loreAt(bot, 18).includes('반복 의뢰'));
+    await click(16, 'weekly quests');
+    await click(19, 'three different themes');
+    await click(31, 'accept weekly');
+    await click(45, 'back to weekly');
+    await click(12, 'side stories');
+    assert(loreAt(bot, 33).includes('잠김'));
+    await click(31, 'undelivered letter');
+    assert(loreAt(bot, 4).includes('배달되지 않은 편지'));
+    await click(31, 'accept letter');
+    assert(loreAt(bot, 20).includes('0/1'));
+    await click(41, 'normal dungeon for full clear');
     entered = false;
     returned = false;
     const guaranteeText = client => JSON.stringify(client.currentWindow?.slots[4]?.nbt ?? {})
@@ -514,6 +530,21 @@ async function run() {
         reconnect.closeWindow(reconnect.currentWindow);
         await until('one trophy for four shards', () => count('dungeon_trophy') === 0 && count('upgrade_shard') === before + 4);
         console.log('Exchange verified set shortage, cancellation, exactly four shards and blocked repeat');
+        await openMain(reconnect);
+        await click(24, 'journal after reconnect', reconnect);
+        await click(12, 'side stories after reconnect', reconnect);
+        await click(31, 'completed letter', reconnect);
+        assert(loreAt(reconnect, 31).includes('보상 수령'));
+        await click(31, 'claim letter reward', reconnect);
+        await until('three letter shards', () => count('upgrade_shard') === before + 7);
+        await click(31, 'repeat claim rejected', reconnect);
+        assert.equal(count('upgrade_shard'), before + 7);
+        await click(45, 'back to side quests', reconnect);
+        assert(loreAt(reconnect, 33).includes('수락 가능'));
+        await click(16, 'weekly progress after reconnect', reconnect);
+        assert(loreAt(reconnect, 19).includes('1/3'));
+        reconnect.closeWindow(reconnect.currentWindow);
+        console.log('Journal verified chapter gates, concurrent weekly credit, reconnect, single claim and next unlock');
         if (process.env.JSP_RESTART_CHECK_PATH) {
             const origin = reconnect.entity.position.clone();
             const shards = count('upgrade_shard');

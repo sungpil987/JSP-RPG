@@ -93,7 +93,7 @@ def main():
     if missing_contract:
         raise SystemExit("Dungeon regression guard failed: " + ", ".join(missing_contract))
     story_contract_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Story.java").read_text(encoding="utf-8")
-    dungeon_weekly_contract = ["new Quest(\"w1\",\"weekly\",\"삼중 봉인의 정복\"", "WeekFields.ISO.weekBasedYear()", 'q.group.equals("weekly")', 'key(a,weekly)+".themes."+theme', 'new String[]{"main","side","daily","weekly","repeat"}', "서로 다른 테마 던전 정복"]
+    dungeon_weekly_contract = ["new Quest(\"w1\",\"weekly\",\"삼중 봉인의 정복\"", "WeekFields.ISO.weekBasedYear()", 'q.group.equals("weekly")', 'key(a,q)+".themes."+theme', 'new String[]{"main","side","daily","weekly","repeat"}', "서로 다른 테마", "target.distinct()", "if(p.getConfig().getBoolean(path,false))continue"]
     missing_weekly = [marker for marker in dungeon_weekly_contract if marker not in story_contract_source]
     if missing_weekly:
         raise SystemExit("Weekly dungeon quest regression: " + ", ".join(missing_weekly))
@@ -105,7 +105,7 @@ def main():
     missing_daily_ui = [marker for marker in dungeon_daily_ui_contract if marker not in story_contract_source + dungeon_source]
     if missing_daily_ui:
         raise SystemExit("Dungeon daily quest menu regression: " + ", ".join(missing_daily_ui))
-    dungeon_daily_contract = ["new Quest(\"d4\",\"daily\",\"침묵 석실의 봉인\"", "new Quest(\"d5\",\"daily\",\"이끼 성소의 정화\"", "new Quest(\"d6\",\"daily\",\"잿불 요새 토벌\"", "void dungeonClear(Player a,String theme)", "plugin.story().dungeonClear(player,run.theme())"]
+    dungeon_daily_contract = ["new Quest(\"d4\",\"daily\",\"침묵 석실의 봉인\"", "new Quest(\"d5\",\"daily\",\"이끼 성소의 정화\"", "new Quest(\"d6\",\"daily\",\"잿불 요새 토벌\"", "void dungeonClear(Player a,String theme,boolean hard)", "plugin.story().dungeonClear(player,run.theme(),run.hard())", "target.accepts(theme,hard)"]
     missing_daily = [marker for marker in dungeon_daily_contract if marker not in story_contract_source + dungeon_source]
     if missing_daily:
         raise SystemExit("Dungeon daily quest integration regression: " + ", ".join(missing_daily))
