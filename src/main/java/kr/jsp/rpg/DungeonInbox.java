@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -12,7 +14,17 @@ import org.bukkit.inventory.ItemStack;
 
 final class DungeonInbox {
     private final RpgPlugin plugin;
-    DungeonInbox(RpgPlugin plugin){this.plugin=plugin;}
+    private final NamespacedKey trophyKey;
+    DungeonInbox(RpgPlugin plugin){
+        this.plugin=plugin;
+        trophyKey=new NamespacedKey(plugin,"dungeon_trophy");
+    }
+
+    private boolean trophy(ItemStack item){
+        if(!item.hasItemMeta())return false;
+        String id=item.getItemMeta().getPersistentDataContainer().get(trophyKey,PersistentDataType.STRING);
+        return "crypt".equals(id)||"grove".equals(id)||"ember".equals(id);
+    }
 
     private String path(Player player){return plugin.playerPath(player)+".dungeon.unclaimed-items";}
 
@@ -86,8 +98,15 @@ final class DungeonInbox {
             for(int slot=0;slot<storage.length;slot++)
                 if(storage[slot]!=null)preview.setItem(slot,storage[slot].clone());
             if(plugin.visuals()!=null)for(ItemStack item:waiting)plugin.visuals().skin(item);
+            var trophies=waiting.stream().filter(this::trophy).toList();
+            if(!trophies.isEmpty()){
+                Inventory selective=Bukkit.createInventory(null,36);
+                selective.setContents(preview.getContents());
+                long available=total(trophies)-total(transfer(selective,trophies));
+                lore.add("§d우클릭 · 증표만 수령 "+available+"/"+total(trophies)+"개");
+            }
             long left=total(transfer(preview,waiting));
-            lore.add("§a지금 수령 가능 "+(count-left)+"개 §7· 보관 "+left+"개");
+            lore.add("§a좌클릭 · 지금 수령 가능 "+(count-left)+"개 §7· 보관 "+left+"개");
             if(left>0)lore.add("§e가방을 비우면 나머지도 받을 수 있습니다.");
         }
         for(ItemStack item:waiting.stream().limit(4).toList()){
@@ -103,19 +122,33 @@ final class DungeonInbox {
         return item;
     }
 
-    void claim(Player player){
+    void claim(Player player){claim(player,false);}
+
+    void claim(Player player,boolean trophiesOnly){
         if(!player.isOnline()||player.isDead())return;
         var waiting=pending(player);
         if(waiting.isEmpty()){player.sendMessage("§7보상함이 비어 있습니다.");return;}
-        if(plugin.visuals()!=null)for(ItemStack item:waiting)plugin.visuals().skin(item);
-        var leftover=transfer(player.getInventory(),waiting);
-        long count=waiting.stream().mapToLong(ItemStack::getAmount).sum()
-            -leftover.stream().mapToLong(ItemStack::getAmount).sum();
+        var leftover=new ArrayList<ItemStack>();
+        long count=0;
+        for(ItemStack item:waiting){
+            if(trophiesOnly&&!trophy(item)){
+                leftover.add(item);
+                continue;
+            }
+            if(plugin.visuals()!=null)plugin.visuals().skin(item);
+            var rest=transfer(player.getInventory(),List.of(item));
+            count+=item.getAmount()-total(rest);
+            leftover.addAll(rest);
+        }
+        if(trophiesOnly&&waiting.stream().noneMatch(this::trophy)){
+            player.sendMessage("§7수령할 던전 증표가 없습니다. 다른 보상은 좌클릭으로 받으세요.");
+            return;
+        }
         if(count==0){player.sendMessage("§c가방 공간이 부족합니다. §f보상함에 "+total(waiting)+"개가 그대로 보관됩니다.");return;}
         save(player,leftover);
         player.saveData();
         plugin.saveNow();
-        player.sendMessage("§a[모험가 보상함] §f"+count+"개 수령 · 남은 "+leftover.size()+"묶음");
+        player.sendMessage("§a[모험가 보상함] §f"+(trophiesOnly?"증표 ":"")+count+"개 수령 · 남은 "+total(leftover)+"개");
     }
 
     private void save(Player player,List<ItemStack> waiting){

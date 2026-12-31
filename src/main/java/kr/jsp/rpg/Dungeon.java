@@ -619,11 +619,12 @@ final class Dungeon implements Listener {
         }
         if(!(holder instanceof Menu))return;
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();
-        if(e.getClick()!=ClickType.LEFT)return;
+        boolean trophiesOnly=slot==6&&e.getClick()==ClickType.RIGHT;
+        if(!trophiesOnly&&e.getClick()!=ClickType.LEFT)return;
         Bukkit.getScheduler().runTask(plugin,() -> {
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
             if(slot==6){
-                inbox.claim(player);
+                inbox.claim(player,trophiesOnly);
                 open(player);
                 return;
             }

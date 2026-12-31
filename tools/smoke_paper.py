@@ -416,7 +416,7 @@ def main():
                         deadline = time.monotonic() + 220
                         spawned = False
                         dungeon_wave = 0
-                        bag_filled = bag_cleared = False
+                        bag_filled = bag_partial = bag_cleared = False
                         death_fixture = False
                         wave_types = ("zombie", "zombie", "skeleton", "wither_skeleton")
                         try:
@@ -429,6 +429,10 @@ def main():
                                     process.stdin.write(f"give JspPlaytest minecraft:wooden_hoe {slots}\n")
                                     process.stdin.flush()
                                     bag_filled = True
+                                if bag_filled and not bag_partial and "INBOX_ONE_SLOT" in recent:
+                                    process.stdin.write("clear JspPlaytest minecraft:wooden_hoe 1\n")
+                                    process.stdin.flush()
+                                    bag_partial = True
                                 if bag_filled and not bag_cleared and "INBOX_CLEAR_FILLER" in recent:
                                     process.stdin.write("clear JspPlaytest minecraft:wooden_hoe\n")
                                     process.stdin.flush()

@@ -25,12 +25,12 @@ async function until(label, predicate) {
     throw new Error('Timed out waiting for ' + label);
 }
 
-async function click(slot, label, client = bot) {
+async function click(slot, label, client = bot, button = 0) {
     const previous = client.currentWindow;
     assert(previous?.slots[slot], 'Missing menu item at ' + slot);
     // The server closes this window or replaces it. Some protocol versions
     // reject the click promise when the old window closes before its ACK.
-    client.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
+    client.clickWindow(slot, button, 0).catch(error => console.log('Click response:', error.message));
     // Open Window and Window Items arrive separately, sometimes across ticks.
     await until(label, () => {
         const next = client.currentWindow;
@@ -216,6 +216,21 @@ async function run() {
     await click(6, 'claim with no room');
     assert(inboxText().includes('지금 수령 가능 0개'), 'Full bag lost pending items');
     bot.closeWindow(bot.currentWindow);
+    console.log('INBOX_ONE_SLOT');
+    await until('one free slot', () => bot.inventory.slots.slice(9,45).filter(item => !item).length === 1);
+    await openMain();
+    const mainInbox = () => JSON.stringify(bot.currentWindow?.slots[35]?.nbt ?? {});
+    assert(mainInbox().includes('증표만 수령 1/1개'));
+    await click(35, 'claim only the trophy from main', bot, 1);
+    assert(!mainInbox().includes('미수령 0묶음'));
+    assert(!mainInbox().includes('증표만 수령'));
+    await click(26, 'dungeon after selective claim');
+    const pending = inboxText();
+    await click(6, 'retry trophy only without trophies', bot, 1);
+    assert.equal(inboxText(), pending);
+    bot.closeWindow(bot.currentWindow);
+    await until('exactly one trophy before clearing filler', () => trophiesHeld() === 1);
+    console.log('Selective claim verified one free slot, one trophy, untouched remainder and empty retry');
     console.log('INBOX_CLEAR_FILLER');
     await until('free storage', () => !bot.inventory.items().some(item => item.name === 'wooden_hoe'));
     await openMain();

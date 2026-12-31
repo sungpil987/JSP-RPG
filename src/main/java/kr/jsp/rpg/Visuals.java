@@ -317,7 +317,9 @@ final class Visuals implements Listener {
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=(e.getView().getTopInventory().getHolder() instanceof Menu menu&&menu.page.equals("world")?54:45))return;
         int slot=e.getRawSlot();boolean shift=e.isShiftClick();
-        if(h.page.equals("main")&&slot==35&&e.getClick()!=ClickType.LEFT)return;Bukkit.getScheduler().runTask(p,()->{
+        boolean trophiesOnly=e.getClick()==ClickType.RIGHT;
+        if(h.page.equals("main")&&slot==35&&!trophiesOnly&&e.getClick()!=ClickType.LEFT)return;
+        Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==(h.page.equals("world")?49:40)){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
@@ -332,7 +334,7 @@ final class Visuals implements Listener {
                         case 31 -> {if(!p.town().firstHuntClaimed(player))p.town().open(player,"guild");else if(!p.equipment().hasReadyWeapon(player))p.equipment().open(player);else p.dungeon().open(player);}
                     }
                 }
-                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}case 35->{p.dungeon().inbox().claim(player);open(player,"main");}}}
+                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}case 35->{p.dungeon().inbox().claim(player,trophiesOnly);open(player,"main");}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}
