@@ -611,6 +611,24 @@ async function run() {
             }
             assert.equal(circuitAwards,1);
             console.log('Circuit verified three themes and one bonus');
+            const beforeBook=count('upgrade_shard');
+            await openMain(reconnect);
+            await click(18,'vanilla bestiary',reconnect);
+            assert(loreAt(reconnect,13).includes('봉인 수호자'));
+            assert(loreAt(reconnect,22).includes('목표 미달'));
+            await click(22,'locked silver medal',reconnect);
+            assert.equal(count('upgrade_shard'),beforeBook);
+            for (const slot of [13,14,15]) {
+                assert(loreAt(reconnect,slot).includes('좌클릭하여 수령'));
+                await click(slot,'claim dungeon bronze '+slot,reconnect);
+                assert(loreAt(reconnect,slot).includes('수령 완료'));
+            }
+            await until('three bronze bonuses',()=>count('upgrade_shard')===beforeBook+9);
+            await click(13,'duplicate bronze claim',reconnect);
+            assert.equal(count('upgrade_shard'),beforeBook+9);
+            assert(loreAt(reconnect,4).includes('메달 수령 3/21'));
+            console.log('Bestiary verified three bronze medals, silver gate and duplicate rejection');
+            reconnect.closeWindow(reconnect.currentWindow);
             const origin = reconnect.entity.position.clone();
             const shards = count('upgrade_shard');
             await openMain(reconnect);

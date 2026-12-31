@@ -68,7 +68,7 @@ final class Bestiary {
         return true;
     }
 
-    private static int[] counts(RpgPlugin p,Player player){
+    static int[] counts(RpgPlugin p,Player player){
         int[] result=new int[IDS.size()];
         String root=root(p,player);
         for(int i=0;i<result.length;i++)result[i]=Math.max(0,p.getConfig().getInt(root+IDS.get(i)));
@@ -91,7 +91,66 @@ final class Bestiary {
         if(collection)gold+=150;
         p.equipment().awardGold(player,gold);
         p.saveConfig();
-        player.sendMessage("§6[몬스터 도감] §f"+(n==1?"첫 기록":n+"회 처치")+(collection?" · 분류 완성":"")+" §e+"+gold+" G §7· J → 도감");
+        if(collection||n==5||n==15){
+            for(int group=0;group<6;group++){
+                var medal=new JournalMedal(group,n==1?0:n==5?1:2);
+                if(index>=medal.start()&&index<medal.end()&&medal.eligible(counts(p,player)))
+                    player.sendMessage("§b[도감] "+medal.title()+" 달성 · Shift+Q → 몬스터 도감에서 수령");
+            }
+        }
+        player.sendMessage("§6[몬스터 도감] §f"+(n==1?"첫 기록":n+"회 처치")+(collection?" · 분류 완성":"")+" §e+"+gold+" G §7· Shift+Q → 몬스터 도감");
+    }
+
+    static final List<String> LABELS=List.of(
+        "타락한 묘목 · 안개 숲",
+        "바위 갑각충 · 안개 숲",
+        "뿔 야수 · 황혼 폐허",
+        "고목 파수꾼 · 잿빛 전장",
+        "고대 숲의 군주 · 잿빛 전장",
+        "서리 망령 · 서리 봉우리",
+        "모래 약탈자 · 붉은 모래바다",
+        "잿불 정령 · 화염 분화구",
+        "화산 군주 · 화염 분화구",
+        "빙각 파수꾼 · 서리 봉우리 유적",
+        "황금 갑각왕 · 붉은 모래바다 유적",
+        "잿불 고목 · 화염 분화구 유적",
+        "망각의 병사 · 침묵의 지하성 · 1구역",
+        "석실 파수병 · 침묵의 지하성 · 2구역",
+        "활 파수꾼 · 침묵의 지하성 · 3구역",
+        "봉인 수호자 · 침묵의 지하성 · 보스",
+        "숲의 포자병 · 망각의 숲 성소 · 1구역",
+        "이끼 사냥꾼 · 망각의 숲 성소 · 2구역",
+        "서리 궁수 · 망각의 숲 성소 · 3구역",
+        "숲의 고대 수호자 · 망각의 숲 성소 · 보스",
+        "잿불 보병 · 잿불 요새 · 1구역",
+        "용암 파수병 · 잿불 요새 · 2구역",
+        "화염 투척병 · 잿불 요새 · 3구역",
+        "잿불 군주 · 잿불 요새 · 보스");
+
+    private static String medalKey(RpgPlugin p,Player player,JournalMedal medal){
+        return root(p,player)+"medals."+medal.key();
+    }
+
+    static boolean claimed(RpgPlugin p,Player player,JournalMedal medal){
+        return p.getConfig().getBoolean(medalKey(p,player,medal));
+    }
+
+    static void claim(RpgPlugin p,Player player,JournalMedal medal){
+        if(!RuinGuardians.playing(player)||claimed(p,player,medal))return;
+        if(!medal.eligible(counts(p,player)))return;
+        if(p.equipment().balance(player)>1_000_000_000L-medal.gold()){
+            player.sendMessage("§c골드 보유 한도에 도달했습니다. 골드를 사용한 후 다시 수령하세요.");
+            return;
+        }
+        p.getConfig().set(medalKey(p,player,medal),true);
+        p.equipment().awardGold(player,medal.gold());
+        var rewards=new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+        for(int left=medal.shards();left>0;left-=64)rewards.add(p.equipment().shards(Math.min(left,64)));
+        p.dungeon().inbox().deliver(player,rewards.toArray(org.bukkit.inventory.ItemStack[]::new));
+        player.saveData();
+        p.saveNow();
+        player.sendMessage("§6[도감 보상] "+medal.title()+" §f· "+medal.gold()+" G · 강화 결정 "+medal.shards()+"개");
+        player.playSound(player.getLocation(),org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE,.6f,1.15f);
     }
 
     static String packet(RpgPlugin p,Player player){

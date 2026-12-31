@@ -23,6 +23,13 @@ async function run(){
     });
     assert(!inventory().some(item=>JSON.stringify(item.nbt??{}).includes('dungeon_trophy')
         && JSON.stringify(item.nbt).includes('석실의 파편')), 'spent crypt trophy reappeared after restart');
+    bot.chat('/rpg');
+    await until('main bestiary button',()=>bot.currentWindow?.slots[18]?.name==='book');
+    bot.clickWindow(18,0,0).catch(()=>{});
+    await until('saved medals',()=>JSON.stringify(bot.currentWindow?.slots[4]?.nbt??{}).includes('메달 수령 3/21'));
+    for(const slot of [13,14,15])assert.equal(bot.currentWindow.slots[slot].name,'lime_dye');
+    console.log('Bestiary medal claims verified after restart');
+    bot.closeWindow(bot.currentWindow);
     bot.chat('/rpg talents');
     await until('persisted blade specialization',()=>JSON.stringify(bot.currentWindow?.slots[12]?.nbt??{}).includes('연속 베기'));
     bot.closeWindow(bot.currentWindow);

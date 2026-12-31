@@ -286,8 +286,46 @@ final class Visuals implements Listener {
         ItemStack i=new ItemStack(material);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));if(cmd>0)m.setCustomModelData(cmd);m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);i.setItemMeta(m);return i;
     }
     private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
+    private void journal(Inventory inv,Player player){
+        int[] kills=Bestiary.counts(p,player);
+        int claimed=0,ready=0;
+        for(int slot=10;slot<=34;slot++){
+            var medal=JournalMedal.at(slot);
+            if(medal==null)continue;
+            boolean paid=Bestiary.claimed(p,player,medal),earned=medal.eligible(kills);
+            if(paid)claimed++;
+            else if(earned)ready++;
+            var lore=new ArrayList<String>();
+            lore.add("§7종마다 "+medal.goal()+"회 이상 · "+medal.progress(kills)+"/"+(medal.end()-medal.start())+"종");
+            if(medal.group()<6){
+                for(int i=medal.start();i<medal.end();i++)
+                    lore.add((kills[i]>=medal.goal()?"§a✔ ":"§7□ ")+Bestiary.LABELS.get(i)+" §f"+kills[i]+"회");
+            }else{
+                for(int g=0;g<6;g++){
+                    var part=new JournalMedal(g,medal.tier());
+                    lore.add((part.eligible(kills)?"§a✔ ":"§7□ ")+part.title()+" · "+part.progress(kills)+"/"+(part.end()-part.start()));
+                }
+            }
+            lore.add("§6"+medal.gold()+" G · 강화 결정 "+medal.shards()+"개");
+            lore.add(paid?"§8수령 완료":earned?"§a좌클릭하여 수령":"§7목표 미달");
+            Material metal=switch(medal.tier()){
+                case 0->Material.COPPER_INGOT;
+                case 1->Material.IRON_INGOT;
+                default->Material.GOLD_INGOT;
+            };
+            inv.setItem(slot,icon(paid?Material.LIME_DYE:metal,0,(paid?"§8":earned?"§a":"§f")+medal.title(),lore.toArray(String[]::new)));
+        }
+        inv.setItem(4,icon(Material.WRITABLE_BOOK,0,"§6몬스터 도감 · "+Arrays.stream(kills).filter(n->n>0).count()+"/24종",
+            "§f메달 수령 "+claimed+"/21 · §a수령 가능 "+ready+"개",
+            "§7위에서부터 동 1회 · 은 5회 · 금 15회",
+            "§7맨 오른쪽은 전체 24종 달성 보상입니다.",
+            "§7보상은 각 1회 · 가방 초과분은 보상함으로"));
+        inv.setItem(37,button(11,"§b사냥터 지도"));
+        inv.setItem(43,button(14,"§d봉인 던전"));
+    }
+
     void open(Player player,String page){
-        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,page.equals("world")?54:45,"§8JSP §6◆ §0"+switch(page){case "world"->"대륙 월드맵";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";case "first"->"첫 모험 안내";default->"모험가 메뉴";});h.inv=i;
+        Menu h=new Menu(page);Inventory i=Bukkit.createInventory(h,page.equals("world")?54:45,"§8JSP §6◆ §0"+switch(page){case "journal"->"몬스터 도감";case "world"->"대륙 월드맵";case "class"->"직업 선택";case "skills"->"스킬";case "settings"->"환경 설정";case "character"->"캐릭터";case "first"->"첫 모험 안내";default->"모험가 메뉴";});h.inv=i;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE,0," ");for(int a=0;a<i.getSize();a++)i.setItem(a,pane);
         if(!page.equals("world"))for(int a:new int[]{0,8,36,44})i.setItem(a,icon(Material.YELLOW_STAINED_GLASS_PANE,0," "));
         if(page.equals("main")){
@@ -298,6 +336,7 @@ final class Visuals implements Listener {
             i.setItem(22,button(11,"§e지역 지도","§7사냥터 이동, 레벨 및 지역 정보"));
             i.setItem(20,button(0,"§6모험가 길드","§7의뢰 확인 및 마을 안내"));
             i.setItem(24,button(13,"§e퀘스트 일지","§7메인 스토리, 서브 퀘스트, 일일 의뢰"));
+            i.setItem(18,icon(Material.BOOK,0,"§a몬스터 도감","§7처치 기록 · 서식지 · 메달 보상"));
             i.setItem(26,button(14,"§5봉인 던전","§7솔로 도전 · 4개 전투 구역"));
             i.setItem(27,button(13,"§6첫 모험 안내","§7의뢰 → 안개 숲 → 공방 → 봉인 던전"));
             i.setItem(29,button(4,"§6장비 공방","§7가방에서 장비 선택 · 강화, 재련, 분해"));
@@ -323,6 +362,7 @@ final class Visuals implements Listener {
                 i.setItem(22,button(1,"§e장비 능력치",p.equipment().statsLines(player).toArray(String[]::new)));
                 ItemStack hand=player.getInventory().getItemInMainHand();if(!hand.getType().isAir())i.setItem(29,hand.clone());
             }
+            if(page.equals("journal"))journal(i,player);
             if(page.equals("skills"))p.progression().fill(i,player);
             if(page.equals("settings")){
                 i.setItem(11,button(5,"§fHUD "+(flag(player,"hud")?"§aON":"§cOFF")));
@@ -339,6 +379,7 @@ final class Visuals implements Listener {
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=(e.getView().getTopInventory().getHolder() instanceof Menu menu&&menu.page.equals("world")?54:45))return;
         int slot=e.getRawSlot();boolean shift=e.isShiftClick();
         boolean trophiesOnly=e.getClick()==ClickType.RIGHT;
+        if(h.page.equals("journal")&&e.getClick()!=ClickType.LEFT)return;
         if(h.page.equals("main")&&slot==35&&!trophiesOnly&&e.getClick()!=ClickType.LEFT)return;
         Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
@@ -355,7 +396,16 @@ final class Visuals implements Listener {
                         case 31 -> {if(!p.town().firstHuntClaimed(player))p.town().open(player,"guild");else if(!p.equipment().hasReadyWeapon(player))p.equipment().open(player);else p.dungeon().open(player);}
                     }
                 }
-                case "main" -> {switch(slot){case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}case 35->{p.dungeon().inbox().claim(player,trophiesOnly);open(player,"main");}}}
+                case "journal" -> {
+                    if(slot==37){open(player,"world");return;}
+                    if(slot==43){p.dungeon().open(player);return;}
+                    var medal=JournalMedal.at(slot);
+                    if(medal!=null){
+                        Bestiary.claim(p,player,medal);
+                        open(player,"journal");
+                    }
+                }
+                case "main" -> {switch(slot){case 18->open(player,"journal");case 11->open(player,"character");case 13->open(player,"class");case 15->open(player,"skills");case 20->p.town().open(player,"guild");case 22->open(player,"world");case 24->p.story().open(player,"main");case 26->p.dungeon().open(player);case 27->open(player,"first");case 29->p.equipment().open(player);case 31->open(player,"settings");case 33->{player.closeInventory();sendPack(player);}case 35->{p.dungeon().inbox().claim(player,trophiesOnly);open(player,"main");}}}
                 case "world" -> {String id=p.regions().idAt(slot);if(id!=null){player.closeInventory();p.regions().travel(player,id);}}
                 case "class" -> {int idx=slot>=10&&slot<=16&&(slot-10)%2==0?(slot-10)/2:slot>=19&&slot<=25&&(slot-19)%2==0?4+(slot-19)/2:-1;if(idx>=0){player.performCommand("rpg class "+jobs[idx].toLowerCase(Locale.ROOT));open(player,"class");}}
                 case "skills" -> {if(slot==31&&!shift){player.sendMessage("§e초기화는 Shift+클릭");return;}if(p.progression().click(player,slot))open(player,"skills");}
