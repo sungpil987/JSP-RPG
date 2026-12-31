@@ -58,6 +58,12 @@ final class ClientBridge implements PluginMessageListener {
             try{if(plugin.equipment().toggleLock(player,Integer.parseInt(request.substring(5))))send(player,7);}
             catch(NumberFormatException ignored){player.sendMessage("§c잠금 요청을 읽을 수 없습니다.");}
         }
+        else if(request.startsWith("EQUIP2|")){
+            String[] parts=request.split("\\|",-1);
+            if(parts.length!=3)return;
+            try{plugin.equipment().equipChecked(player,Integer.parseInt(parts[1]),parts[2]);send(player,7);}
+            catch(NumberFormatException ignored){player.sendMessage("§c장비 요청을 읽을 수 없습니다.");}
+        }
         else if(request.startsWith("EQUIP|")){
             try{if(plugin.equipment().equipFromInventory(player,Integer.parseInt(request.substring(6))))send(player,7);}
             catch(NumberFormatException ignored){player.sendMessage("§c장비 요청을 읽을 수 없습니다.");}

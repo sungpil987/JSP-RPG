@@ -187,6 +187,8 @@ def main():
     if 'request.startsWith("UNEQUIP|")' not in bridge_source or "unequipSlot(player,Integer.parseInt(request.substring(8)))" not in bridge_source:
         raise SystemExit("Client equipment unequip bridge regression")
     equipment_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Equipment.java").read_text(encoding="utf-8")
+    if "equipChecked(player,Integer.parseInt(parts[1]),parts[2])" not in bridge_source or "selectionToken(ItemStack item)" not in equipment_source:
+        raise SystemExit("Checked equipment selection regression")
     if "String clientGearDetail(ItemStack item)" not in equipment_source:
         raise SystemExit("Equipment client detail regression")
     if '"SYNC4".equals(request)' not in bridge_source or "clientGearDetail(item)" not in bridge_source:

@@ -15,6 +15,8 @@ final class RpgData {
     volatile int[] skillRanks={0,0,0,0};
     volatile String[] inventoryGear=new String[36];
     volatile GearInfo[] inventoryInfo=new GearInfo[36];
+    private final String[] inventoryTokens=new String[36];
+    String selectionToken(int slot){return slot>=0&&slot<36&&inventoryTokens[slot]!=null?inventoryTokens[slot]:"";}
     volatile boolean[] regionAvailable={false,false,false,false,false,false,false};
     volatile boolean[] regionDiscovered={false,false,false,false,false,false,false};
     volatile int[] regionLevels={1,1,5,12,15,18,22};
@@ -91,7 +93,8 @@ final class RpgData {
                 GearInfo[] info=new GearInfo[36];int start=v6||v7?89:80;
                 for(int i=0;i<info.length;i++){
                     String encoded=p[start+i];
-                    if(encoded.isEmpty()){info[i]=new GearInfo("",0,0,0,0,0,0,"",false);continue;}
+                    if(encoded.isEmpty()){inventoryTokens[i]="";info[i]=new GearInfo("",0,0,0,0,0,0,"",false);continue;}
+                    inventoryTokens[i]=v7?java.util.UUID.nameUUIDFromBytes((inventoryGear[i]+"|"+encoded).getBytes(StandardCharsets.UTF_8)).toString():"";
                     String[] fields=new String(Base64.getUrlDecoder().decode(encoded),StandardCharsets.UTF_8).split("~",-1);
                     boolean hasLock=v5||v6||v7;
                     if(fields.length!=(hasLock?9:8))throw new IllegalArgumentException("bad gear detail");

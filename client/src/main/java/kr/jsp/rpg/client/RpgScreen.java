@@ -315,7 +315,7 @@ final class RpgScreen extends Screen {
         String condition=!jobOk?"직업 불일치":d.level<info.requiredLevel()?"레벨 부족":"장착 조건 충족";
         c.drawTextWithShadow(textRenderer,condition,rx+12,gy+221,jobOk&&d.level>=info.requiredLevel()?0xFF9FCB9B:0xFFFFA695);
         c.fill(gx,gy+238,x+w-14,gy+276,0xFF241D16);
-        c.fill(gx,gy+246,x+w-14,gy+239,GOLD);
+        c.fill(gx,gy+238,x+w-14,gy+239,GOLD);
         c.drawTextWithShadow(textRenderer,"현재 "+info.slot()+" 대비   ·   강화 포함",gx+12,gy+244,GOLD);
         String old=equippedName(d,RpgData.SLOTS.indexOf(info.slot()));
         c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(old,175),gx+12,gy+260,MUTED);

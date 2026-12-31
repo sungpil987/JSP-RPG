@@ -35,6 +35,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         State(int m) {mana=m;}
     }
     private final Map<UUID,State> states=new HashMap<>();
+    private record SkillHit(UUID player,UUID target){}
+    private final Set<SkillHit> resolvingSkills=new HashSet<>(),confirmedSkills=new HashSet<>();
     private NamespacedKey mobKey, weaponKey;
     private boolean dirty;
     private Equipment gear;
@@ -229,6 +231,8 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     public void onHit(EntityDamageByEntityEvent e){
         Player p=e.getDamager() instanceof Player melee?melee:e.getDamager() instanceof Projectile a&&a.getShooter() instanceof Player shooter?shooter:null;
         if(p==null||!(e.getEntity() instanceof Monster)||e.getFinalDamage()<=0)return;
+        SkillHit hit=new SkillHit(p.getUniqueId(),e.getEntity().getUniqueId());
+        if(resolvingSkills.contains(hit))confirmedSkills.add(hit);
         if(creatures!=null)creatures.recordHit(p);
         State s=state(p);long now=System.currentTimeMillis();s.combo=now-s.lastHit>3500?1:s.combo+1;s.lastHit=now;
         Location loc=e.getEntity().getLocation().add(0,e.getEntity().getHeight()+.2,0);
@@ -415,7 +419,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         heal(player,2);State s=state(player);s.mana=Math.min(maxMana(player),s.mana+10);
         player.playSound(player.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.55f,1.3f);
     }
-    private void heal(Player p,double amount){p.setHealth(Math.min(Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue(),p.getHealth()+amount));}
+    private void heal(Player p,double amount){if(!combatMode(p))return;p.setHealth(Math.min(Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue(),p.getHealth()+amount));}
     private void effect(Player p,org.bukkit.potion.PotionEffectType type,int ticks,int level){p.addPotionEffect(new org.bukkit.potion.PotionEffect(type,ticks,level));}
     private Sound skillSound(Job j){return switch(j){case MAGE->Sound.ENTITY_BLAZE_SHOOT;case ARCHER->Sound.ENTITY_ARROW_SHOOT;case PALADIN->Sound.BLOCK_AMETHYST_BLOCK_CHIME;case NECROMANCER->Sound.ENTITY_WITHER_AMBIENT;case ASSASSIN->Sound.ENTITY_PLAYER_ATTACK_SWEEP;case LANCER->Sound.ITEM_TRIDENT_THROW;case MONK->Sound.ENTITY_PLAYER_ATTACK_STRONG;default->Sound.ENTITY_PLAYER_ATTACK_SWEEP;};}
     private Location groundAim(Player p,double range){
@@ -437,13 +441,20 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         for(int wave=1;wave<=3;wave++){
             final int n=wave;
             Bukkit.getScheduler().runTaskLater(this,()->{
-                if(!combatMode(p)||states.get(p.getUniqueId())!=castState||castState.castEpoch!=epoch||!p.getWorld().equals(center.getWorld())||job(p)!=j||p.getLocation().distanceSquared(center)>64)return;
+                if(!combatMode(p)||states.get(p.getUniqueId())!=castState||castState.castEpoch!=epoch||!p.getWorld().equals(center.getWorld())||job(p)!=j||!hasSkillWeapon(p)||p.getLocation().distanceSquared(center)>64)return;
                 double radius=n*2.2;
                 for(int a=0;a<360;a+=9){double angle=Math.toRadians(a);Location l=center.clone().add(Math.cos(angle)*radius,.25,Math.sin(angle)*radius);p.getWorld().spawnParticle(fx,l,2,.12,.15,.12,.02);}
                 p.getWorld().playSound(center,n==3?skillSound(j):Sound.BLOCK_NOTE_BLOCK_BASS,.55f,n==3?.7f:.75f+n*.2f);
                 if(n==3){p.getWorld().spawnParticle(Particle.FLASH,center.clone().add(0,1,0),1);area(p,center,6.6,dmg,fx);}
             },wave*5L);
         }
+    }
+    private boolean hitWithSkill(Player p,Monster mob,double damage){
+        if(!combatMode(p)||!mob.isValid()||mob.isDead()||mob.getWorld()!=p.getWorld()||!Bestiary.belongs(this,mob,p))return false;
+        SkillHit key=new SkillHit(p.getUniqueId(),mob.getUniqueId());
+        if(!resolvingSkills.add(key))return false;
+        try{mob.damage(damage,p);return confirmedSkills.contains(key);}
+        finally{resolvingSkills.remove(key);confirmedSkills.remove(key);}
     }
     private void ray(Player p,double range,double damage,Particle particle){
         Location origin=p.getEyeLocation();
@@ -455,7 +466,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             if(d%1==0)p.getWorld().spawnParticle(Particle.CRIT,point,1,.03,.03,.03,0);
         }
         for(Monster mob:line.hits()){
-            if(mob.isValid()&&!mob.isDead()&&mob.getWorld().equals(p.getWorld()))mob.damage(damage,p);
+            hitWithSkill(p,mob,damage);
         }
     }
     private Vector horizontalFacing(Player p){double yaw=Math.toRadians(p.getLocation().getYaw());return new Vector(-Math.sin(yaw),0,Math.cos(yaw));}
@@ -465,7 +476,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         for(int a=-69;a<=69;a+=8){Vector v=dir.clone().rotateAroundY(Math.toRadians(a));p.getWorld().spawnParticle(particle,c.clone().add(v.clone().multiply(range)),1);p.getWorld().spawnParticle(particle,c.clone().add(v.multiply(range*.55)),1);}
         for(Entity e:p.getNearbyEntities(range,2,range))if(e instanceof Monster m&&p.hasLineOfSight(m)){
             Vector v=m.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
-            if(v.lengthSquared()<=range*range&&(v.lengthSquared()<.01||v.normalize().dot(dir)>.35))m.damage(damage,p);
+            if(v.lengthSquared()<=range*range&&(v.lengthSquared()<.01||v.normalize().dot(dir)>.35))hitWithSkill(p,m,damage);
         }
     }
     private List<Monster> area(Player p,Location center,double radius,double damage,Particle particle){
@@ -474,7 +485,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             if(particle==Particle.SPELL_MOB)p.getWorld().spawnParticle(particle,loc,0,.2,.7,.2,1);
             else p.getWorld().spawnParticle(particle,loc,4,.2,.3,.2,.03);
         }
-        for(Entity e:p.getWorld().getNearbyEntities(center,radius,3,radius))if(e instanceof Monster m&&m.isValid()&&!m.isDead()&&m.getLocation().distanceSquared(center)<=radius*radius&&p.hasLineOfSight(m)){m.damage(damage,p);targets.add(m);}
+        for(Entity e:p.getWorld().getNearbyEntities(center,radius,3,radius))if(e instanceof Monster m&&m.isValid()&&!m.isDead()&&m.getLocation().distanceSquared(center)<=radius*radius&&p.hasLineOfSight(m)){if(hitWithSkill(p,m,damage))targets.add(m);}
         return targets;
     }
 }

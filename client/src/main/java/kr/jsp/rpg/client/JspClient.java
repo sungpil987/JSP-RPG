@@ -96,7 +96,8 @@ public final class JspClient implements ClientModInitializer {
     static void equipInventorySlot(int slot){
         var client=net.minecraft.client.MinecraftClient.getInstance();
         if(client.getNetworkHandler()==null||!DATA.connected||!ClientPlayNetworking.canSend(CHANNEL)||slot<0||slot>=36)return;
-        PacketByteBuf request=PacketByteBufs.create();request.writeString("EQUIP|"+slot);
+        String token=DATA.selectionToken(slot);if(token.isEmpty())return;
+        PacketByteBuf request=PacketByteBufs.create();request.writeString("EQUIP2|"+slot+"|"+token);
         ClientPlayNetworking.send(CHANNEL,request);
     }
 

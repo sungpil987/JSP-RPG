@@ -583,6 +583,16 @@ final class Equipment implements Listener {
         commitWorkshop(p);p.updateInventory();p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.65f,.85f);
         p.sendMessage("§a장비를 가방으로 옮겼습니다.");return true;
     }
+    String selectionToken(ItemStack item){
+        if(!isGear(item))return "";
+        String visible=clientGearName(item)+"|"+clientGearDetail(item);
+        return UUID.nameUUIDFromBytes(visible.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+    }
+    boolean equipChecked(Player p,int index,String token){
+        if(!canManageGear(p)||index<0||index>=36)return false;
+        if(token.isEmpty()||!token.equals(selectionToken(p.getInventory().getItem(index)))){p.sendMessage("§e장비 정보가 변경되었습니다. 다시 선택하세요.");return false;}
+        return equipFromInventory(p,index);
+    }
     boolean equipFromInventory(Player p,int index){
         if(!canManageGear(p))return false;
         if(index<0||index>=36){p.sendMessage("§c잘못된 인벤토리 슬롯입니다.");return false;}

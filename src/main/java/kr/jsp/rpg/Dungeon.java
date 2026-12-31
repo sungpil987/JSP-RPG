@@ -60,10 +60,12 @@ final class Dungeon implements Listener {
         Player attacker=attackingPlayer(event.getDamager());
         if(targetOwner!=null&&(attacker==null||!targetOwner.equals(attacker.getUniqueId()))){event.setCancelled(true);return;}
         if(sourceOwner!=null&&event.getEntity() instanceof Player victim&&!sourceOwner.equals(victim.getUniqueId()))event.setCancelled(true);
+        if(attacker!=null&&event.getEntity() instanceof Player victim&&(active(attacker)||active(victim)))event.setCancelled(true);
     }
     @EventHandler(ignoreCancelled=true) public void isolateTarget(EntityTargetLivingEntityEvent event){
         UUID owner=dungeonMobs.get(event.getEntity().getUniqueId());
         if(owner!=null&&event.getTarget()!=null&&(!(event.getTarget() instanceof Player player)||!owner.equals(player.getUniqueId())))event.setCancelled(true);
+        else if(owner==null&&event.getTarget() instanceof Player player&&active(player)&&event.getEntity().getWorld()==world)event.setCancelled(true);
     }
     private DungeonLoot target(Player player){
         return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
