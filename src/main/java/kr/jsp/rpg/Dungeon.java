@@ -292,7 +292,12 @@ final class Dungeon implements Listener {
             return;
         }
         int slot=slot(player);String selected=theme(player);build(slot,selected);returnPoints.put(player.getUniqueId(),player.getLocation().clone());returnModes.put(player.getUniqueId(),player.getGameMode());persistReturn(player,player.getLocation(),player.getGameMode(),slot);
-        player.setGameMode(GameMode.ADVENTURE);player.teleport(room(slot,0));
+        player.setGameMode(GameMode.ADVENTURE);
+        if(player.getGameMode()!=GameMode.ADVENTURE||!player.teleport(room(slot,0))||player.getWorld()!=world){
+            player.sendMessage("§c[던전] 입장에 실패해 출발 위치로 돌아갑니다.");
+            leave(player,true);
+            return;
+        }
         player.sendTitle("§5"+themeTitle(selected),"§7첫 번째 봉인이 풀립니다",10,45,10);
         player.sendMessage("§5[던전] §f웨이브의 모든 적을 쓰러뜨리면 다음 구역이 열립니다.");
         boolean hard=plugin.getConfig().getBoolean(plugin.playerPath(player)+".dungeon.hard",false);
@@ -301,7 +306,12 @@ final class Dungeon implements Listener {
     private void startWave(Player player,int slot,int wave,boolean hard,String theme,long startedAt,DungeonLoot target){
         Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,theme,startedAt,target));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
-        player.teleport(center.clone().add(0,0,-3));
+        Location entrance=center.clone().add(0,0,-3);
+        if(!player.teleport(entrance)||player.getWorld()!=world||player.getLocation().distanceSquared(entrance)>4){
+            player.sendMessage("§c[던전] 다음 방으로 이동할 수 없어 도전을 종료합니다.");
+            leave(player,true);
+            return;
+        }
         String waveName=switch(wave){case 0->theme.equals("grove")?"§a숲의 포자병":theme.equals("ember")?"§6잿불 보병":"§c망각의 병사";case 1->theme.equals("grove")?"§2이끼 사냥꾼":theme.equals("ember")?"§c용암 파수병":"§6석실 파수병";case 2->theme.equals("grove")?"§b서리 궁수":theme.equals("ember")?"§6화염 투척병":"§b활 파수꾼";default->"§4"+themeTitle(theme)+" 수호자";};
         player.sendTitle(wave==3?"§4보스 출현":"§c구역 "+(wave+1),wave==3?"§7"+themeTitle(theme)+" 수호자":"§f"+waveName+" · "+count+"마리",5,35,10);
         // Spawn the complete wave before death events can advance the encounter.
@@ -554,8 +564,24 @@ final class Dungeon implements Listener {
     @EventHandler public void join(PlayerJoinEvent event){
         Player player=event.getPlayer();
         if(plugin.getConfig().getBoolean(returnPath(player)+".pending",false)){
-            Bukkit.getScheduler().runTaskLater(plugin,()->recoverReturn(player),80L);
+            player.sendMessage("§e[던전] 지난 도전의 출발 위치와 게임 모드를 복구합니다.");
+            Bukkit.getScheduler().runTaskLater(plugin,()->recoverReturn(player),20L);
         }
     }
-    @EventHandler public void quit(PlayerQuitEvent e){Player p=e.getPlayer();stopBossPattern(p.getUniqueId());Run run=runs.get(p.getUniqueId());if(run!=null){for(Entity mob:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(mob instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}runs.remove(p.getUniqueId());returnPoints.remove(p.getUniqueId());returnModes.remove(p.getUniqueId());}}
+    @EventHandler public void quit(PlayerQuitEvent event){
+        UUID id=event.getPlayer().getUniqueId();
+        stopBossPattern(id);
+        clearBossBar(id);
+        Run run=runs.remove(id);
+        returnPoints.remove(id);
+        returnModes.remove(id);
+        // The persisted destination stays available for the next login.
+        if(run==null||world==null)return;
+        for(Entity entity:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15)){
+            if(entity instanceof Monster mob&&mob.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){
+                dungeonMobs.remove(mob.getUniqueId());
+                mob.remove();
+            }
+        }
+    }
 }

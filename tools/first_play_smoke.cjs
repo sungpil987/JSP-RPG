@@ -3,13 +3,14 @@ const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createBot } = require('mineflayer');
 
-const bot = createBot({
+const options = {
     host: '127.0.0.1',
     port: 25575,
     username: 'JspPlaytest',
     auth: 'offline',
     version: '1.20.1'
-});
+};
+const bot = createBot(options);
 bot.on('kicked', reason => console.error('Disconnected:', reason));
 bot.on('error', error => console.error(error));
 bot.on('messagestr', message => console.log('Server:', message));
@@ -196,6 +197,45 @@ async function run() {
     await until('crypt trophy in inventory', () => bot.inventory.items().some(
         item => item.name==='amethyst_shard' && JSON.stringify(item.nbt).includes('석실의 파편')));
     console.log('Normal dungeon verified four waves, one clear, trophy and confirmed return');
+    // Interrupt a fresh attempt so the normal quit and login handlers must restore the same player.
+    await openMain();
+    await click(26, 'dungeon before disconnect');
+    entered = false;
+    const beforeDisconnect = bot.entity.position.clone();
+    await trigger(11);
+    await until('interrupted dungeon entry', () => entered && bot.game.gameMode === 'adventure');
+    const ended = new Promise(resolve => bot.once('end', resolve));
+    bot.quit();
+    await ended;
+    await delay(1200);
+    const reconnect = createBot({...options});
+    let recovered = false;
+    let survivalPacket = false;
+    reconnect.on('messagestr', message => {
+        console.log('Reconnect:', message);
+        if (message.includes('중단된 도전을 종료하고 입장 전 위치로 복귀했습니다')) recovered = true;
+    });
+    reconnect._client.on('game_state_change', packet => {
+        if (packet.reason === 3 && packet.gameMode === 0) survivalPacket = true;
+    });
+    try {
+        await until('recovery confirmation on reconnect', () => recovered);
+        await delay(400);
+        console.log('Recovered position and mode', reconnect.entity.position, reconnect.game.gameMode, survivalPacket);
+        assert(reconnect.entity.position.distanceTo(beforeDisconnect) < 3, 'Wrong recovery position');
+        assert(reconnect.game.gameMode === 'survival' || survivalPacket, 'Missing survival restoration');
+        const inventory = reconnect.inventory.items();
+        const guildWeapons = inventory.filter(item => item.name === 'iron_sword'
+            && JSON.stringify(item.nbt).includes('길드 수습 무기'));
+        assert.equal(guildWeapons.length, 1);
+        assert(JSON.stringify(guildWeapons[0].nbt).includes('강화 1/10'), 'Missing +1 enhancement');
+        const trophies = inventory.filter(item => item.name === 'amethyst_shard'
+            && JSON.stringify(item.nbt).includes('석실의 파편'));
+        assert.equal(trophies.reduce((sum, item) => sum + item.count, 0), 1);
+        console.log('Reconnect verified location, survival, one enhanced guild sword and one trophy');
+    } finally {
+        reconnect.quit();
+    }
     console.log('First-play protocol smoke passed: login, starter weapon, guild acceptance, forest travel, workshop, normal dungeon, starter sword, two-way damage displays and return');
 }
 
