@@ -69,7 +69,28 @@ public final class UiProtocolCheck {
                 check(data.inventoryGear[35].equals("서리 반지"));
             }
             if (version >= 4) check(data.inventoryInfo[35].attack()==8 && data.inventoryInfo[35].locked()==(version>=5));
-            if (version == 7) check(data.accessories[2].equals("별 망토"));
+            if (version == 7) {
+                check(data.accessories[2].equals("별 망토"));
+                RpgData initial=new RpgData();
+                initial.receive("AMMO|16");
+                check(!initial.connected&&initial.ammo==-1);
+                f[7]="궁수";
+                String sync=String.join("|",f);
+                RpgData active=initial.receive(sync);
+                check(active.connected&&active!=initial);
+                for(int n:new int[]{16,15,0,2368}){
+                    check(active.receive(read(UiProtocol.frame("AMMO|"+n)))==active&&active.ammo==n);
+                }
+                for(String bad:new String[]{"-2","2369","x","","12|3","999999999999"})
+                    check(active.receive("AMMO|"+bad).ammo==2368);
+                RpgData refreshed=active.receive(sync);
+                check(refreshed!=active&&refreshed.ammo==2368);
+                check(refreshed.receive("AMMO|-1").ammo==-1);
+                refreshed.receive("AMMO|15");
+                f[7]="전사";
+                check(refreshed.receive(String.join("|",f)).ammo==-1);
+                System.out.println("Ammo dispatch passed: session, refresh, class switch and bounds");
+            }
         }
         String entry="눈길 순찰~ACTIVE~4~6~180~70";
         var contracts=ContractJournal.parse(read(UiProtocol.frame("CON1"+("|"+entry).repeat(3))));

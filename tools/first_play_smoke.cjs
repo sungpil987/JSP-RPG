@@ -52,6 +52,15 @@ async function openMain(client = bot) {
 
 async function run() {
     await until('starter weapon', () => bot.entity && bot.inventory.items().some(item => item.name === 'iron_sword'));
+    const ammoFrames = [];
+    bot._client.on('custom_payload', packet => {
+        if (packet.channel !== 'jsp:rpg_ui') return;
+        const bytes = packet.data;
+        if (bytes.length < 2 || bytes[0] !== bytes.length - 1) return;
+        const line = bytes.subarray(1).toString('utf8');
+        if (line.startsWith('AMMO|')) ammoFrames.push(line);
+    });
+    bot._client.write('custom_payload', {channel:'minecraft:register', data:Buffer.from('jsp:rpg_ui')});
     await openMain();
     await click(13, 'class selection');
     await click(14, 'choose archer');
@@ -61,6 +70,7 @@ async function run() {
     const arrows = await until('starter arrows', () => bot.inventory.items().find(item => item.name === 'arrow'));
     const ammo = () => bot.inventory.slots.slice(9,46).reduce((sum,item) => sum + (item?.name === 'arrow' ? item.count : 0),0);
     assert.equal(ammo(),16,'Archer supplies must be granted once');
+    await until('archer ammo packet', () => ammoFrames.at(-1) === 'AMMO|16');
     await bot.equip(bow,'hand');
     await bot.equip(arrows,'off-hand');
     await until('offhand arrows', () => bot.inventory.slots[45]?.name === 'arrow');
@@ -75,11 +85,14 @@ async function run() {
     bot.deactivateItem();
     await until('native arrow launch and ammo cost', () => fired && ammo() === 15);
     await until('ammo action-bar feedback', () => ammoHud);
+    await until('post-shot ammo packet', () => ammoFrames.at(-1) === 'AMMO|15');
     await bot.unequip('off-hand');
     await openMain();
     await click(13, 'classes after bow shot');
     await click(10, 'return to warrior');
     bot.closeWindow(bot.currentWindow);
+    await until('warrior hides ammunition', () => ammoFrames.at(-1) === 'AMMO|-1');
+    console.log('Paper ammo packets verified', ammoFrames);
     console.log('Bow verified single supply, offhand draw, arrow spawn and one arrow spent');
     await openMain();
     await click(27, 'first adventure');
@@ -89,6 +102,7 @@ async function run() {
         const offer = bot.currentWindow.slots[24];
         assert.equal(offer?.name, 'arrow');
         const lore = JSON.stringify(offer.nbt);
+        assert(lore.includes('보유 화살 '+ammo()+'개'), 'Supply count differs from inventory');
         const gold = Number(lore.match(/잔액 (\d+) 골드/)[1]);
         return { gold, count: ammo() };
     };

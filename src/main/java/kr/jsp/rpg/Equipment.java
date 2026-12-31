@@ -557,7 +557,7 @@ final class Equipment implements Listener {
         };
     }
 
-    private int arrowCount(Player player){
+    int arrowCount(Player player){
         int total=0;
         ItemStack off=player.getInventory().getItemInOffHand();
         if(isArrow(off))total+=off.getAmount();
@@ -566,20 +566,27 @@ final class Equipment implements Listener {
     }
     int clientAmmo(Player player){return "ARCHER".equals(plugin.playerJob(player))?arrowCount(player):-1;}
 
+    @EventHandler public void clearAmmoNotice(org.bukkit.event.player.PlayerQuitEvent event){
+        emptyAmmoNotice.remove(event.getPlayer().getUniqueId());
+    }
+
     private void showAmmoAfterShot(Player player){
         plugin.getServer().getScheduler().runTask(plugin,()->{
             if(!player.isOnline())return;
             int ammo=arrowCount(player);
             UUID id=player.getUniqueId();
             if(ammo>0)emptyAmmoNotice.remove(id);
-            player.sendActionBar(ammo==0?"§c화살 없음 · 길드 보급 16발/15골드":"§e화살 "+ammo+"개 남음");
+            String supply=plugin.dungeon().active(player)?"던전 밖에서 보급":
+                plugin.town().firstHuntClaimed(player)?"Shift+Q → 모험가 길드":"마을 상인 미라";
+            String reload=isArrow(player.getInventory().getItemInOffHand())?"":" · 일반 사격은 보조 손에 화살 장착";
+            player.sendActionBar(ammo==0?"§c화살 없음 · "+supply:"§e화살 "+ammo+"개 남음"+reload);
             plugin.syncAmmo(player);
             if(ammo==0){
                 long now=System.currentTimeMillis();
                 Long last=emptyAmmoNotice.get(id);
                 if(last==null||now-last>=8000L){
                     emptyAmmoNotice.put(id,now);
-                    player.sendMessage("§c화살이 떨어졌습니다. 마을 길드에서 16발을 15골드에 보급하세요.");
+                    player.sendMessage("§c화살이 떨어졌습니다. "+supply+" · 16발 / 15골드");
                 }
             }
         });

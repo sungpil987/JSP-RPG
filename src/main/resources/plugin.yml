@@ -1,5 +1,5 @@
 name: JSP-RPG
-version: 0.120.3
+version: 0.120.4
 main: kr.jsp.rpg.RpgPlugin
 api-version: '1.20'
 commands:

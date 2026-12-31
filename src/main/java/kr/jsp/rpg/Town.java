@@ -309,7 +309,7 @@ final class Town implements Listener {
             String blocked=arrowRestriction(player,role);
             inv.setItem(24,item(Material.ARROW,0,"§e사냥용 화살 x"+BUNDLE,
                 "§6가격 "+PRICE+" 골드 · 잔액 "+p.equipment().balance(player)+" 골드",
-                "§f보유 화살 "+arrows(player)+"개 · 보조 손 포함",
+                "§f보유 화살 "+p.equipment().arrowCount(player)+"개 · 보조 손 포함",
                 "§7보조 손에 화살을 들고 활 우클릭",
                 "§7가방이 차면 보상함으로 배송",
                 blocked==null?"§a좌클릭으로 한 묶음 구매":"§c"+blocked));
@@ -317,13 +317,6 @@ final class Town implements Listener {
         player.openInventory(inv);
     }
     private static final int BUNDLE=16, PRICE=15;
-    private int arrows(Player player){
-        ItemStack off=player.getInventory().getItemInOffHand();
-        int count=off.getType()==Material.ARROW?off.getAmount():0;
-        for(ItemStack stack:player.getInventory().getStorageContents())
-            if(stack!=null&&stack.getType()==Material.ARROW)count+=stack.getAmount();
-        return count;
-    }
     private String arrowRestriction(Player player,String role){
         if(p.dungeon().active(player))return "던전에서 나간 뒤 구매하세요.";
         if(role.equals("merchant")&&!isTown(player.getWorld()))return "마을 상인을 방문하세요.";
@@ -338,6 +331,7 @@ final class Town implements Listener {
             p.dungeon().inbox().deliver(player,new ItemStack(Material.ARROW,BUNDLE));
             player.saveData();
             p.saveNow();
+            p.syncAmmo(player);
             player.sendMessage("§a화살 "+BUNDLE+"개 구매 · §6-"+PRICE+" 골드 · 잔액 "+p.equipment().balance(player)+" 골드");
         }
         open(player,role);

@@ -56,12 +56,25 @@ final class RpgData {
     }
     RpgData(){for(int i=0;i<inventoryGear.length;i++){inventoryGear[i]="";inventoryInfo[i]=new GearInfo("",0,0,0,0,0,0,"",false);}}
 
+    // Only a full snapshot refreshes the heartbeat. Ammo belongs to the active session.
+    RpgData receive(String payload){
+        if(payload.startsWith("AMMO|")){
+            if(connected)accept(payload);
+            return this;
+        }
+        RpgData next=new RpgData();
+        next.accept(payload);
+        if(!next.connected)return this;
+        if(connected&&job.equals(next.job))next.ammo=ammo;
+        return next;
+    }
+
     void accept(String message){
         String[] p=message.split("\\|",-1);
         if(p.length==2&&p[0].equals("AMMO")){
             try{
                 int next=Integer.parseInt(p[1]);
-                if(next>=-1&&next<=2304)ammo=next;
+                if(next>=-1&&next<=37*64)ammo=next;
             }catch(NumberFormatException ignored){}
             return;
         }

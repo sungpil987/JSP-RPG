@@ -311,6 +311,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
                     p.sendMessage("§6화살 구매 · 마을 상인 또는 첫 사냥 보상 수령 후 Shift+Q → 모험가 길드");
                     p.sendMessage("§7화살을 가방으로 옮기면 우클릭은 관통 사격입니다. Shift+우클릭은 항상 화살 폭풍입니다.");
                 }
+                syncAmmo(p);
                 p.sendMessage("§a"+j.name+" 선택! §f"+j.primary+" / "+j.secondary);
             }
             case "menu" -> visuals.open(p,"main");

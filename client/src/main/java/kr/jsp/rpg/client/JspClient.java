@@ -160,9 +160,8 @@ public final class JspClient implements ClientModInitializer {
                     if(update!=null)bar=update;
                     return;
                 }
-                RpgData next=new RpgData();
-                next.accept(payload);
-                if(next.connected){DATA=next;silence=0;}
+                RpgData next=DATA.receive(payload);
+                if(next!=DATA){DATA=next;silence=0;}
             });
         });
         ClientTickEvents.END_CLIENT_TICK.register(client->{
