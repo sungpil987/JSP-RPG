@@ -257,8 +257,8 @@ def main():
     visual_source = (ROOT / "src" / "main" / "java" / "kr" / "jsp" / "rpg" / "Visuals.java").read_text(encoding="utf-8")
     visual_contract = [
         "public void incomingDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event)",
-        'floatDamage(target,label,"§c§l-"+number)',
-        'feedback(target,event.getFinalDamage(),false,false)',
+        'floatDamage(target,label,(critical?"§6§l✦ -":"§c§l-")+number)',
+        'feedback(target,event.getFinalDamage(),false,critical)',
         'feedback(player,amount,true,critical)',
         'attacker instanceof Player',
         'String summary=feed.hit(nowMillis(),amount,outgoing,critical)',
