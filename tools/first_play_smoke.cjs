@@ -32,10 +32,16 @@ async function click(slot, label) {
     await until(label, () => bot.currentWindow && bot.currentWindow !== previous);
 }
 
+async function openMain() {
+    const compass = await until('menu compass', () => bot.inventory.items().find(item => item.name === 'compass'));
+    if (bot.heldItem?.name !== 'compass') await bot.equip(compass, 'hand');
+    bot.activateItem();
+    await until('main menu', () => bot.currentWindow?.slots[27]?.name === 'paper');
+}
+
 async function run() {
     await until('starter weapon', () => bot.entity && bot.inventory.items().some(item => item.name === 'iron_sword'));
-    bot.chat('/rpg menu');
-    await until('main menu', () => bot.currentWindow?.slots[27]?.name === 'paper');
+    await openMain();
     await click(27, 'first adventure');
     assert.equal(bot.currentWindow.slots[11]?.name, 'paper');
     await click(11, 'guild')
@@ -48,8 +54,7 @@ async function run() {
     await click(20, 'workshop');
     assert.equal(bot.currentWindow.slots[10]?.name, 'barrier');
     bot.closeWindow(bot.currentWindow);
-    bot.chat('/rpg menu');
-    await until('reopened main menu', () => bot.currentWindow?.slots[27]?.name === 'paper');
+    await openMain();
     await click(27, 'first adventure after workshop');
     await click(22, 'first dungeon menu');
     assert.equal(bot.currentWindow.slots[11]?.name, 'iron_door');
