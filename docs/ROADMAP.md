@@ -160,7 +160,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.120.2 궁수 탄약 HUD 피드백 | CI 통과 · 실화면 대기 | 일반 활 발사 직후 실제 보유 화살 수를 액션바에 표시하고, 0발이면 길드 보급 경로를 안내한다. 보조 손·가방의 일반/분광/효과 화살을 함께 세며, 재화·아이템·저장 형식은 변경하지 않는다. Actions 52955685508에서 Java 17 빌드·테스트 34개(실패 0), Paper 기동·마을/던전/리소스팩/48개 무기 바인딩/플레이어 백업과 자동 접속의 화살 1발 소모·탄약 액션바 수신을 확인했다. 실제 화살 소모 타이밍, GUI 가독성, 재접속은 내일 클라이언트에서 확인한다. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52955685508) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52955685508/artifacts/18326176201) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52955685508/artifacts/18325014182) |
 | 0.120.3 Fabric 궁수 탄약 HUD | CI 통과 · 실화면 대기 | 0.120.2 액션바 탄약 피드백을 전용 클라이언트의 신분 패널에도 연결했다. 서버는 기존 SYNC 길이와 저장 데이터를 바꾸지 않고 AMMO 수량 보조 패킷을 전송하며, 비궁수는 -1로 숨긴다. Actions 52962393415에서 Java 17 빌드·테스트 34개(실패 0), Fabric 클라이언트, Paper 기동·마을/던전/리소스팩/48개 무기 바인딩/플레이어 백업과 자동 접속의 활 발사·탄약 HUD 회귀를 확인했다. 실제 Fabric 화면 크기·발사 후 갱신·재접속 가독성은 내일 클라이언트에서 확인한다. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415/artifacts/18328459344) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52962393415/artifacts/18329050991) |
 | 0.120.4 탄약 동기화 수정 | CI 통과 · 실화면 대기 | 0.120.3 자동 접속 검사는 액션바만 확인했다. Fabric이 임시 객체에 버리던 수량을 현재 세션에 적용하고 상점·HUD 집계 통일. Paper 채널에서 궁수 선택·재선택·발사·전사 변경 16→16→15→숨김, 보급 구매와 재시작 확인. 클라이언트 수신 로직 별도 검사 통과. 보조 손 소진 안내와 실제 표시 확인 필요. 전체 약 50% 유지. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18328683542) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18329366076) |
-| 0.121.0 공방 가방 | 검증 중 | 가방 장비 선택, 강화 비용과 확률 미리보기, 나침반과 교환, 별도 강화. |
+| 0.121.0 공방 가방 | CI 통과 · 실화면 대기 | 가방 36칸에서 장비와 다음 강화 비용·확률을 확인하고 손에 든 아이템과 교환. Paper 자동 접속에서 길드 보상 후 명령어 없이 공방 진입, 취소·선택 시 재화 표시 유지, 미리보기 문구 미혼입, +1 공격력 3→5, 재접속·정상 재시작 보존 확인. Java 34개, Windows 런처, Fabric 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330543208) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330593958) |
 
 ## Estimated completion by area
 
@@ -170,20 +170,26 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 36% |
 | Combat and classes | 29% |
-| Equipment and economy | 46% |
+| Equipment and economy | 47% |
 | Art, HUD, and client experience | 33% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.120.1 keeps the overall estimate at about 50% and combat at 29% pending broader live skill checks. Equipment and economy reach 46% with a verified early ammunition purchase and subsequent weapon upgrade. Next, verify damage after bow swaps and piercing in play, complete set exchanges and unassisted combat.
+0.121.0 장비·경제 추정 46% → 47%. 기존 테스트의 직접 장착과 /rpg gear 명령을 실제 공방 가방 선택과 모루 클릭으로 대체했다. 전체 약 50%는 이전의 독립적인 범위 추정치이며 분야 평균이나 테스트 통과율이 아니다. 아직 직접 플레이와 가방 만석 교환, 다른 직업·잠금 장비, 재련 대기 상태를 확인해야 한다.
 
 ## January 1 first-play readiness gates
 
-### 2027-01-01 첫 플레이 기준판 0.120.0
+### 2027-01-01 공방 테스트 후보 0.121.0
 
-테스트 기준은 [실행 52927288988](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988)의 [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18314835615)와 [선택 Fabric 클라이언트](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18313868161)로 유지한다. 이후 빌드와 섞지 않는다. Java 테스트 34개 통과. 아래 항목은 실제 PC에서 확인할 순서다.
+[Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330543208) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330593958)
+
+같은 실행의 파일을 사용한다. 길드 첫 사냥 보상 수령 → 통합 메뉴 → 장비 공방 → 가방에서 장비 선택 → 길드 수습 무기 → 모루 좌클릭. 선택 시 기존 손 아이템은 무기가 있던 칸으로 이동한다. +1 비용은 30 G와 강화 결정 2개다.
+
+### 2027-01-01 기존 비교 기준판 0.120.0
+
+이전 동작 비교용 기준은 [실행 52927288988](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988)의 [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18314835615)와 [선택 Fabric 클라이언트](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18313868161)로 유지한다. 이후 빌드와 섞지 않는다. Java 테스트 34개 통과. 아래 항목은 실제 PC에서 확인할 순서다.
 
 1. 기존 서버는 콘솔에서 `stop`으로 종료한다. 기존 폴더는 그대로 두고 새 폴더에 서버 ZIP 전체를 푼다. 새 캐릭터로 진행한다.
 2. Windows 64비트 Java 17에서 `start.bat` 실행 후 약관에 동의할 경우에만 `server/eula.txt`를 `eula=true`로 수정하고 재실행한다. 콘솔에 Done이 뜨면 Java Edition 1.20.1에서 `127.0.0.1:25565`에 접속하고 서버 리소스팩을 허용한다.
