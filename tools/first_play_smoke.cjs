@@ -24,25 +24,25 @@ async function until(label, predicate) {
     throw new Error('Timed out waiting for ' + label);
 }
 
-async function click(slot, label) {
-    const previous = bot.currentWindow;
+async function click(slot, label, client = bot) {
+    const previous = client.currentWindow;
     assert(previous?.slots[slot], 'Missing menu item at ' + slot);
     // The server closes this window or replaces it. Some protocol versions
     // reject the click promise when the old window closes before its ACK.
-    bot.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
-    await until(label, () => bot.currentWindow && bot.currentWindow !== previous);
+    client.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
+    await until(label, () => client.currentWindow && client.currentWindow !== previous);
 }
 
-async function trigger(slot) {
-    assert(bot.currentWindow?.slots[slot], 'Missing menu item at ' + slot);
-    bot.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
+async function trigger(slot, client = bot) {
+    assert(client.currentWindow?.slots[slot], 'Missing menu item at ' + slot);
+    client.clickWindow(slot, 0, 0).catch(error => console.log('Click response:', error.message));
 }
 
-async function openMain() {
-    const compass = await until('menu compass', () => bot.inventory.items().find(item => item.name === 'compass'));
-    if (bot.heldItem?.name !== 'compass') await bot.equip(compass, 'hand');
-    bot.activateItem();
-    await until('main menu', () => bot.currentWindow?.slots[27]?.name === 'paper');
+async function openMain(client = bot) {
+    const compass = await until('menu compass', () => client.inventory.items().find(item => item.name === 'compass'));
+    if (client.heldItem?.name !== 'compass') await client.equip(compass, 'hand');
+    client.activateItem();
+    await until('main menu', () => client.currentWindow?.slots[27]?.name === 'paper');
 }
 
 async function run() {
@@ -255,6 +255,33 @@ async function run() {
             && JSON.stringify(item.nbt).includes('석실의 파편'));
         assert.equal(trophies.reduce((sum, item) => sum + item.count, 0), 1);
         console.log('Reconnect verified location, survival, one enhanced guild sword and one trophy');
+        const count = key => reconnect.inventory.items()
+            .filter(item => JSON.stringify(item.nbt ?? {}).includes(key))
+            .reduce((sum, item) => sum + item.count, 0);
+        const before = count('upgrade_shard');
+        await openMain(reconnect);
+        await click(26, 'dungeon menu after recovery', reconnect);
+        await click(23, 'exchange desk', reconnect);
+        await click(15, 'incomplete set preview', reconnect);
+        assert.equal(reconnect.currentWindow.slots[13]?.name, 'barrier');
+        await click(22, 'back from incomplete set', reconnect);
+        await click(11, 'single trophy preview', reconnect);
+        assert.equal(reconnect.currentWindow.slots[13]?.name, 'lime_dye');
+        await click(22, 'cancel single exchange', reconnect);
+        reconnect.closeWindow(reconnect.currentWindow);
+        await delay(300);
+        assert.equal(count('dungeon_trophy'), 1);
+        assert.equal(count('upgrade_shard'), before);
+        await openMain(reconnect);
+        await click(26, 'dungeon after cancellation', reconnect);
+        await click(23, 'exchange after cancellation', reconnect);
+        await click(11, 'single trophy cost', reconnect);
+        await click(13, 'confirm single exchange', reconnect);
+        await click(11, 'spent trophy preview', reconnect);
+        assert.equal(reconnect.currentWindow.slots[13]?.name, 'barrier');
+        reconnect.closeWindow(reconnect.currentWindow);
+        await until('one trophy for four shards', () => count('dungeon_trophy') === 0 && count('upgrade_shard') === before + 4);
+        console.log('Exchange verified set shortage, cancellation, exactly four shards and blocked repeat');
     } finally {
         reconnect.quit();
     }

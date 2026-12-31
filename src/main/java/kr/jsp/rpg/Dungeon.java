@@ -38,6 +38,14 @@ final class Dungeon implements Listener {
         public Inventory getInventory(){return inventory;}
     }
     private static final class ExchangeMenu implements InventoryHolder {
+        final String selected;
+        final boolean confirming, fullSet;
+        boolean ready;
+        ExchangeMenu(String selected,boolean confirming,boolean fullSet){
+            this.selected=selected;
+            this.confirming=confirming;
+            this.fullSet=fullSet;
+        }
         Inventory inventory;
         public Inventory getInventory(){return inventory;}
     }
@@ -118,18 +126,43 @@ final class Dungeon implements Listener {
         player.openInventory(inv);
     }
     private void openExchange(Player player){
-        ExchangeMenu holder=new ExchangeMenu();
+        ExchangeMenu holder=new ExchangeMenu(theme(player),false,false);
         Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §6봉인 증표 교환");
         holder.inventory=inv;
         ItemStack pane=icon(Material.BLACK_STAINED_GLASS_PANE," ",List.of());
         for(int i=0;i<27;i++)inv.setItem(i,pane);
         String selected=theme(player);
-        inv.setItem(4,icon(Material.ENCHANTED_BOOK,"§6봉인 증표 교환소",List.of("§7던전 완주로 얻은 증표를 사용합니다.","§c교환을 누르면 증표가 소모됩니다.")));
+        inv.setItem(4,icon(Material.ENCHANTED_BOOK,"§6봉인 증표 교환소",List.of("§7던전 완주로 얻은 증표를 사용합니다.","§e교환할 항목을 고른 뒤 비용을 확인하세요.")));
         inv.setItem(11,icon(Material.AMETHYST_SHARD,"§d테마 증표 1개 교환",List.of("§7현재 테마: §f"+themeTitle(selected),"§7보유: §f"+trophyCount(player,selected),"§7비용: 해당 테마 증표 1개","§a보상: 강화 결정 4개")));
         inv.setItem(15,icon(Material.NETHER_STAR,"§6세 테마 완성 세트 교환",List.of("§7침묵 석실 + 이끼 성소 + 잿불 요새","§7각 증표 1개씩 필요","§a보상: 강화 결정 18개")));
         inv.setItem(22,icon(Material.ARROW,"§e던전 메뉴로 돌아가기",List.of("§7증표 보유 현황 확인")));
         player.openInventory(inv);
     }
+    private void previewExchange(Player player,String selected,boolean fullSet){
+        ExchangeMenu holder=new ExchangeMenu(selected,true,fullSet);
+        Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §6증표 교환 확인");
+        holder.inventory=inv;
+        String[] ids={"crypt","grove","ember"};
+        String[] crafts={"봉인 반지","이끼 목걸이","잿불 망토"};
+        Material[] icons={Material.AMETHYST_SHARD,Material.MOSS_BLOCK,Material.MAGMA_CREAM};
+        holder.ready=true;
+        for(int i=0;i<ids.length;i++){
+            if(!fullSet&&!ids[i].equals(selected))continue;
+            int count=trophyCount(player,ids[i]);
+            holder.ready&=count>0;
+            inv.setItem(fullSet?3+i:4,icon(icons[i],"§e"+themeTitle(ids[i])+" 증표",List.of(
+                count>0?"§f보유 "+count+" → "+(count-1):"§c1개 부족",
+                "§7"+crafts[i]+" 제작에도 쓰입니다.")));
+        }
+        inv.setItem(13,icon(holder.ready?Material.LIME_DYE:Material.BARRIER,
+            holder.ready?"§a교환 확정":"§c증표 부족",List.of(
+                "§f강화 결정 +"+exchangeReward(fullSet)+"개",
+                "§7가방에 들어가지 않으면 보상함으로 전달",
+                holder.ready?"§c확정하면 되돌릴 수 없습니다.":"§7필요한 증표를 확인하세요.")));
+        inv.setItem(22,icon(Material.ARROW,"§e취소하고 교환소로",List.of("§7증표를 사용하지 않습니다.")));
+        player.openInventory(inv);
+    }
+    private int exchangeReward(boolean fullSet){return fullSet?18:4;}
     private NamespacedKey trophyKey(){return new NamespacedKey(plugin,"dungeon_trophy");}
     private int trophyCount(Player player,String theme){
         int count=0;
@@ -154,11 +187,11 @@ final class Dungeon implements Listener {
         }
         return true;
     }
-    private void exchange(Player player,boolean fullSet){
+    private void exchange(Player player,String selected,boolean fullSet){
         Map<String,Integer> costs=new HashMap<>();
         if(fullSet){costs.put("crypt",1);costs.put("grove",1);costs.put("ember",1);}
-        else costs.put(theme(player),1);
-        int reward=fullSet?18:4;
+        else costs.put(selected,1);
+        int reward=exchangeReward(fullSet);
         if(!consumeTrophies(player,costs)){
             player.sendMessage(fullSet?"§c세 테마 증표가 각 1개씩 필요합니다.":"§c현재 테마 증표가 부족합니다.");
             return;
@@ -561,14 +594,19 @@ final class Dungeon implements Listener {
     }
     @EventHandler public void click(InventoryClickEvent e){
         Object holder=e.getView().getTopInventory().getHolder();
-        if(holder instanceof ExchangeMenu){
+        if(holder instanceof ExchangeMenu menu){
             e.setCancelled(true);
             if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;
             int slot=e.getRawSlot();
             if(e.getClick()!=ClickType.LEFT)return;
             Bukkit.getScheduler().runTask(plugin,()->{
                 if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
-                if(slot==11)exchange(player,false);else if(slot==15)exchange(player,true);else if(slot==22)open(player);
+                if(!menu.selected.equals(theme(player))){openExchange(player);return;}
+                if(menu.confirming){
+                    if(slot==22)openExchange(player);
+                    else if(slot==13&&menu.ready)exchange(player,menu.selected,menu.fullSet);
+                }else if(slot==11||slot==15)previewExchange(player,menu.selected,slot==15);
+                else if(slot==22)open(player);
             });
             return;
         }
