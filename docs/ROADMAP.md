@@ -176,6 +176,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.132.0 던전 장비 보장 | Paper CI 통과 | 난이도별 누적, 보상 선택 메뉴의 실제 확률과 남은 횟수, 클리어 후 안내를 추가했다. 일반 10단계와 고난도 6단계의 추첨값 각 1,000개를 검사했다. 가방 만석 지급과 사망·재접속 후 횟수 유지 검사를 프로토콜 테스트에 추가했다. |
 | 0.133.0 제3막과 배달부 이야기 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53051383618) | III장 선택을 반영한 VIII~XI장, Lv.1부터 이어지는 서브 3편, 고난도 3종 체크리스트, 반복 의뢰 탭 복구. 필드 처치와 던전 완료를 구분한다. |
 | 0.134.0 전직별 보조기 효과 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53052261091) | Lv.10 전직 16종의 적중 효과와 메뉴 미리보기 추가. 검성 선택과 서버 재시작 후 지면 강타 적중 및 신속 적용을 확인했다. |
+| 0.135.0 테마별 보스 패턴 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53054385515) | 봉인의 십자, 가시뿌리, 화염 장벽과 입장 전 공략 안내. 지하성에서 예고와 방어 판정을 확인했다. |
 
 ## Estimated completion by area
 
@@ -189,8 +190,10 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 22% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 23% |
-| **Overall** | **About 52%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 25% |
+| **Overall** | **About 53%** |
+
+0.135.0 던전 등 복합 분야 추정 23% → 25%, 전체 약 52% → 53%. 세 보스의 공격 범위와 회피 경로를 구분했다. 132,300개 위치·난이도·페이즈 조합에서 회피 지점 존재를 검사했다. 몬스터와의 충돌, 숲·요새 실전과 경고 시인성은 직접 확인이 필요하다.
 
 0.134.0 전투·직업 추정 30% → 34%, 전체 약 51% → 52%. 전직 16종의 보조기 적중 효과와 전직 전후 설명을 반영했다. 10,320개 마나·재사용 대기시간 조합을 검사했다. 검성 외 15종의 Paper 전투, 다중 적중과 전직별 밸런스는 추가 확인이 필요하다.
 

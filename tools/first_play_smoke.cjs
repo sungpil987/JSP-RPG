@@ -377,7 +377,7 @@ async function run() {
     let crossWarning = false, crossResolved = false;
     bot.on('messagestr', message => {
         if (message.includes('[보스 예고] 봉인의 십자')) crossWarning = true;
-        if (crossWarning && message.includes('[보스] 봉인의 십자')) crossResolved = true;
+        if (crossWarning && /\[보스\] 봉인의 십자 · (피격|방어 성공|회피 성공)/.test(message)) crossResolved = true;
     });
     let nextGuarantee;
     let clears = 0;

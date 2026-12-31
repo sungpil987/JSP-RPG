@@ -486,9 +486,9 @@ final class Dungeon implements Listener {
                 player.playSound(marked,Sound.ENTITY_GENERIC_EXPLODE,.9f,attack.phaseTwo()?.65f:.85f);
                 if(inside){
                     double before=player.getHealth();player.damage(attack.damage(),boss);
-                    if(player.getHealth()+.001<before)player.sendMessage("§c[보스] "+attack.name()+"에 맞았습니다.");
-                    else player.sendMessage("§a[보스] "+attack.name()+"을 막았습니다.");
-                }else player.sendMessage("§a[보스] "+attack.name()+"을 피했습니다.");
+                    if(player.getHealth()+.001<before)player.sendMessage("§c[보스] "+attack.name()+" · 피격");
+                    else player.sendMessage("§a[보스] "+attack.name()+" · 방어 성공");
+                }else player.sendMessage("§a[보스] "+attack.name()+" · 회피 성공");
                 if(runs.get(id)!=active||player.isDead()){clearBossBar(id);stopBossPattern(id);return;}
                 boolean chain=attack.phaseTwo()&&!followupPending;
                 attack=null;
