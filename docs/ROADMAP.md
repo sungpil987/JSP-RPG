@@ -183,7 +183,7 @@ These conservative estimates are against the full requested game, not percentage
 | Foundation, persistence, and packaging | 36% |
 | Combat and classes | 30% |
 | Equipment and economy | 48% |
-| Art, HUD, and client experience | 34% |
+| Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
