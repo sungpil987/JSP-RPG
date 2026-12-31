@@ -216,7 +216,7 @@ public final class UiProtocolCheck {
         check(panel.summary(true,3200).hits()==3&&panel.summary(true,3200).crits()==2);
         check(panel.summary(false,3200).amount().equals("5.1+"));
         check(panel.summary(true,4600).amount().equals("0.7"));
-        check(panel.summary(false,4900).amount().equals("5.1"));
+        check(panel.summary(false,4900).amount().equals("5.1"));\n        check(RpgHud.hitColor(false,1)==0xFFFFCE61);\n        check(RpgHud.hitColor(false,0)==0xFFFF8A86);\n        check(RpgHud.hitColor(true,0)==0xFFA3E2D0);
         check(panel.summary(true,6000)==null);
         check(CombatPanel.danger(5,20)&&!CombatPanel.danger(6,20)&&!CombatPanel.danger(0,20));
         check(!CombatPanel.danger(Integer.MAX_VALUE,Integer.MAX_VALUE));

@@ -128,9 +128,9 @@ final class RpgHud {
 
     private static void hitCard(DrawContext c,int x,int y,CombatPanel.Summary sum,CombatPanel.Hit last,boolean outgoing){
         var font=MinecraftClient.getInstance().textRenderer;
-        int color=!outgoing?0xFFFF8A86:sum.crits()>0?0xFFFFCE61:0xFFA3E2D0;
+        int color=hitColor(outgoing,sum.crits());
         String total=(outgoing?"준 ":"받은 ")+sum.amount()+" · 3초";
-        String detail=sum.hits()+"회"+(sum.crits()>0?"  치명 "+sum.crits():"");
+        String detail=sum.hits()+"회"+(sum.crits()>0?"  ✦ 치명 "+sum.crits():"");
         if(last!=null)detail+="  최근 "+last.amount();
         c.fill(x,y,x+118,y+26,0xE6131011);
         c.fill(x,y,x+2,y+26,color);
@@ -139,7 +139,7 @@ final class RpgHud {
         c.drawTextWithShadow(font,font.trimToWidth(detail,91),x+24,y+15,0xFFE7DCCE);
     }
 
-    private static boolean harmful(StatusEffectInstance effect){
+    static int hitColor(boolean outgoing,long criticals){\n        return criticals>0?0xFFFFCE61:(outgoing?0xFFA3E2D0:0xFFFF8A86);\n    }\n\n    private static boolean harmful(StatusEffectInstance effect){
         return effect.getEffectType().getCategory()==StatusEffectCategory.HARMFUL;
     }
 
