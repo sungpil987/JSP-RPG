@@ -318,7 +318,7 @@ final class Visuals implements Listener {
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=(e.getView().getTopInventory().getHolder() instanceof Menu menu&&menu.page.equals("world")?54:45))return;
         int slot=e.getRawSlot();boolean shift=e.isShiftClick();
         if(h.page.equals("main")&&slot==35&&e.getClick()!=ClickType.LEFT)return;Bukkit.getScheduler().runTask(p,()->{
-            if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
+            if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==(h.page.equals("world")?49:40)){if(h.page.equals("main"))player.closeInventory();else open(player,"main");return;}
             switch(h.page){
                 case "first" -> {

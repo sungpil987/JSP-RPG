@@ -35,12 +35,12 @@ final class DungeonInbox {
     }
 
     void deliver(Player player,ItemStack... rewards){
-        var overflow=transfer(player.getInventory(),List.of(rewards));
+        var overflow=player.isOnline()&&!player.isDead()?transfer(player.getInventory(),List.of(rewards)):new ArrayList<>(List.of(rewards));
         if(overflow.isEmpty())return;
         var waiting=pending(player);
         merge(waiting,overflow);
         save(player,waiting);
-        player.saveData();
+        if(player.isOnline()&&!player.isDead())player.saveData();
         plugin.saveNow();
         player.sendMessage("§e[모험가 보상함] §f가방 초과 보상 저장 · "+waiting.size()+"묶음 · 통합 메뉴에서 수령하세요.");
     }

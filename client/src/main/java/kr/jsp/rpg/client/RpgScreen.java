@@ -304,28 +304,28 @@ final class RpgScreen extends Screen {
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"공격 +"+info.effectiveAttack()+"  방어 +"+info.effectiveDefense(),rx+12,gy+190,PALE);
         c.drawTextWithShadow(textRenderer,info==null||info.slot().isEmpty()?"":"치명타 +"+info.critical()+"%",rx+12,gy+207,0xFFE5BF66);
         boolean equip=canEquipSelection(d);
-        int actionX=x+w-174,actionY=gy+298;
-        c.fill(actionX,actionY,actionX+160,actionY+28,equip?0xFF384C31:0xFF29241F);
+        int actionX=x+w-174,actionY=gy+278;
+        c.fill(actionX,actionY,actionX+160,actionY+17,equip?0xFF384C31:0xFF29241F);
         c.fill(actionX,actionY,actionX+160,actionY+1,equip?0xFF9FCB9B:0xFF63584A);
-        c.drawCenteredTextWithShadow(textRenderer,equip?"선택 장비 장착": "장착 불가",actionX+80,actionY+10,equip?PALE:MUTED);
+        c.drawCenteredTextWithShadow(textRenderer,equip?"선택 장비 장착": "장착 불가",actionX+80,actionY+4,equip?PALE:MUTED);
         if(info==null||selected.isEmpty()||info.slot().isEmpty())return;
         var diff=d.comparison(info);
         if(diff==null)return;
         boolean jobOk=info.job().isEmpty()||info.job().equals(d.jobId);
         String condition=!jobOk?"직업 불일치":d.level<info.requiredLevel()?"레벨 부족":"장착 조건 충족";
         c.drawTextWithShadow(textRenderer,condition,rx+12,gy+221,jobOk&&d.level>=info.requiredLevel()?0xFF9FCB9B:0xFFFFA695);
-        c.fill(gx,gy+246,x+w-14,gy+288,0xFF241D16);
-        c.fill(gx,gy+246,x+w-14,gy+247,GOLD);
-        c.drawTextWithShadow(textRenderer,"현재 "+info.slot()+" 대비   ·   강화 포함",gx+12,gy+254,GOLD);
+        c.fill(gx,gy+238,x+w-14,gy+276,0xFF241D16);
+        c.fill(gx,gy+246,x+w-14,gy+239,GOLD);
+        c.drawTextWithShadow(textRenderer,"현재 "+info.slot()+" 대비   ·   강화 포함",gx+12,gy+244,GOLD);
         String old=equippedName(d,RpgData.SLOTS.indexOf(info.slot()));
-        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(old,175),gx+12,gy+270,MUTED);
-        c.drawTextWithShadow(textRenderer,"장비 옵션 차이 · 세트 효과 및 상한 미반영",gx+12,gy+307,MUTED);
-        gearIcon(c,0,gx+195,gy+255,22);
-        delta(c,gx+224,gy+263,"공격",diff.attack(),"");
-        gearIcon(c,1,gx+345,gy+255,22);
-        delta(c,gx+374,gy+263,"방어",diff.defense(),"");
-        gearIcon(c,2,gx+495,gy+255,22);
-        delta(c,gx+524,gy+263,"치명타",diff.crit(),"%p");
+        c.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(old,175),gx+12,gy+260,MUTED);
+        c.drawTextWithShadow(textRenderer,"장비 옵션 차이 · 세트 효과 및 상한 미반영",gx+12,gy+283,MUTED);
+        gearIcon(c,0,gx+195,gy+244,22);
+        delta(c,gx+224,gy+253,"공격",diff.attack(),"");
+        gearIcon(c,1,gx+345,gy+244,22);
+        delta(c,gx+374,gy+253,"방어",diff.defense(),"");
+        gearIcon(c,2,gx+495,gy+244,22);
+        delta(c,gx+524,gy+253,"치명타",diff.crit(),"%p");
     }
     private void filterChip(DrawContext c,int x,int y,int w,String label,boolean active){
         int fill=active?0xFF493923:0xFF211A14;
@@ -756,7 +756,7 @@ final class RpgScreen extends Screen {
             }
             if(inventoryMode){
                 int gx=sx+14,gy=sy+64,step=59,rowStep=58;
-                if(button==0&&mouseX>=sx+sw-174&&mouseX<sx+sw-14&&mouseY>=gy+298&&mouseY<gy+326){
+                if(button==0&&mouseX>=sx+sw-174&&mouseX<sx+sw-14&&mouseY>=gy+278&&mouseY<gy+295){
                     if(canEquipSelection(JspClient.DATA)){JspClient.equipInventorySlot(selectedInventorySlot);selectedInventorySlot=-1;}
                     return true;
                 }

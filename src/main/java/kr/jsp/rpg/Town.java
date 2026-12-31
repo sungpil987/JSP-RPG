@@ -310,8 +310,9 @@ final class Town implements Listener {
     @EventHandler public void click(InventoryClickEvent e){
         if(!(e.getView().getTopInventory().getHolder() instanceof Menu h))return;e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=45)return;
+        if(e.getClick()!=ClickType.LEFT)return;
         int slot=e.getRawSlot();Bukkit.getScheduler().runTask(p,()->{
-            if(!player.isOnline()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
+            if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
             if(slot==36){p.visuals().open(player,"main");return;}if(slot==44){player.closeInventory();return;}
             switch(h.role){
                 case "guide" -> {if(slot==13)p.story().open(player,"main");else if(slot==20||slot==22)p.visuals().open(player,"world");else if(slot==24)open(player,"guild");else if(slot==31&&isTown(player.getWorld())){player.setHealth(Objects.requireNonNull(player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH)).getValue());player.setFoodLevel(20);player.sendMessage("§a휴식을 취했습니다.");}}

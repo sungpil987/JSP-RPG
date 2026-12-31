@@ -410,6 +410,11 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
         p.playSound(p.getLocation(),skillSound(j),.8f,i==0?1:0.75f);
         p.sendMessage("§b"+(i==0?j.primary:j.secondary)+"!");
     }
+    void recoverBetweenWaves(Player player){
+        if(!combatMode(player))return;
+        heal(player,2);State s=state(player);s.mana=Math.min(maxMana(player),s.mana+10);
+        player.playSound(player.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.55f,1.3f);
+    }
     private void heal(Player p,double amount){p.setHealth(Math.min(Objects.requireNonNull(p.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue(),p.getHealth()+amount));}
     private void effect(Player p,org.bukkit.potion.PotionEffectType type,int ticks,int level){p.addPotionEffect(new org.bukkit.potion.PotionEffect(type,ticks,level));}
     private Sound skillSound(Job j){return switch(j){case MAGE->Sound.ENTITY_BLAZE_SHOOT;case ARCHER->Sound.ENTITY_ARROW_SHOOT;case PALADIN->Sound.BLOCK_AMETHYST_BLOCK_CHIME;case NECROMANCER->Sound.ENTITY_WITHER_AMBIENT;case ASSASSIN->Sound.ENTITY_PLAYER_ATTACK_SWEEP;case LANCER->Sound.ITEM_TRIDENT_THROW;case MONK->Sound.ENTITY_PLAYER_ATTACK_STRONG;default->Sound.ENTITY_PLAYER_ATTACK_SWEEP;};}

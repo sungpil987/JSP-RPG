@@ -8,6 +8,8 @@ import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -49,6 +51,20 @@ final class Dungeon implements Listener {
     }
     DungeonInbox inbox(){return inbox;}
     boolean active(Player player){return runs.containsKey(player.getUniqueId());}
+    private Player attackingPlayer(Entity source){return source instanceof Player player?player:source instanceof Projectile projectile&&projectile.getShooter() instanceof Player shooter?shooter:null;}
+    private Entity sourceEntity(Entity source){return source instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter?shooter:source;}
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.LOWEST) public void isolateDamage(EntityDamageByEntityEvent event){
+        Entity source=sourceEntity(event.getDamager());
+        UUID targetOwner=dungeonMobs.get(event.getEntity().getUniqueId());
+        UUID sourceOwner=dungeonMobs.get(source.getUniqueId());
+        Player attacker=attackingPlayer(event.getDamager());
+        if(targetOwner!=null&&(attacker==null||!targetOwner.equals(attacker.getUniqueId()))){event.setCancelled(true);return;}
+        if(sourceOwner!=null&&event.getEntity() instanceof Player victim&&!sourceOwner.equals(victim.getUniqueId()))event.setCancelled(true);
+    }
+    @EventHandler(ignoreCancelled=true) public void isolateTarget(EntityTargetLivingEntityEvent event){
+        UUID owner=dungeonMobs.get(event.getEntity().getUniqueId());
+        if(owner!=null&&event.getTarget()!=null&&(!(event.getTarget() instanceof Player player)||!owner.equals(player.getUniqueId())))event.setCancelled(true);
+    }
     private DungeonLoot target(Player player){
         return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
     }
@@ -288,6 +304,7 @@ final class Dungeon implements Listener {
     }
     void enter(Player player){
         if(player.isDead()||!player.isOnline())return;
+        if(player.getGameMode()!=GameMode.SURVIVAL&&player.getGameMode()!=GameMode.ADVENTURE){player.sendMessage("§c서바이벌 또는 모험 모드에서 도전하세요.");return;}
         if(world==null){player.sendMessage("§c던전 월드를 준비하지 못했습니다. 서버 로그를 확인해 주세요.");return;}
         Run active=runs.get(player.getUniqueId());if(active!=null){player.teleport(room(active.slot(),active.wave()));return;}
         if(plugin.getConfig().getBoolean(returnPath(player)+".pending",false)){
@@ -308,6 +325,7 @@ final class Dungeon implements Listener {
         startWave(player,slot,0,hard,selected,System.currentTimeMillis(),target(player));
     }
     private void startWave(Player player,int slot,int wave,boolean hard,String theme,long startedAt,DungeonLoot target){
+        if(!player.isOnline()||player.isDead()){leave(player,true);return;}
         Location center=room(slot,wave);runs.put(player.getUniqueId(),new Run(slot,wave,returnPoints.get(player.getUniqueId()),hard,theme,startedAt,target));
         int count=wave==0?3:wave==1?4:wave==2?2:1;
         Location entrance=center.clone().add(0,0,-3);
@@ -407,6 +425,7 @@ final class Dungeon implements Listener {
                     return;
                 }
                 warning-=5;
+                if(warning>0&&warning%10==0)player.playSound(player.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.45f,warning<=10?1.8f:1.25f);
                 drawDanger(player,marked,attack,warning);
                 if(warning>0)return;
                 Location position=player.getLocation();
@@ -459,19 +478,23 @@ final class Dungeon implements Listener {
         }
         if(run.wave()<3){
             int next=run.wave()+1;
-            killer.sendMessage("§a[던전] §f구역을 정리했습니다. 다음 구역으로 이동합니다.");
+            if(!killer.isDead()&&killer.isOnline()){
+                plugin.recoverBetweenWaves(killer);
+                killer.sendMessage("§a[던전] §f구역을 정리했습니다. 체력 +2 / MP +10 (최대치 이내)");
+            }
+            killer.sendMessage("§a[던전] §f다음 구역으로 이동합니다.");
             for(int second=3;second>=1;second--){
                 int count=second;long delay=(3L-second)*20L;
                 Bukkit.getScheduler().runTaskLater(plugin,()->{
                     Run current=runs.get(killer.getUniqueId());
-                    if(!killer.isOnline()||current==null||current.slot()!=run.slot()||current.wave()!=run.wave()||current.startedAt()!=run.startedAt())return;
+                    if(!killer.isOnline()||killer.isDead()||killer.getWorld()!=world||current==null||current.slot()!=run.slot()||current.wave()!=run.wave()||current.startedAt()!=run.startedAt())return;
                     killer.sendTitle("§5다음 구역", "§f"+count+"초", 0, 18, 2);
                     killer.playSound(killer.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.6f,1.4f);
                 },delay);
             }
             Bukkit.getScheduler().runTaskLater(plugin,()->{
                 Run current=runs.get(killer.getUniqueId());
-                if(killer.isOnline()&&current!=null&&current.slot()==run.slot()&&current.wave()==run.wave()&&current.startedAt()==run.startedAt())
+                if(killer.isOnline()&&!killer.isDead()&&killer.getWorld()==world&&current!=null&&current.slot()==run.slot()&&current.wave()==run.wave()&&current.startedAt()==run.startedAt())
                     startWave(killer,run.slot(),next,run.hard(),run.theme(),run.startedAt(),run.target());
             },60L);
             return;
@@ -504,7 +527,7 @@ final class Dungeon implements Listener {
         ItemStack trophy=themeTrophy(run.theme());
         inbox.deliver(player,plugin.equipment().shards(reward.shards()),gear,trophy);
         player.sendMessage("§d[테마 보상] "+trophy.getItemMeta().getDisplayName()+" §f1개");
-        plugin.saveNow();
+        player.saveData();plugin.saveNow();
         player.sendTitle("§6"+themeTitle(run.theme())+" 공략 완료","§f경험치 +"+reward.xp()+" · 골드 +"+reward.gold(),10,60,15);
         player.sendMessage("§a[보상] §f강화 결정 +"+reward.shards()+" · "+gear.getItemMeta().getDisplayName()
             +(first?" §e· 첫 클리어 추가 보상 포함":""));
@@ -549,9 +572,9 @@ final class Dungeon implements Listener {
         }
         if(!(holder instanceof Menu))return;
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=27)return;int slot=e.getRawSlot();
-        if(slot==6&&e.getClick()!=ClickType.LEFT)return;
+        if(e.getClick()!=ClickType.LEFT)return;
         Bukkit.getScheduler().runTask(plugin,() -> {
-            if(player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
+            if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=holder)return;
             if(slot==6){
                 inbox.claim(player);
                 open(player);

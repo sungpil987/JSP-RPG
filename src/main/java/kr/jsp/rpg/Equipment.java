@@ -40,12 +40,13 @@ final class Equipment implements Listener {
     private boolean isGear(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().has(rarity,PersistentDataType.INTEGER);}
     boolean isLocked(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().getOrDefault(locked,PersistentDataType.BYTE,(byte)0)==(byte)1;}
     boolean toggleLock(Player p,int inventorySlot){
+        if(!canManageGear(p))return false;
         if(inventorySlot<0||inventorySlot>=36){p.sendMessage("§c가방 슬롯이 올바르지 않습니다.");return false;}
         ItemStack item=p.getInventory().getItem(inventorySlot);
         if(!isGear(item)){p.sendMessage("§c잠금은 JSP-RPG 장비에만 설정할 수 있습니다.");return false;}
         ItemMeta meta=item.getItemMeta();boolean next=!isLocked(item);
         meta.getPersistentDataContainer().set(locked,PersistentDataType.BYTE,(byte)(next?1:0));item.setItemMeta(meta);refresh(item);
-        p.updateInventory();p.playSound(p.getLocation(),next?Sound.BLOCK_IRON_DOOR_CLOSE:Sound.BLOCK_IRON_DOOR_OPEN,.65f,1.25f);
+        commitWorkshop(p);p.updateInventory();p.playSound(p.getLocation(),next?Sound.BLOCK_IRON_DOOR_CLOSE:Sound.BLOCK_IRON_DOOR_OPEN,.65f,1.25f);
         p.sendMessage(next?"§e장비를 잠갔습니다. 드롭·분해·판매가 보호됩니다.":"§7장비 잠금을 해제했습니다.");
         return true;
     }
@@ -546,7 +547,9 @@ final class Equipment implements Listener {
         if(name.length()>72)name=name.substring(0,72);
         return name+(item.getAmount()>1?" ×"+item.getAmount():"");
     }
+    private boolean canManageGear(Player p){return p.isOnline()&&!p.isDead()&&(p.getGameMode()==GameMode.SURVIVAL||p.getGameMode()==GameMode.ADVENTURE);}
     boolean unequipSlot(Player p,int equipmentSlot){
+        if(!canManageGear(p))return false;
         if(equipmentSlot<0||equipmentSlot>7){p.sendMessage("§c잘못된 장비 슬롯입니다.");return false;}
         if(equipmentSlot>=5){
             String target=List.of("반지","목걸이","망토").get(equipmentSlot-5);
@@ -581,6 +584,7 @@ final class Equipment implements Listener {
         p.sendMessage("§a장비를 가방으로 옮겼습니다.");return true;
     }
     boolean equipFromInventory(Player p,int index){
+        if(!canManageGear(p))return false;
         if(index<0||index>=36){p.sendMessage("§c잘못된 인벤토리 슬롯입니다.");return false;}
         ItemStack incoming=p.getInventory().getItem(index);
         if(!isGear(incoming)||incoming.getAmount()!=1){p.sendMessage("§c이 슬롯에는 장착 가능한 JSP-RPG 장비가 없습니다.");return false;}
@@ -1167,7 +1171,7 @@ final class Equipment implements Listener {
         }
         meta.setUnbreakable(true);meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         item.setItemMeta(meta);refresh(item);
-        ItemMeta named=item.getItemMeta();named.setDisplayName("§9희귀 · "+title);item.setItemMeta(named);
+        ItemMeta named=item.getItemMeta();named.getPersistentDataContainer().set(k("relic_name"),PersistentDataType.STRING,title);item.setItemMeta(named);refresh(item);
         return item;
     }
     private void reopen(Player p){Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline()&&p.getOpenInventory().getTopInventory().getHolder() instanceof Menu)open(p);});}
