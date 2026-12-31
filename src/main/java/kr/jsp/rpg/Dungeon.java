@@ -484,10 +484,7 @@ final class Dungeon implements Listener {
         if(run!=null&&world!=null)for(Entity e:world.getNearbyEntities(room(run.slot(),run.wave()),15,10,15))if(e instanceof Monster m&&m.getPersistentDataContainer().has(mobKey,PersistentDataType.BYTE)){dungeonMobs.remove(m.getUniqueId());m.remove();}
         if(!player.isOnline()||back==null)return;
         GameMode previous=mode==null?GameMode.SURVIVAL:mode;
-        boolean moved=player.teleport(back);
-        player.setGameMode(previous);
-        if(!moved||player.getWorld()!=back.getWorld()||player.getLocation().distanceSquared(back)>1
-                ||player.getGameMode()!=previous){
+        if(!restoreDestination(player,back,previous)){
             player.sendMessage("§c[던전] 귀환을 완료하지 못했습니다. 재접속하면 다시 시도합니다.");
             return;
         }
@@ -534,6 +531,17 @@ final class Dungeon implements Listener {
             }
         }
     }
+    private boolean restoreDestination(Player player,Location back,GameMode previous){
+        // Cross-world respawn packets must already carry the original game mode.
+        GameMode current=player.getGameMode();
+        player.setGameMode(previous);
+        if(player.getGameMode()!=previous)return false;
+        if(player.teleport(back)&&player.getWorld()==back.getWorld()
+                &&player.getLocation().distanceSquared(back)<=1&&player.getGameMode()==previous)return true;
+        player.setGameMode(current);
+        return false;
+    }
+
     private void recoverReturn(Player player){
         String path=returnPath(player);
         if(!player.isOnline()||runs.containsKey(player.getUniqueId())
@@ -549,12 +557,10 @@ final class Dungeon implements Listener {
         GameMode previous;
         try{previous=GameMode.valueOf(plugin.getConfig().getString(path+".mode","SURVIVAL"));}
         catch(IllegalArgumentException invalid){previous=GameMode.SURVIVAL;}
-        if(!player.teleport(back)||player.getWorld()!=destination||player.getLocation().distanceSquared(back)>1){
+        if(!restoreDestination(player,back,previous)){
             player.sendMessage("§c[던전] 귀환 위치로 이동하지 못했습니다. 재접속하면 다시 시도합니다.");
             return;
         }
-        player.setGameMode(previous);
-        if(player.getGameMode()!=previous)return;
         int slot=plugin.getConfig().getInt(path+".slot",-1);
         if(slot>0&&slot<=4095&&runs.values().stream().noneMatch(run->run.slot()==slot))cleanupSlot(slot);
         clearPersistedReturn(player);

@@ -73,7 +73,8 @@ async function run() {
     await click(22, 'first dungeon menu');
     assert.equal(bot.currentWindow.slots[11]?.name, 'iron_door');
     const origin = bot.entity.position.clone();
-    console.log("Dungeon origin", origin);
+    console.log("Dungeon origin", origin, bot.game.gameMode);
+    assert.equal(bot.game.gameMode, "survival");
     let entered = false;
     let incoming = false;
     let outgoing = false;
@@ -127,6 +128,7 @@ async function run() {
     });
     await trigger(15);
     await until('confirmed return to original location and game mode', () => returned);
+    await until('survival after voluntary return', () => bot.game.gameMode === 'survival');
     console.log('Dungeon return', bot.entity.position, bot.game.gameMode);
     console.log('FIRST_HUNT_FIXTURE_READY');
     let progress = 0;
@@ -210,20 +212,18 @@ async function run() {
     await delay(1200);
     const reconnect = createBot({...options});
     let recovered = false;
-    let survivalPacket = false;
     reconnect.on('messagestr', message => {
         console.log('Reconnect:', message);
         if (message.includes('중단된 도전을 종료하고 입장 전 위치로 복귀했습니다')) recovered = true;
     });
     reconnect._client.on('game_state_change', packet => {
-        if (packet.reason === 3 && packet.gameMode === 0) survivalPacket = true;
+        console.log('Game state', packet.reason, packet.gameMode);
     });
     try {
         await until('recovery confirmation on reconnect', () => recovered);
-        await delay(400);
-        console.log('Recovered position and mode', reconnect.entity.position, reconnect.game.gameMode, survivalPacket);
+        await until('survival restoration', () => reconnect.game.gameMode === 'survival');
+        console.log('Recovered position and mode', reconnect.entity.position, reconnect.game.gameMode);
         assert(reconnect.entity.position.distanceTo(beforeDisconnect) < 3, 'Wrong recovery position');
-        assert(reconnect.game.gameMode === 'survival' || survivalPacket, 'Missing survival restoration');
         const inventory = reconnect.inventory.items();
         const guildWeapons = inventory.filter(item => item.name === 'iron_sword'
             && JSON.stringify(item.nbt).includes('길드 수습 무기'));
