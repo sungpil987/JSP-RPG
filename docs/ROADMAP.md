@@ -162,7 +162,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.120.4 탄약 동기화 수정 | CI 통과 · 실화면 대기 | 0.120.3 자동 접속 검사는 액션바만 확인했다. Fabric이 임시 객체에 버리던 수량을 현재 세션에 적용하고 상점·HUD 집계 통일. Paper 채널에서 궁수 선택·재선택·발사·전사 변경 16→16→15→숨김, 보급 구매와 재시작 확인. 클라이언트 수신 로직 별도 검사 통과. 보조 손 소진 안내와 실제 표시 확인 필요. 전체 약 50% 유지. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18328683542) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52963457067/artifacts/18329366076) |
 | 0.121.0 공방 가방 | CI 통과 · 실화면 대기 | 가방 36칸에서 장비와 다음 강화 비용·확률을 확인하고 손에 든 아이템과 교환. Paper 자동 접속에서 길드 보상 후 명령어 없이 공방 진입, 취소·선택 시 재화 표시 유지, 미리보기 문구 미혼입, +1 공격력 3→5, 재접속·정상 재시작 보존 확인. Java 34개, Windows 런처, Fabric 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330543208) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52967589451/artifacts/18330593958) |
 | 0.122.0 공방 장비 보호 | CI 통과 · 실화면 대기 | Paper 가방 우클릭 잠금, 손 장비 잠금 해제·재잠금, 판매·분해 차단, 잠금 상태 +1 강화(공격 4→6), 재접속 후 잠금 확인. 분해 수량 표시 추가. Java 34개, Windows 준비, Fabric 빌드 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093/artifacts/18331694459) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52970235093/artifacts/18331727499) |
-| 0.123.0 전투·던전 장비 변경 보호 | CI 재실행 대기 · 실화면 대기 | 전투 피해 후 5초와 던전 진행 중에는 장비 교체·잠금·강화·재련·분해·판매·일괄 정리·강화 계승·액세서리 제작을 서버에서 차단하고, 공방 명령어에도 같은 안내를 표시한다. 장비 잠금 및 플레이어 데이터 포맷은 유지한다. Paper first-play smoke에서 던전 입장 중 `/rpg gear` 차단을 확인할 예정이며, 실제 클라이언트의 전투 종료 안내 가독성과 Fabric 화면은 내일 확인한다. |
+| 0.123.0 전투·던전 장비 변경 보호 | CI 통과 · 실화면 대기 | 전투 피해 후 5초와 던전 진행 중에는 장비 교체·잠금·강화·재련·분해·판매·일괄 정리·강화 계승·액세서리 제작을 서버에서 차단한다. 전투 중에는 공방 미리보기는 열 수 있고 변경 버튼만 막으며, 던전에서는 공방 자체를 막고 귀환하면 전투 잠금을 즉시 해제한다. 잠금 및 플레이어 데이터 포맷은 유지한다. Actions 52973164836에서 Java 테스트 34개, Paper first-play smoke(던전 차단, 전투 후 5초 해제, 공방/잠금/강화/재접속), Windows 런처, Fabric UI가 통과했다. 실제 Minecraft 클라이언트의 안내 가독성과 Fabric 화면은 내일 확인한다. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52973164836) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52973164836/artifacts/18334185389) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52973164836/artifacts/18333640335) |
 
 ## Estimated completion by area
 
@@ -179,7 +179,8 @@ These conservative estimates are against the full requested game, not percentage
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.122.0 장비·경제 추정 47% → 48%. Fabric 없이도 장비 보호부터 강화와 재접속까지 검증했다. 전체 추정 약 50% 유지.
+0.122.0 장비·경제 추정 47% → 48%.
+0.123.0 장비·경제 추정 48% → 49%. 전투·던전 중 서버 권한 보호와 귀환 후 복구를 통합 검증했지만 실제 클라이언트 확인 전이라 전체 추정은 약 50% 유지. Fabric 없이도 장비 보호부터 강화와 재접속까지 검증했다. 전체 추정 약 50% 유지.
 
 0.121.0 장비·경제 추정 46% → 47%. 기존 테스트의 직접 장착과 /rpg gear 명령을 실제 공방 가방 선택과 모루 클릭으로 대체했다. 전체 약 50%는 이전의 독립적인 범위 추정치이며 분야 평균이나 테스트 통과율이 아니다. 아직 직접 플레이와 가방 만석 교환, 다른 직업·잠금 장비, 재련 대기 상태를 확인해야 한다.
 
