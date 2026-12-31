@@ -152,6 +152,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.114.1 증표 교환 확인 | CI 통과 · 실화면 대기 | 제작 용도와 차감 전후 수량 표시. 재접속 뒤 세트 부족, 취소 시 수량 보존, 증표 1개로 결정 4개 지급, 소진 후 차단 표시 확인. 세트 18개 지급과 가방 만석 검증 대기. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52908242027) |
 | 0.115.0 전체 서버 재시작 검증 | CI 통과 · Windows 실플레이 대기 | Paper 정상 종료 후 같은 폴더에서 재기동해 귀환 위치, 생존 모드, +1 길드 무기, 결정 수량과 증표 소모 유지 확인. 종료 보스 태스크·바 정리. 강제 종료 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52908403523) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52908403523/artifacts/18305934144) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52908403523/artifacts/18307020808) |
 | 0.116.0 가방 만석과 보상함 | CI 통과 · 실제 화면 대기 | 수령 예상 수량과 잔여량 표시, 미수령 접속 안내 추가. 격리 Paper에서 36칸을 채운 뒤 던전 클리어, 수령 실패 후 3개 보관, 공간 확보 후 3개 수령과 빈 보상함 재시도 확인. 증표 교환 및 서버 재시작 회귀 검사 통과. 접속 안내와 일부 수령 화면은 수동 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52912305985) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52912305985/artifacts/18307154371) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52912305985/artifacts/18308695183) |
+| 0.117.0 증표 선택 수령 | CI 통과 · 실화면 대기 | 통합·던전 메뉴의 보상함에서 우클릭으로 증표만 수령. 기존 좌클릭 유지. 격리 Paper에서 36칸 만석 후 한 칸만 비워 증표 1개 수령, 재시도 후 나머지 2개 보존 및 일반 수령 확인. 증표 교환과 정상 재시작 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718/artifacts/18308872596) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718/artifacts/18309185368) |
 
 ## Estimated completion by area
 
@@ -168,11 +169,11 @@ These conservative estimates are against the full requested game, not percentage
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.116.0 keeps the overall estimate at about 50%. Equipment and economy rise to 45% for the claim preview and verified full-inventory reward recovery. Next, verify partial claims, complete sets and unassisted combat.
+0.117.0 keeps the overall estimate at about 50% and equipment and economy at 45%. The selective claim test extends coverage of existing reward delivery. Next, verify complete set exchanges and unassisted combat.
 
 ## January 1 first-play readiness gates
 
-The 0.116.0 build passed nine of ten first-play checks. The remaining check requires a real Windows client.
+The 0.117.0 build passed nine of ten first-play checks. The remaining check requires a real Windows client.
 
 | Gate | Evidence |
 | --- | --- |
