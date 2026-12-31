@@ -253,15 +253,12 @@ final class Town implements Listener {
     }
 
     private void claimFirstHunt(Player player){
-        if(player.getInventory().firstEmpty()<0){
-            player.sendMessage("§c의뢰 보상 무기를 받으려면 가방을 한 칸 비워 주세요.");
-            return;
-        }
         p.getConfig().set(quest(player)+".state","claimed");
         p.equipment().awardFirstHuntWeapon(player);
         p.equipment().awardGold(player,150);
         p.equipment().awardShards(player,5);
-        p.saveConfig();
+        player.saveData();
+        p.saveNow();
         player.sendMessage("§6의뢰 보상 수령! §f직업 무기 · 150 골드 · 강화 결정 5개");
     }
 

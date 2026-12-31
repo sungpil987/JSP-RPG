@@ -47,6 +47,7 @@ final class Dungeon implements Listener {
         if(world==null){WorldCreator creator=new WorldCreator(WORLD);creator.environment(World.Environment.NORMAL);creator.generateStructures(false);world=Bukkit.createWorld(creator);}
         if(world!=null){world.setGameRule(GameRule.DO_MOB_SPAWNING,false);world.setDifficulty(Difficulty.NORMAL);build(0,"crypt");verifyLayout("crypt");if(Boolean.getBoolean("jsp.rpg.verify-dungeon-themes"))verifyAllThemesInTemporaryWorld();plugin.getLogger().info("Dedicated dungeon world and five chamber route generated.");}
     }
+    DungeonInbox inbox(){return inbox;}
     boolean active(Player player){return runs.containsKey(player.getUniqueId());}
     private DungeonLoot target(Player player){
         return DungeonLoot.read(plugin.getConfig().getString(plugin.playerPath(player)+".dungeon.target"));
@@ -77,20 +78,7 @@ final class Dungeon implements Listener {
                 "§7"+((run==null?hard:run.hard())?"영웅":"희귀")+" ~ 신화 · 경험치 "+preview.xp(),
                 "§7골드 "+preview.gold()+" · 강화 결정 "+preview.shards(),
                 "§7테마 첫 클리어 추가: 150 G · 강화 결정 3개")));
-        var waiting=inbox.pending(player);
-        var inboxLore=new ArrayList<String>();
-        inboxLore.add("§7미수령 보상 "+waiting.size()+"묶음");
-        for(ItemStack item:waiting.stream().limit(4).toList()){
-            var meta=item.getItemMeta();
-            String name=meta.hasDisplayName()?meta.getDisplayName():item.getType().name();
-            inboxLore.add("§f"+name+" ×"+item.getAmount());
-        }
-        inboxLore.add("§e좌클릭하여 가방에 들어가는 만큼 수령");
-        var inboxIcon=icon(Material.PAPER,"§6던전 보상함",inboxLore);
-        var inboxMeta=inboxIcon.getItemMeta();
-        inboxMeta.setCustomModelData(9117);
-        inboxIcon.setItemMeta(inboxMeta);
-        inv.setItem(6,inboxIcon);
+        inv.setItem(6,inbox.icon(player));
         inv.setItem(15,icon(Material.OAK_DOOR,run==null&&!pending?"§7메뉴 닫기":"§e입장 전 위치로 귀환",List.of(pending?"§7저장된 귀환 위치로 다시 이동합니다.":run==null?"§7현재 도전 중인 던전이 없습니다.":"§c진행 중인 도전을 종료하고 복귀합니다.")));
         inv.setItem(22,icon(selected.equals("grove")?Material.MOSSY_STONE_BRICKS:selected.equals("ember")?Material.BLACKSTONE:Material.DEEPSLATE_BRICKS,
             "§d던전 테마: "+themeTitle(selected),List.of("§7클릭하여 테마 변경","§f침묵의 지하성 · 망각의 숲 · 잿불 요새","§7오늘 의뢰: §e"+plugin.story().dungeonQuestSummary(player,selected),"§8진행 중인 도전에는 적용되지 않음")));

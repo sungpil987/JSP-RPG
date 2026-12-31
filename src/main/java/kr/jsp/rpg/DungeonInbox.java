@@ -35,14 +35,54 @@ final class DungeonInbox {
     }
 
     void deliver(Player player,ItemStack... rewards){
+        var overflow=transfer(player.getInventory(),List.of(rewards));
+        if(overflow.isEmpty())return;
         var waiting=pending(player);
-        waiting.addAll(transfer(player.getInventory(),List.of(rewards)));
+        merge(waiting,overflow);
         save(player,waiting);
-        if(!waiting.isEmpty())
-            player.sendMessage("§e[던전 보상함] §f미수령 "+waiting.size()+"묶음 · 던전 메뉴에서 수령하세요.");
+        player.saveData();
+        plugin.saveNow();
+        player.sendMessage("§e[모험가 보상함] §f가방 초과 보상 저장 · "+waiting.size()+"묶음 · 통합 메뉴에서 수령하세요.");
+    }
+
+    // Merge only identical item metadata; never merge differently enhanced or named gear.
+    private static void merge(List<ItemStack> waiting,List<ItemStack> overflow){
+        for(ItemStack reward:overflow){
+            int remaining=reward.getAmount();
+            int limit=Math.max(1,reward.getMaxStackSize());
+            for(ItemStack stack:waiting){
+                if(remaining==0)break;
+                if(!stack.isSimilar(reward)||stack.getAmount()>=limit)continue;
+                int take=Math.min(remaining,limit-stack.getAmount());
+                stack.setAmount(stack.getAmount()+take);remaining-=take;
+            }
+            while(remaining>0){
+                ItemStack copy=reward.clone();
+                int take=Math.min(remaining,limit);
+                copy.setAmount(take);waiting.add(copy);remaining-=take;
+            }
+        }
+    }
+
+    ItemStack icon(Player player){
+        var waiting=pending(player);
+        var lore=new ArrayList<String>();
+        lore.add("§7미수령 "+waiting.size()+"묶음 · "+waiting.stream().mapToLong(ItemStack::getAmount).sum()+"개");
+        for(ItemStack item:waiting.stream().limit(4).toList()){
+            var meta=item.getItemMeta();
+            String name=meta!=null&&meta.hasDisplayName()?meta.getDisplayName():item.getType().name();
+            lore.add("§f"+name+" ×"+item.getAmount());
+        }
+        if(waiting.size()>4)lore.add("§8외 "+(waiting.size()-4)+"묶음");
+        lore.add("§7사냥 · 의뢰 · 던전 · 장비 재료");
+        lore.add("§e좌클릭하여 가방에 들어가는 만큼 수령");
+        var item=new ItemStack(Material.PAPER);
+        var meta=item.getItemMeta();meta.setDisplayName("§6모험가 보상함");meta.setCustomModelData(9117);meta.setLore(lore);item.setItemMeta(meta);
+        return item;
     }
 
     void claim(Player player){
+        if(!player.isOnline()||player.isDead())return;
         var waiting=pending(player);
         if(waiting.isEmpty()){player.sendMessage("§7보상함이 비어 있습니다.");return;}
         var leftover=transfer(player.getInventory(),waiting);
@@ -50,8 +90,9 @@ final class DungeonInbox {
             -leftover.stream().mapToLong(ItemStack::getAmount).sum();
         if(count==0){player.sendMessage("§c가방 공간이 부족합니다.");return;}
         save(player,leftover);
+        player.saveData();
         plugin.saveNow();
-        player.sendMessage("§a[던전 보상함] §f"+count+"개 수령 · 남은 "+leftover.size()+"묶음");
+        player.sendMessage("§a[모험가 보상함] §f"+count+"개 수령 · 남은 "+leftover.size()+"묶음");
     }
 
     private void save(Player player,List<ItemStack> waiting){
@@ -72,6 +113,14 @@ final class DungeonInbox {
         meta.setCustomModelData(9117);
         item.setItemMeta(meta);
         leftover.add(item);
+        // Overflow must compact identical stacks without losing custom model metadata.
+        var compact=new ArrayList<ItemStack>();
+        compact.add(new ItemStack(Material.AMETHYST_SHARD,60));
+        var extra=new ItemStack(Material.AMETHYST_SHARD,10);
+        merge(compact,List.of(extra,item,item.clone()));
+        if(compact.size()!=3||compact.get(0).getAmount()!=64||compact.get(1).getAmount()!=6
+                ||compact.get(2).getAmount()!=2||compact.get(2).getItemMeta().getCustomModelData()!=9117||extra.getAmount()!=10)
+            throw new IllegalStateException("Reward inbox stack merge failed");
         var yaml=new YamlConfiguration();
         yaml.set("pending",leftover);
         var restored=new YamlConfiguration();

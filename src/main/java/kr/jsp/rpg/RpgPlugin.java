@@ -285,6 +285,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             case "menu" -> visuals.open(p,"main");
             case "quests","journal" -> story.open(p,"main");
             case "dungeon","crypt" -> dungeon.open(p);
+            case "inbox" -> {dungeon.inbox().claim(p);visuals.open(p,"main");}
             case "diagnose" -> {
                 boolean protectedTown=town.isReadyTown(p.getWorld());
                 p.sendMessage("§6[JSP] §f"+town.diagnostic());
@@ -315,11 +316,12 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
     private void giveWeapon(Player p){
         Job j=job(p);
         for(ItemStack i:p.getInventory().getContents())if(weapon(i,p))return;
+        for(ItemStack i:dungeon.inbox().pending(p))if(weapon(i,p))return;
         ItemStack item=new ItemStack(j.weapon);ItemMeta m=item.getItemMeta();
         m.setDisplayName("§b모험가의 "+switch(j){case WARRIOR->"검";case MAGE->"지팡이";case ARCHER->"활";case ASSASSIN->"단검";case PALADIN->"성검";case NECROMANCER->"영혼 지팡이";case LANCER->"창";case MONK->"권갑";});
         m.setLore(List.of("§7JSP-RPG 전용 무기","§f우클릭: "+j.primary,"§fShift+우클릭: "+j.secondary,"§fF: 회피","§fShift+F: 궁극기 (Lv.10)"));m.setUnbreakable(true);
         m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,j.name());item.setItemMeta(m);visuals.skin(item);
-        p.getInventory().addItem(item).values().forEach(i->p.getWorld().dropItemNaturally(p.getLocation(),i));
+        dungeon.inbox().deliver(p,item);
     }
     private void spawn(Player p,String id){
         int type=switch(id.toLowerCase(Locale.ROOT)){case "soldier"->1;case "elite"->2;case "boss"->3;default->0;};

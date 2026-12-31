@@ -75,7 +75,7 @@ final class Equipment implements Listener {
     void awardShards(Player p,int amount){if(amount>0)give(p,shards(amount));}
     private long gold(Player p){return Math.max(0,plugin.getConfig().getLong(plugin.playerPath(p)+".gold",0));}
     private void gold(Player p,long delta){plugin.getConfig().set(plugin.playerPath(p)+".gold",Math.max(0,Math.min(1000000000L,gold(p)+delta)));plugin.changed();}
-    private void give(Player p,ItemStack i){p.getInventory().addItem(i).values().forEach(x->p.getWorld().dropItemNaturally(p.getLocation(),x));}
+    private void give(Player p,ItemStack i){plugin.dungeon().inbox().deliver(p,i);}
     ItemStack shards(int amount){
         ItemStack i=new ItemStack(Material.AMETHYST_SHARD,amount);ItemMeta m=i.getItemMeta();
         m.setDisplayName("§d강화 결정");m.setLore(List.of("§7장비 강화와 재련에 사용"));m.getPersistentDataContainer().set(shard,PersistentDataType.INTEGER,1);i.setItemMeta(m);return i;
