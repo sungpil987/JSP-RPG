@@ -155,6 +155,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.117.0 증표 선택 수령 | CI 통과 · 실화면 대기 | 통합·던전 메뉴의 보상함에서 우클릭으로 증표만 수령. 기존 좌클릭 유지. 격리 Paper에서 36칸 만석 후 한 칸만 비워 증표 1개 수령, 재시도 후 나머지 2개 보존 및 일반 수령 확인. 증표 교환과 정상 재시작 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718/artifacts/18308872596) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52913869718/artifacts/18309185368) |
 | 0.118.0 활 발사 판정과 강화 결과 | CI 통과 · 실제 사격 대기 | 발사 시 활의 사용 조건 확인, 공격·세트·치명타 수치 보존. 추적되지 않는 일반 화살은 기본 피해 유지. 강화 성공 시 장비 공격·방어 변화 표시. 34개 단위 검사 및 Paper 수습 무기 +1 공격력 2→4 확인. 발사 후 교체·관통 사격은 실플레이 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214/artifacts/18309413954) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52916923214/artifacts/18309512587) |
 | 0.119.0 궁수 일반 사격 복구 | CI 통과 · 실화면 대기 | 전용 활과 보조 손 화살로 우클릭 일반 사격. 보조 손에 화살이 없으면 기존 관통 사격, Shift+우클릭은 화살 폭풍. 최초 궁수 선택 시 화살 16개 지급. Paper 자동 접속으로 중복 선택, 일반 화살 발사체 생성과 1개 소모, 전사 복귀 및 재시작 확인. 사격 후 무기 교체 피해와 실제 키 조작은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768/artifacts/18312785003) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52921604768/artifacts/18311449472) |
+| 0.120.0 초반 화살 보급 | CI 통과 · 실화면 대기 | 마을 상인 또는 첫 사냥 보상 수령 후 길드에서 16발당 15골드. 던전 내부 구매 제한. Paper 자동 접속으로 길드 잠금 중 수량·잔액 유지, 해금 후 16발 증가와 240→225골드, 이후 +1 강화와 재시작 확인. 마을 상인 직접 거래 및 화살 초과 배송은 별도 확인 필요. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18314835615) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52927288988/artifacts/18313868161) |
 
 ## Estimated completion by area
 
@@ -164,18 +165,18 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 36% |
 | Combat and classes | 29% |
-| Equipment and economy | 45% |
+| Equipment and economy | 46% |
 | Art, HUD, and client experience | 33% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
 | **Overall** | **About 50%** |
 
-0.119.0 keeps the overall estimate at about 50%. Combat and classes rise to 29% for restored native bow use and verified ammunition consumption. Next, verify damage after bow swaps and piercing in play, complete set exchanges and unassisted combat.
+0.120.0 keeps the overall estimate at about 50%. Equipment and economy reach 46% with a verified early ammunition purchase and subsequent weapon upgrade. Next, verify damage after bow swaps and piercing in play, complete set exchanges and unassisted combat.
 
 ## January 1 first-play readiness gates
 
-The 0.119.0 build passed nine of ten first-play checks. The remaining check requires a real Windows client.
+The 0.120.0 build passed nine of ten first-play checks. The remaining check requires a real Windows client.
 
 | Gate | Evidence |
 | --- | --- |
