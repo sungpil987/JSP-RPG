@@ -178,9 +178,9 @@ These conservative estimates are against the full requested game, not percentage
 | Area | Estimate |
 | --- | ---: |
 | Foundation, persistence, and packaging | 36% |
-| Combat and classes | 29% |
+| Combat and classes | 30% |
 | Equipment and economy | 48% |
-| Art, HUD, and client experience | 33% |
+| Art, HUD, and client experience | 34% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 22% |
@@ -191,6 +191,7 @@ These conservative estimates are against the full requested game, not percentage
 0.124.0 장비·경제 추정 49% → 50%. 골드와 강화 결정 상시 표시 구현. 실화면 확인 대기.
 0.124.1 전체 약 50%, 장비·경제 약 50% 유지. 기존 보호 기능의 누락 수정이며 새 콘텐츠로 집계하지 않음.
 0.125.0 전투·직업 보호 범위를 넓혔지만 신규 콘텐츠보다 데이터 안전성 개선에 해당하므로 전체 추정치는 50%를 유지한다.
+0.130.0 PvP 치명타 피해자 표시를 서버·Fabric 피드까지 연결해 전투/클라이언트 영역을 각각 1% 상향했지만, 실제 두 클라이언트에서 확인하기 전 전체 추정치는 약 50%로 유지한다.
 
 0.121.0 장비·경제 추정 46% → 47%. 기존 테스트의 직접 장착과 /rpg gear 명령을 실제 공방 가방 선택과 모루 클릭으로 대체했다. 전체 약 50%는 이전의 독립적인 범위 추정치이며 분야 평균이나 테스트 통과율이 아니다. 아직 직접 플레이와 가방 만석 교환, 다른 직업·잠금 장비, 재련 대기 상태를 확인해야 한다.
 
