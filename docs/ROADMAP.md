@@ -124,6 +124,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.89.0 장인의 축복 | CI 통과 · 실플레이 대기 | Java 17 테스트 21개·Paper 기동·Fabric 패키지 검사 통과. 공방 강화 능력치·비용·부족분·최대 시도 수 안내, 장비별 실패 보정, 재련 잠금 및 장비 변경 차단. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385/artifacts/18289474201) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52868013385/artifacts/18288104109) |
 | 0.90.0 선택 재련 | CI 통과 · 실플레이 대기 | 단일 옵션 선택, 결과 보관·비교·유지·적용, 재련 상한과 중복 결제 방지. Java 17 테스트 24개, Paper 무기·방어구 직렬화 및 리소스팩 아이콘 3종, Fabric 패키지 검사 통과. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008/artifacts/18289719139) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52868867008/artifacts/18290177014) |
 | 0.91.0 장비 일괄 정리 | CI 통과 · 실플레이 대기 | 등급 필터, 대상과 예상 수익 표시, 일괄 판매·분해 및 중요 장비 보호. Paper에서 필터, 골드 계산, 변경된 선택 감지, 가득 찬 인벤토리의 결정 지급과 공방 아이콘 검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774/artifacts/18290791254) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52869643774/artifacts/18289782437) |
+| 0.92.0 강화 계승 | CI 통과 · 실플레이 대기 | 공방 계승 대상 선택, 장비와 능력치 비교, 재화 확인, 확정, 첫 플레이 안내. Paper에서 8직업 무기와 아이템 저장·복원 검사. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870/artifacts/18289494181) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52870761870/artifacts/18289493998) |
 
 ## Estimated completion by area
 
@@ -133,14 +134,14 @@ These conservative estimates are against the full requested game, not percentage
 | --- | ---: |
 | Foundation, persistence, and packaging | 35% |
 | Combat and classes | 27% |
-| Equipment and economy | 41% |
+| Equipment and economy | 43% |
 | Art, HUD, and client experience | 33% |
 | World, town, and travel | 30% |
 | Story and quests | 18% |
 | Dungeon, raid, life skills, collection, cosmetics, and endgame | 20% |
 | **Overall** | **About 50%** |
 
-0.91 keeps the overall estimate at about 50%. Equipment and economy rise from 39% to 41% for protected, previewed inventory cleanup. Live client acceptance remains open.
+0.92 keeps the overall estimate at about 50%. Equipment and economy rise from 41% to 43% for enhancement transfer between compatible gear, including before-and-after previews and transaction checks. Client playtesting remains open.
 
 ## World and story configuration
 
@@ -173,7 +174,9 @@ The generation switch is optional. Leave it on while using the bundled frontier.
 
 ## Next work
 
-**0.91 bulk cleanup acceptance** — Open 장비 공방 → 장비 일괄 정리. Check the preview at each rank ceiling and verify totals after confirming separately for sale and salvage. On a full bag, confirm shards fill an existing compatible stack and then the freed slots. Confirm equipped, held, locked, upgraded, reforged, named and set items are excluded. Check a changed inventory, repeat clicks, and the gold cap. Next equipment milestone is enhancement inheritance with explicit donor and recipient quotes and preservation checks.
+**0.92 first-play and enhancement transfer acceptance** — Use the packaged README from a fresh or backed-up server. Check pack acceptance, combat and damage numbers, then verify enhancement and transfer from a held item to a compatible +0 item. Each transferred level costs 25 G and one shard. Transfer preserves both items and their base stats and resets enhancement failure counters. Check locked and pending items, changed targets, insufficient materials, fast repeat clicks and reconnect. Verify the Fabric HUD using J on a modded client. Next equipment milestone is sockets with an explicit preview and inventory-space checks.
+
+**0.91 bulk cleanup acceptance** — Open 장비 공방 → 장비 일괄 정리. Check the preview at each rank ceiling and verify totals after confirming separately for sale and salvage. On a full bag, confirm shards fill an existing compatible stack and then the freed slots. Confirm equipped, held, locked, upgraded, reforged, named and set items are excluded. Check a changed inventory, repeat clicks, and the gold cap.
 
 **0.90 selective reforge acceptance** — Open 장비 공방 → 선택 재련. Shift-left a stat to pay 60 G and three shards once. Each distinct alternative has equal probability. The first pre-enhancement value anchors the range (attack/defense ±2, min 1 if present, crit ±3 percentage points, min 0). Test a legacy ring, crafted cloak and locked gear. Close and reconnect before deciding. Check that only old stats apply, sales, upgrades and dismantling are blocked, then left-click keep or shift-left apply. Check double clicks, slot swaps, exact currency deltas, unchanged set, enhancement, pity count and other stats. No refund on keep. Test English and Korean clients with pack enabled. Terrain remains deferred.
 
