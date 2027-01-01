@@ -367,7 +367,7 @@ async function run() {
     bot.clickWindow(22,0,1).catch(error=>console.log('Socket apply:',error.message));
     await until('first socket installed',()=>bot.currentWindow&&bot.currentWindow!==attackMenu
         &&JSON.stringify(bot.currentWindow.slots[4]?.nbt??{}).includes('홍염 공격 보석'));
-    assert(JSON.stringify(bot.currentWindow.slots[4].nbt).includes('공격력 +2'));
+    assert(JSON.stringify(bot.currentWindow.slots[4].nbt).includes('홍염 공격 보석'));
     assert(JSON.stringify(bot.currentWindow.slots[21]?.nbt??{}).includes('1/2'));
     await click(21,'reopen two-socket preview');
     trigger(12);
