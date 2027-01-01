@@ -325,6 +325,7 @@ def main():
             "Enhancement transfer verified for eight classes and serialized equipment",
             "Bulk cleanup verified protected gear, stale selection and shard placement",
             "Selective reforge verified weapon and armor choices, retention and serialization",
+            "Equipment sockets verified legacy defaults, two gem types, costs, and serialized stats",
             "Dungeon inbox verified partial delivery, full capacity and YAML metadata",
             "Hunt forge verified 24 class weapon round trips",
             "Hunt forge verified 12 trimmed armor round trips",

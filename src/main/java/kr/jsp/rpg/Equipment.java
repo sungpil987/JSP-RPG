@@ -24,10 +24,11 @@ final class Equipment implements Listener {
     }
 
     private final NamespacedKey weapon,rarity,atk,def,crit,upgrade,misses,req,slot,shard,setKey,locked,gearUid,trophy;
+    private final NamespacedKey socketGem0,socketGem1;
     private static final String[] R={"일반","고급","희귀","영웅","전설","신화"};
     private static final String[] C={"§f","§a","§9","§5","§6","§c"};
     Equipment(RpgPlugin p,NamespacedKey w){
-        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");misses=k("upgrade_misses");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");gearUid=k("gear_uid");trophy=k("dungeon_trophy");
+        plugin=p;weapon=w;rarity=k("rarity");atk=k("attack");def=k("defense");crit=k("crit");upgrade=k("upgrade");misses=k("upgrade_misses");req=k("required_level");slot=k("gear_slot");shard=k("upgrade_shard");setKey=k("gear_set");locked=k("gear_locked");gearUid=k("gear_uid");trophy=k("dungeon_trophy");socketGem0=k("socket_gem_0");socketGem1=k("socket_gem_1");
     }
     private NamespacedKey k(String s){return new NamespacedKey(plugin,s);}
     private int n(ItemStack i,NamespacedKey key){
@@ -177,8 +178,21 @@ final class Equipment implements Listener {
         return base+(key.equals(atk)?2:key.equals(def)?1:0)*n(item,upgrade);
     }
     private ForgeStats itemStats(ItemStack item){
-        return new ForgeStats(contribution(item,atk),contribution(item,def),contribution(item,crit));
+        GearSocket first=socketState(item,0),second=socketState(item,1);
+        return new ForgeStats(contribution(item,atk)+first.attack()+second.attack(),
+                contribution(item,def)+first.defense()+second.defense(),
+                contribution(item,crit)+first.critical()+second.critical());
     }
+    private GearSocket socketState(ItemStack item,int index){
+        int capacity=GearSocket.capacityForRank(n(item,rarity));
+        if(index>=capacity)return new GearSocket(0,0,0);
+        int gem=validSocketGem(item,index);
+        return new GearSocket(1,gem==0?0:1,gem);
+    }
+    private int validSocketGem(ItemStack item,int index){int gem=n(item,index==0?socketGem0:socketGem1);return gem>=1&&gem<=3?gem:0;}
+    private int socketCount(ItemStack item){if(validSocketGem(item,0)==0)return 0;return validSocketGem(item,1)==0?1:2;}
+    private NamespacedKey socketKey(int index){return index==0?socketGem0:socketGem1;}
+    private static String gemName(int gem){return switch(gem){case 1->"홍염 공격 보석";case 2->"비취 방어 보석";case 3->"황금 치명 보석";default->"없음";};}
     String loadout(Player p){
         var fields=new StringBuilder("LOAD1|").append(plugin.playerJob(p));
         var inv=p.getInventory();
@@ -343,6 +357,26 @@ final class Equipment implements Listener {
         }
     }
 
+    void verifySockets(){
+        ItemStack legacy=new ItemStack(Material.IRON_SWORD);ItemMeta legacyMeta=legacy.getItemMeta();
+        legacyMeta.getPersistentDataContainer().set(rarity,PersistentDataType.INTEGER,3);
+        legacyMeta.getPersistentDataContainer().set(atk,PersistentDataType.INTEGER,10);
+        legacyMeta.getPersistentDataContainer().set(def,PersistentDataType.INTEGER,3);
+        legacyMeta.getPersistentDataContainer().set(crit,PersistentDataType.INTEGER,5);legacy.setItemMeta(legacyMeta);
+        if(GearSocket.capacityForRank(n(legacy,rarity))!=1||itemStats(legacy).attack()!=10||n(legacy,socketGem0)!=0||n(legacy,socketGem1)!=0)
+            throw new IllegalStateException("Legacy gear socket default changed data");
+        ItemStack socketed=legacy.clone();ItemMeta socketMeta=socketed.getItemMeta();
+        socketMeta.getPersistentDataContainer().set(rarity,PersistentDataType.INTEGER,4);
+        socketMeta.getPersistentDataContainer().set(socketGem0,PersistentDataType.INTEGER,1);
+        socketMeta.getPersistentDataContainer().set(socketGem1,PersistentDataType.INTEGER,3);socketed.setItemMeta(socketMeta);
+        ForgeStats expected=new ForgeStats(12,3,7);
+        ItemStack restored=ItemStack.deserializeBytes(socketed.serializeAsBytes());
+        if(GearSocket.capacityForRank(n(restored,rarity))!=2||socketCount(restored)!=2||!expected.equals(itemStats(restored))
+                ||GearSocket.goldCost(1)!=40||GearSocket.goldCost(2)!=50||GearSocket.goldCost(3)!=60||GearSocket.SHARDS!=2)
+            throw new IllegalStateException("Socket bonus, cost, or serialization mismatch");
+        plugin.getLogger().info("Equipment sockets verified legacy defaults, two gem types, costs, and serialized stats");
+    }
+
     void verifyForge(){
         var ids=new java.util.HashSet<String>();
         for(int id=12;id<15;id++)for(var job:RpgPlugin.Job.values()){
@@ -440,6 +474,8 @@ final class Equipment implements Listener {
         if("ARCHER".equals(job))lore.add("§e보조 손에 화살을 들면 우클릭으로 일반 사격");
         if(pending(i))lore.add("§6재련 후보 보관 중 · 장비 공방에서 선택");
         if(isLocked(i))lore.add("§c잠금 · 드롭/분해/판매/재련 보호");
+        int capacity=GearSocket.capacityForRank(rank),installed=socketCount(i);
+        if(capacity>0){lore.add("§b보석 소켓 "+installed+"/"+capacity);for(int index=0;index<installed;index++)lore.add("§7· "+gemName(n(i,socketKey(index))));}
         lore.add("§7Shift+Q → 장비 공방 → 가방에서 장비 선택");m.setLore(lore);i.setItemMeta(m);if(plugin.visuals()!=null)plugin.visuals().skin(i);
     }
     private List<ItemStack> equipped(Player p){return equipped(p,p.getInventory().getItemInMainHand());}
@@ -1110,10 +1146,56 @@ final class Equipment implements Listener {
         int maxRank;
         BatchQuote batch;
         boolean reforging;
+        boolean socketMode;
+        int socketGem;
         Inventory inventory;
         ItemStack quotedItem;
         int quotedSlot;
         public Inventory getInventory(){return inventory;}
+    }
+
+    private void openSockets(Player p){
+        ItemStack held=p.getInventory().getItemInMainHand();
+        if(!canManageGear(p)||!isGear(held)||held.getAmount()!=1){p.sendMessage("§c전투가 끝난 뒤 장비 한 개를 손에 들고 이용하세요.");return;}
+        Menu menu=new Menu();menu.socketMode=true;menu.quotedSlot=p.getInventory().getHeldItemSlot();menu.quotedItem=held.clone();
+        menu.inventory=Bukkit.createInventory(menu,27,"§8◆ 장비 공방 · 보석 소켓");drawSockets(p,menu);p.openInventory(menu.inventory);
+    }
+    private void drawSockets(Player p,Menu menu){
+        Inventory inv=menu.inventory;ItemStack pane=button(Material.GRAY_STAINED_GLASS_PANE," ");for(int i=0;i<27;i++)inv.setItem(i,pane);
+        ItemStack item=menu.quotedItem;int capacity=GearSocket.capacityForRank(n(item,rarity)),installed=socketCount(item);
+        ForgeStats before=itemStats(item);inv.setItem(4,item.clone());
+        inv.setItem(10,button(Material.REDSTONE,"§c홍염 공격 보석", "§7공격력 +2","§e비용 "+GearSocket.goldCost(1)+" G · 결정 "+GearSocket.SHARDS+"개","§e좌클릭으로 선택"));
+        inv.setItem(12,button(Material.EMERALD,"§a비취 방어 보석", "§7방어력 +2","§e비용 "+GearSocket.goldCost(2)+" G · 결정 "+GearSocket.SHARDS+"개","§e좌클릭으로 선택"));
+        inv.setItem(14,button(Material.GOLD_INGOT,"§6황금 치명 보석", "§7치명타 +2%","§e비용 "+GearSocket.goldCost(3)+" G · 결정 "+GearSocket.SHARDS+"개","§e좌클릭으로 선택"));
+        if(capacity==0){inv.setItem(22,button(Material.BARRIER,"§c이 장비는 소켓을 열 수 없습니다","§7희귀 등급 이상 장비에 소켓이 있습니다."));return;}
+        if(installed>=capacity){inv.setItem(22,button(Material.BARRIER,"§c소켓이 모두 사용 중입니다","§7장비에 적용된 보석은 유지됩니다."));return;}
+        if(menu.socketGem==0){inv.setItem(22,button(Material.BOOK,"§f장착할 보석을 선택하세요","§7현재 능력치: 공격 +"+before.attack()+" · 방어 +"+before.defense()+" · 치명 "+before.crit()+"%","§7소켓 "+installed+"/"+capacity));return;}
+        int cost=GearSocket.goldCost(menu.socketGem);ForgeStats after=socketStats(before,menu.socketGem);
+        inv.setItem(22,button(Material.ANVIL,"§e미리보기 · "+gemName(menu.socketGem),
+                "§c공격력 "+before.attack()+" → "+after.attack(),"§b방어력 "+before.defense()+" → "+after.defense(),"§6치명타 "+before.crit()+"% → "+after.crit()+"%",
+                "§e비용 "+cost+" G · 결정 "+GearSocket.SHARDS+"개","§7보유 "+gold(p)+" G · 결정 "+count(p)+"개",
+                "§7가방 공간 사용 없음 · 손에 든 장비에 직접 적용",
+                gold(p)<cost||count(p)<GearSocket.SHARDS?"§c재화가 부족합니다":"§aShift+좌클릭으로 확정"));
+    }
+    private ForgeStats socketStats(ForgeStats before,int gem){return switch(gem){case 1->new ForgeStats(before.attack()+2,before.defense(),before.crit());case 2->new ForgeStats(before.attack(),before.defense()+2,before.crit());case 3->new ForgeStats(before.attack(),before.defense(),before.crit()+2);default->before;};}
+    private void socketClick(Player p,Menu menu,InventoryClickEvent event,int clicked){
+        if(clicked==10||clicked==12||clicked==14){if(event.getClick()!=ClickType.LEFT)return;menu.socketGem=clicked==10?1:clicked==12?2:3;drawSockets(p,menu);return;}
+        if(clicked!=22||event.getClick()!=ClickType.SHIFT_LEFT||menu.socketGem==0)return;
+        if(!canManageGear(p)){p.sendMessage("§c장비 변경은 전투 종료 후 가능합니다.");return;}
+        ItemStack current=p.getInventory().getItemInMainHand();
+        if(menu.quotedSlot!=p.getInventory().getHeldItemSlot()||!menu.quotedItem.equals(current)){
+            p.sendMessage("§c장비가 바뀌었습니다. 미리보기를 다시 여세요.");openSockets(p);return;
+        }
+        if(isLocked(current)||pending(current)){p.sendMessage("§c잠금 또는 재련 대기 장비에는 소켓을 적용할 수 없습니다.");return;}
+        int capacity=GearSocket.capacityForRank(n(current,rarity)),installed=socketCount(current);
+        if(!new GearSocket(capacity,installed,installed==0?0:validSocketGem(current,0)).canInstall(menu.socketGem)){
+            p.sendMessage("§c사용 가능한 소켓이 없습니다.");drawSockets(p,menu);return;
+        }
+        int cost=GearSocket.goldCost(menu.socketGem);
+        if(gold(p)<cost||count(p)<GearSocket.SHARDS){p.sendMessage("§c골드 또는 강화 결정이 부족합니다.");drawSockets(p,menu);return;}
+        ItemStack result=current.clone();ItemMeta meta=result.getItemMeta();meta.getPersistentDataContainer().set(socketKey(installed),PersistentDataType.INTEGER,menu.socketGem);result.setItemMeta(meta);refresh(result);
+        gold(p,-cost);spend(p,GearSocket.SHARDS);p.getInventory().setItemInMainHand(result);commitWorkshop(p);
+        p.playSound(p.getLocation(),Sound.BLOCK_AMETHYST_BLOCK_CHIME,.8f,1.25f);p.sendMessage("§a"+gemName(menu.socketGem)+" 장착 완료 §7(-"+cost+" G · 결정 -"+GearSocket.SHARDS+")");open(p);
     }
     private ItemStack button(Material mat,String title,String... lore){ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));i.setItemMeta(m);return i;}
     static int salePrice(int rank,int upgrade){
@@ -1231,6 +1313,9 @@ final class Equipment implements Listener {
         inv.setItem(10,upgradeButton(hand,gold(p),count(p)));
         inv.setItem(12,button(Material.ENCHANTING_TABLE,pending(hand)?"§6재련 결과 확인":"§b선택 재련",
             "§7좌클릭 · 공격 / 방어 / 치명타 선택","§7후보 생성 60 G · 결정 3개","§e기존 옵션 유지 또는 새 옵션 적용"));
+        int socketCapacity=GearSocket.capacityForRank(n(hand,rarity));
+        inv.setItem(21,button(socketCapacity==0?Material.BARRIER:Material.AMETHYST_SHARD,"§b보석 소켓 · "+socketCount(hand)+"/"+socketCapacity,
+            socketCapacity==0?"§7희귀 등급 이상 장비에 소켓이 있습니다.":"§7공격·방어·치명타 보석 선택","§7보석당 결정 2개 · 40~60 G","§e좌클릭 · 능력치 미리보기"));
         inv.setItem(14,button(Material.GRINDSTONE,"§c장비 분해",
             isLocked(hand)?"§c잠금 장비":pending(hand)?"§c재련 결정 대기":"§7Shift+좌클릭 · 장비 소멸",
             h.quotedItem==null?"§7가방에서 장비를 선택하세요":"§d받을 강화 결정 "+(1+n(hand,rarity)+u/2)+"개"));
@@ -1262,6 +1347,7 @@ final class Equipment implements Listener {
         }
         if(menu.transferMode){transferClick(p,menu,e,clicked);return;}
         if(menu.batchMode){batchClick(p,menu,e,clicked);return;}
+        if(menu.socketMode){socketClick(p,menu,e,clicked);return;}
         if((clicked==23||clicked==25)&&!menu.reforging&&e.getClick()==ClickType.LEFT){
             Bukkit.getScheduler().runTask(plugin,()->{
                 if(!p.isOnline()||p.getOpenInventory().getTopInventory()!=menu.inventory)return;
@@ -1299,6 +1385,7 @@ final class Equipment implements Listener {
             long cost=clicked==18?120:clicked==20?150:180;int crystals=clicked==18?6:clicked==20?8:10;
             craftAccessory(p,target,theme,title,cost,crystals);reopen(p);return;
         }
+        if(clicked==21&&e.getClick()==ClickType.LEFT){openSockets(p);return;}
         if(clicked!=10&&clicked!=12&&clicked!=14)return;
         // A fight can start after the workshop has opened. Recheck before spending or destroying.
         if(clicked!=12&&!canManageGear(p))return;
