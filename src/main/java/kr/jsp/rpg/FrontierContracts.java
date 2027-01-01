@@ -18,9 +18,13 @@ final class FrontierContracts {
 
     enum Phase { AVAILABLE, ACTIVE, READY, CLAIMED }
 
+    static int progress(ConfigurationSection config,String key,int required){
+        return Math.max(0,Math.min(required,config.getInt(key+".kills")));
+    }
+
     static Phase phase(ConfigurationSection config,String key,long today,int required){
         if(config.getBoolean(key+".active")){
-            return config.getInt(key+".kills")>=required?Phase.READY:Phase.ACTIVE;
+            return progress(config,key,required)>=required?Phase.READY:Phase.ACTIVE;
         }
         return config.getLong(key+".claimedDay",Long.MIN_VALUE)>=today?Phase.CLAIMED:Phase.AVAILABLE;
     }
@@ -39,7 +43,7 @@ final class FrontierContracts {
             Phase state=phase(config,key,today,contract.kills);
             int done=switch(state){
                 case AVAILABLE->0;
-                case ACTIVE->Math.max(0,config.getInt(key+".kills"));
+                case ACTIVE->progress(config,key,contract.kills);
                 case READY,CLAIMED->contract.kills;
             };
             packet.append('|').append(contract.title).append('~').append(state.name()).append('~')
@@ -64,7 +68,7 @@ final class FrontierContracts {
                 player.sendMessage(title+" §7수락 · 이 권역의 몬스터 "+contract.kills+"마리");
                 player.sendMessage("§7보상 §e"+contract.gold+" G §7· 경험치 "+contract.xp+" · 강화 결정 2개");
             }
-            case ACTIVE -> player.sendMessage(title+" §7· "+config.getInt(key+".kills")+" / "+contract.kills);
+            case ACTIVE -> player.sendMessage(title+" §7· "+progress(config,key,contract.kills)+" / "+contract.kills);
             case CLAIMED -> player.sendMessage(title+" §7· 오늘 보상을 받았습니다. 한국 시간 자정 이후 다시 수락할 수 있습니다.");
             case READY -> {
                 config.set(key+".active",false);
