@@ -178,6 +178,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.134.0 전직별 보조기 효과 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53052261091) | Lv.10 전직 16종의 적중 효과와 메뉴 미리보기 추가. 검성 선택과 서버 재시작 후 지면 강타 적중 및 신속 적용을 확인했다. |
 | 0.135.0 테마별 보스 패턴 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53054385515) | 봉인의 십자, 가시뿌리, 화염 장벽과 입장 전 공략 안내. 지하성에서 예고와 방어 판정을 확인했다. |
 | 0.136.0 던전 순회 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53057212699) | 일반과 고난도 순회 기록 분리, 미완료 테마 선택, 반복 완주 보너스. 세 테마 12개 구역과 보스 경고·방어 판정, 완주 후 서버 재시작 검증. |
+| 0.137.0 몬스터 도감 메달 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53058607838) | Shift+Q에서 24종 기록과 서식지 확인, 6개 분류와 전체 도감의 동·은·금 보상 21개. 기존 누적 처치 기록 사용. |
 
 ## Estimated completion by area
 
@@ -191,8 +192,10 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 22% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 27% |
-| **Overall** | **About 54%** |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 29% |
+| **Overall** | **About 55%** |
+
+0.137.0 던전·수집 등 복합 분야 추정 27% → 29%, 전체 약 54% → 55%. 서버 도감 메뉴와 단계별 수집 보상을 반영했다. Paper에서 던전 동메달 3개 수령, 강화 결정 9개 증가, 은메달 조기 수령과 중복 지급 차단, 재시작 후 수령 기록을 확인했다. 21개 조건은 단위 테스트로 검사했다. 나머지 18개 보상 수령과 구버전 실사용 기록 이전은 실제 플레이에서 확인이 필요하다.
 
 0.136.0 던전 등 복합 분야 추정 25% → 27%, 전체 약 53% → 54%. 세 테마를 아우르는 반복 목표와 보상, 진행도 저장 및 자동 플레이 확인을 반영했다. 두 난이도의 6회 클리어 순서 46,656개를 로직으로 검사했다. Paper에서는 일반 난이도로 저항 효과와 처치 가속을 사용했다. 고난도 완주와 실제 회피 난이도는 직접 검증이 필요하다.
 
