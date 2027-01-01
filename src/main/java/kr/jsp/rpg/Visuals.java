@@ -22,6 +22,7 @@ final class Visuals implements Listener {
     private final RpgPlugin p;
     private final NamespacedKey weapon,rarity,menuKey,gearSlot;
     private final NamespacedKey creatureBoss;
+    private final Map<UUID,BossBar> huntBars=new HashMap<>();
     private final Map<UUID,BossBar> bars=new HashMap<>();
     private final Map<UUID,BossBar> targetBars=new HashMap<>();
     private final Set<TextDisplay> damageTexts=new HashSet<>();
@@ -66,7 +67,7 @@ final class Visuals implements Listener {
         }catch(Exception ex){p.getLogger().warning("Resource pack unavailable (gameplay still works): "+ex);if(http!=null){http.stop(0);http=null;}}
         for(Player player:Bukkit.getOnlinePlayers())prepare(player);
     }
-    void stop(){focusUntil.clear();aiming.clear();if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
+    void stop(){huntBars.values().forEach(BossBar::removeAll);huntBars.clear();focusUntil.clear();aiming.clear();if(http!=null)http.stop(0);bars.values().forEach(BossBar::removeAll);bars.clear();targetBars.values().forEach(BossBar::removeAll);targetBars.clear();damageTexts.forEach(Entity::remove);damageTexts.clear();recentDamage.clear();}
     void sendPack(Player player){
         p.equipment().refreshAccessoryModels(player);
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
@@ -91,7 +92,7 @@ final class Visuals implements Listener {
     private boolean flag(Player player,String key){return p.getConfig().getBoolean(p.playerPath(player)+".visual."+key,true);}
     private void toggle(Player player,String key){if(key.equals("damage"))recentDamage.remove(player.getUniqueId());p.getConfig().set(p.playerPath(player)+".visual."+key,!flag(player,key));p.changed();}
     @EventHandler public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline()){prepare(e.getPlayer());if(flag(e.getPlayer(),"pack"))sendPack(e.getPlayer());}},30);}
-    @EventHandler public void quit(PlayerQuitEvent e){focusMode(e.getPlayer(),false);packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
+    @EventHandler public void quit(PlayerQuitEvent e){clearHunt(e.getPlayer());focusMode(e.getPlayer(),false);packStatus.remove(e.getPlayer().getUniqueId());recentDamage.remove(e.getPlayer().getUniqueId());BossBar b=bars.remove(e.getPlayer().getUniqueId());if(b!=null)b.removeAll();BossBar target=targetBars.remove(e.getPlayer().getUniqueId());if(target!=null)target.removeAll();}
     private void prepare(Player player){
         for(int n=0;n<36;n++){ItemStack i=player.getInventory().getItem(n);if(skin(i))player.getInventory().setItem(n,i);}
         ItemStack offhand=player.getInventory().getItemInOffHand();if(skin(offhand))player.getInventory().setItemInOffHand(offhand);
@@ -181,8 +182,26 @@ final class Visuals implements Listener {
         }
     }
 
+    private void clearHunt(Player player){
+        var bar=huntBars.remove(player.getUniqueId());
+        if(bar!=null)bar.removeAll();
+    }
+    private void huntHud(Player player,boolean show){
+        if(!show||!JournalHunt.enabled(p,player)){clearHunt(player);return;}
+        int[] kills=Bestiary.counts(p,player);
+        var hunt=JournalHunt.read(p,player,kills);
+        if(hunt==null){clearHunt(player);return;}
+        var bar=huntBars.computeIfAbsent(player.getUniqueId(),id->{
+            var created=Bukkit.createBossBar("",BarColor.GREEN,BarStyle.SEGMENTED_10);
+            created.addPlayer(player);
+            return created;
+        });
+        bar.setTitle("§a도감 §f"+hunt.line(kills));
+        bar.setProgress(hunt.fraction(kills));
+    }
     void hud(Player player){
         boolean show=flag(player,"hud");
+        huntHud(player,show);
         BossBar b=bars.get(player.getUniqueId());
         if(!show){if(b!=null)b.setVisible(false);clearTarget(player);return;}
         double max=Objects.requireNonNull(player.getAttribute(Attribute.GENERIC_MAX_HEALTH)).getValue();
@@ -281,13 +300,14 @@ final class Visuals implements Listener {
             },1L,1L);
         }catch(RuntimeException ex){p.getLogger().warning("Floating damage display unavailable: "+ex.getMessage());}
     }
-    private static final class Menu implements InventoryHolder{Inventory inv;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
+    private static final class Menu implements InventoryHolder{Inventory inv;JournalHunt hunt;final String page;Menu(String page){this.page=page;}public Inventory getInventory(){return inv;}}
     private ItemStack icon(Material material,int cmd,String title,String... lore){
         ItemStack i=new ItemStack(material);ItemMeta m=i.getItemMeta();m.setDisplayName(title);m.setLore(List.of(lore));if(cmd>0)m.setCustomModelData(cmd);m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);i.setItemMeta(m);return i;
     }
     private ItemStack button(int id,String title,String... lore){return icon(Material.PAPER,9100+id,title,lore);}
-    private void journal(Inventory inv,Player player){
+    private void journal(Inventory inv,Player player,Menu menu){
         int[] kills=Bestiary.counts(p,player);
+        menu.hunt=JournalHunt.read(p,player,kills);
         int claimed=0,ready=0;
         for(int slot=10;slot<=34;slot++){
             var medal=JournalMedal.at(slot);
@@ -308,6 +328,8 @@ final class Visuals implements Listener {
             }
             lore.add("§6"+medal.gold()+" G · 강화 결정 "+medal.shards()+"개");
             lore.add(paid?"§8수령 완료":earned?"§a좌클릭하여 수령":"§7목표 미달");
+            boolean tracking=menu.hunt!=null&&menu.hunt.medal().equals(medal);
+            if(!paid)lore.add(tracking?"§b추적 중 · 우클릭 해제":"§b우클릭 · 사냥 목표 추적");
             Material metal=switch(medal.tier()){
                 case 0->Material.COPPER_INGOT;
                 case 1->Material.IRON_INGOT;
@@ -320,6 +342,14 @@ final class Visuals implements Listener {
             "§7위에서부터 동 1회 · 은 5회 · 금 15회",
             "§7맨 오른쪽은 전체 24종 달성 보상입니다.",
             "§7보상은 각 1회 · 가방 초과분은 보상함으로"));
+        if(menu.hunt!=null){
+            var hunt=menu.hunt;
+            boolean dungeon=DungeonObjective.THEMES.contains(hunt.destination());
+            inv.setItem(39,icon(Material.COMPASS,0,"§a추적 · "+hunt.medal().title(),
+                "§f"+hunt.line(kills),hunt.done()?"§e메달 좌클릭으로 보상 수령":dungeon?"§e클릭하면 해당 던전 선택":"§e클릭하면 사냥터로 이동",
+                "§7진행 막대는 전체 목표 처치 수 기준"));
+            inv.setItem(41,icon(Material.ARROW,0,"§b다음 미완료 몬스터","§7좌클릭 · 대상 변경","§7우클릭 · 추적 해제"));
+        }else inv.setItem(39,icon(Material.COMPASS,0,"§7추적 중인 메달 없음","§b메달을 우클릭해 추적하세요."));
         inv.setItem(37,button(11,"§b사냥터 지도"));
         inv.setItem(43,button(14,"§d봉인 던전"));
     }
@@ -362,7 +392,7 @@ final class Visuals implements Listener {
                 i.setItem(22,button(1,"§e장비 능력치",p.equipment().statsLines(player).toArray(String[]::new)));
                 ItemStack hand=player.getInventory().getItemInMainHand();if(!hand.getType().isAir())i.setItem(29,hand.clone());
             }
-            if(page.equals("journal"))journal(i,player);
+            if(page.equals("journal"))journal(i,player,h);
             if(page.equals("skills"))p.progression().fill(i,player);
             if(page.equals("settings")){
                 i.setItem(11,button(5,"§fHUD "+(flag(player,"hud")?"§aON":"§cOFF")));
@@ -379,7 +409,7 @@ final class Visuals implements Listener {
         e.setCancelled(true);if(!(e.getWhoClicked() instanceof Player player)||e.getRawSlot()<0||e.getRawSlot()>=(e.getView().getTopInventory().getHolder() instanceof Menu menu&&menu.page.equals("world")?54:45))return;
         int slot=e.getRawSlot();boolean shift=e.isShiftClick();
         boolean trophiesOnly=e.getClick()==ClickType.RIGHT;
-        if(h.page.equals("journal")&&e.getClick()!=ClickType.LEFT)return;
+        if(h.page.equals("journal")&&e.getClick()!=ClickType.LEFT&&!trophiesOnly)return;
         if(h.page.equals("main")&&slot==35&&!trophiesOnly&&e.getClick()!=ClickType.LEFT)return;
         Bukkit.getScheduler().runTask(p,()->{
             if(!player.isOnline()||player.isDead()||player.getOpenInventory().getTopInventory().getHolder()!=h)return;
@@ -397,9 +427,38 @@ final class Visuals implements Listener {
                     }
                 }
                 case "journal" -> {
+                    var medal=JournalMedal.at(slot);
+                    if(trophiesOnly){
+                        if(slot==41)JournalHunt.save(p,player,null);
+                        else if(medal!=null&&!Bestiary.claimed(p,player,medal)){
+                            boolean remove=h.hunt!=null&&medal.equals(h.hunt.medal());
+                            JournalHunt.save(p,player,remove?null:JournalHunt.resolve(medal.key(),"",Bestiary.counts(p,player)));
+                        }else return;
+                        huntHud(player,flag(player,"hud"));
+                        open(player,"journal");
+                        return;
+                    }
+                    if(slot==39||slot==41){
+                        int[] kills=Bestiary.counts(p,player);
+                        var hunt=JournalHunt.read(p,player,kills);
+                        if(hunt==null||hunt.done())return;
+                        if(!hunt.equals(h.hunt)){open(player,"journal");return;}
+                        if(slot==41){
+                            JournalHunt.save(p,player,hunt.next(kills));
+                            huntHud(player,flag(player,"hud"));
+                            open(player,"journal");
+                        }else if(!p.dungeon().canRoute(player)||!RuinGuardians.playing(player)){
+                            player.sendMessage("§c도전과 귀환을 마친 뒤 서바이벌 또는 모험 모드에서 이동하세요.");
+                        }else if(DungeonObjective.THEMES.contains(hunt.destination())){
+                            p.dungeon().selectForHunt(player,hunt.destination());
+                        }else{
+                            player.closeInventory();
+                            p.regions().travel(player,hunt.destination());
+                        }
+                        return;
+                    }
                     if(slot==37){open(player,"world");return;}
                     if(slot==43){p.dungeon().open(player);return;}
-                    var medal=JournalMedal.at(slot);
                     if(medal!=null){
                         Bestiary.claim(p,player,medal);
                         open(player,"journal");

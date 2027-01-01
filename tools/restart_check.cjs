@@ -28,6 +28,8 @@ async function run(){
     bot.clickWindow(18,0,0).catch(()=>{});
     await until('saved medals',()=>JSON.stringify(bot.currentWindow?.slots[4]?.nbt??{}).includes('메달 수령 3/21'));
     for(const slot of [13,14,15])assert.equal(bot.currentWindow.slots[slot].name,'lime_dye');
+    assert(JSON.stringify(bot.currentWindow.slots[39].nbt).includes('이끼 사냥꾼'));
+    console.log('Hunt tracking verified preferred species after restart');
     console.log('Bestiary medal claims verified after restart');
     bot.closeWindow(bot.currentWindow);
     bot.chat('/rpg talents');

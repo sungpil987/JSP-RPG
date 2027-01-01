@@ -352,6 +352,17 @@ async function run() {
     bot.closeWindow(bot.currentWindow);
     await openMain();
     const loreAt = (client, slot) => JSON.stringify(client.currentWindow?.slots[slot]?.nbt ?? {});
+    await click(18, 'open hunt journal');
+    await click(14, 'track grove bronze', bot, 1);
+    assert(loreAt(bot,39).includes('숲의 포자병'));
+    await click(41, 'cycle incomplete species');
+    assert(loreAt(bot,39).includes('이끼 사냥꾼'));
+    await click(39, 'select tracked dungeon');
+    assert(loreAt(bot,2).includes('가시뿌리'));
+    await click(22, 'switch to ember');
+    await click(22, 'return to crypt');
+    bot.closeWindow(bot.currentWindow);
+    await openMain();
     await click(24, 'story journal');
     assert(loreAt(bot, 4).includes('/11 챕터 완료'));
     assert(loreAt(bot, 39).includes('새벽의 세 번의 종'));
@@ -569,6 +580,10 @@ async function run() {
             // Match the first stationary fixture during knockback from boss attacks.
             reconnect.physicsEnabled = false;
             reconnect.on("kicked", reason => console.error("Circuit disconnect:", reason));
+            let huntMoved=false;
+            reconnect._client.on('boss_bar',packet=>{
+                if(JSON.stringify(packet.title??'').includes('서리 궁수'))huntMoved=true;
+            });
             let circuitAwards = 0, chamberClears = 0;
             const warnings = new Set(), impacts = new Set();
             reconnect.on('messagestr', message => {
@@ -614,6 +629,8 @@ async function run() {
             const beforeBook=count('upgrade_shard');
             await openMain(reconnect);
             await click(18,'vanilla bestiary',reconnect);
+            assert(huntMoved,'Missing automatic next target in boss bar');
+            assert(loreAt(reconnect,39).includes('보상 수령 가능'));
             assert(loreAt(reconnect,13).includes('봉인 수호자'));
             assert(loreAt(reconnect,22).includes('목표 미달'));
             await click(22,'locked silver medal',reconnect);
@@ -627,6 +644,11 @@ async function run() {
             await click(13,'duplicate bronze claim',reconnect);
             assert.equal(count('upgrade_shard'),beforeBook+9);
             assert(loreAt(reconnect,4).includes('메달 수령 3/21'));
+            assert(loreAt(reconnect,39).includes('추적 중인 메달 없음'));
+            await click(23,'pin silver for restart',reconnect,1);
+            await click(41,'next silver target',reconnect);
+            assert(loreAt(reconnect,39).includes('이끼 사냥꾼'));
+            console.log('Hunt tracking verified route, cycling, auto advance and claim cleanup');
             console.log('Bestiary verified three bronze medals, silver gate and duplicate rejection');
             reconnect.closeWindow(reconnect.currentWindow);
             const origin = reconnect.entity.position.clone();

@@ -106,6 +106,15 @@ final class Dungeon implements Listener {
         return icon(Material.ENDER_EYE,"§b"+(route.hard()?"고난도":"일반")+" 던전 순회 "+route.count()+"/3",lore);
     }
 
+    boolean canRoute(Player player){
+        return !active(player)&&!plugin.getConfig().getBoolean(returnPath(player)+".pending");
+    }
+    void selectForHunt(Player player,String selected){
+        if(!canRoute(player)||!DungeonObjective.THEMES.contains(selected))return;
+        plugin.getConfig().set(plugin.playerPath(player)+".dungeon.theme",selected);
+        plugin.changed();
+        open(player);
+    }
     void open(Player player){
         String selected=theme(player);
         Menu holder=new Menu();Inventory inv=Bukkit.createInventory(holder,27,"§8◆ §5"+themeTitle(selected));holder.inventory=inv;

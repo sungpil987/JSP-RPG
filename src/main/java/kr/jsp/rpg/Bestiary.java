@@ -142,6 +142,8 @@ final class Bestiary {
             player.sendMessage("§c골드 보유 한도에 도달했습니다. 골드를 사용한 후 다시 수령하세요.");
             return;
         }
+        var hunt=JournalHunt.read(p,player,counts(p,player));
+        if(hunt!=null&&hunt.medal().equals(medal))JournalHunt.save(p,player,null);
         p.getConfig().set(medalKey(p,player,medal),true);
         p.equipment().awardGold(player,medal.gold());
         var rewards=new java.util.ArrayList<org.bukkit.inventory.ItemStack>();

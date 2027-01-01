@@ -16,6 +16,12 @@ record JournalMedal(int group, int tier) {
         int column=slot%9;
         return slot>=10&&slot<=34&&column>=1&&column<=7?new JournalMedal(column-1,slot/9-1):null;
     }
+    static JournalMedal fromKey(String key){
+        if(key==null||key.isEmpty())return null;
+        for(int g=0;g<KEYS.length;g++)for(int t=0;t<GOALS.length;t++)
+            if((KEYS[g]+"."+GOALS[t]).equals(key))return new JournalMedal(g,t);
+        return null;
+    }
     String key(){return KEYS[group]+"."+goal();}
     String title(){return GROUP_NAMES[group]+" · "+MEDALS[tier]+"메달";}
     int goal(){return GOALS[tier];}
