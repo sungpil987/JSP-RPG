@@ -179,6 +179,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.135.0 테마별 보스 패턴 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53054385515) | 봉인의 십자, 가시뿌리, 화염 장벽과 입장 전 공략 안내. 지하성에서 예고와 방어 판정을 확인했다. |
 | 0.136.0 던전 순회 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53057212699) | 일반과 고난도 순회 기록 분리, 미완료 테마 선택, 반복 완주 보너스. 세 테마 12개 구역과 보스 경고·방어 판정, 완주 후 서버 재시작 검증. |
 | 0.137.0 몬스터 도감 메달 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53058607838) | Shift+Q에서 24종 기록과 서식지 확인, 6개 분류와 전체 도감의 동·은·금 보상 21개. 기존 누적 처치 기록 사용. |
+| 0.138.0 도감 사냥 추적 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53059910556) | 메달 21개 추적, 별도 진행 막대, 몬스터 자동·수동 전환, 사냥터 이동과 던전 선택, 수령 후 해제 및 재시작 복원. |
 
 ## Estimated completion by area
 
@@ -192,8 +193,10 @@ These conservative estimates are against the full requested game, not percentage
 | Art, HUD, and client experience | 35% |
 | World, town, and travel | 30% |
 | Story and quests | 22% |
-| Dungeon, raid, life skills, collection, cosmetics, and endgame | 29% |
+| Dungeon, raid, life skills, collection, cosmetics, and endgame | 30% |
 | **Overall** | **About 55%** |
+
+0.138.0 수집 등 복합 분야 추정 29% → 30%. 기존 도감의 사냥 추적 기능을 확장했으며 전체 추정은 약 55% 유지. 단위 테스트 45개 통과. Paper에서 숲 성소 선택, 추적 대상 수동 변경과 서리 궁수 자동 전환, 동메달 수령 후 해제, 재시작 후 은메달 대상 복원을 확인했다. 필드 이동 제한과 실제 HUD 가독성 확인은 남아 있다.
 
 0.137.0 던전·수집 등 복합 분야 추정 27% → 29%, 전체 약 54% → 55%. 서버 도감 메뉴와 단계별 수집 보상을 반영했다. Paper에서 던전 동메달 3개 수령, 강화 결정 9개 증가, 은메달 조기 수령과 중복 지급 차단, 재시작 후 수령 기록을 확인했다. 21개 조건은 단위 테스트로 검사했다. 나머지 18개 보상 수령과 구버전 실사용 기록 이전은 실제 플레이에서 확인이 필요하다.
 
