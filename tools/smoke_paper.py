@@ -437,7 +437,7 @@ def main():
                                     slots = int(fill.group(1))
                                     assert 0 < slots <= 36
                                     # Keep the stationary client alive through a complete telegraph.
-                                    process.stdin.write("effect give JspPlaytest minecraft:resistance 9 4 true\n")
+                                    process.stdin.write("effect give JspPlaytest minecraft:resistance 60 4 true\n")
                                     process.stdin.write(f"give JspPlaytest minecraft:wooden_hoe {slots}\n")
                                     process.stdin.flush()
                                     bag_filled = True
@@ -466,6 +466,7 @@ def main():
                                     death_fixture = True
                                 if not workshop_hit and "WORKSHOP_COMBAT_READY" in recent:
                                     process.stdin.write(
+                                        'effect clear JspPlaytest minecraft:resistance\n'
                                         'execute at JspPlaytest run summon minecraft:husk ~2 ~ ~ {NoAI:1b,Silent:1b,Tags:["jsp_workshop_test"]}\n'
                                         'execute at JspPlaytest run damage JspPlaytest 2 minecraft:mob_attack by @e[tag=jsp_workshop_test,limit=1,sort=nearest]\n'
                                         'execute at JspPlaytest run kill @e[tag=jsp_workshop_test,distance=..5]\n'
@@ -500,6 +501,7 @@ def main():
                                     guard_finished = True
                                 if not spawned and "FIRST_HUNT_FIXTURE_READY" in recent:
                                     # Stationary one-hit fixtures use the normal tagged-mob reward path.
+                                    process.stdin.write("effect give JspPlaytest minecraft:resistance 60 4 true\n")
                                     for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
                                         nbt = '{NoAI:1b,Health:1.0f,BukkitValues:{"jsp-rpg:test_mob":1b}}'
                                         process.stdin.write(f"execute at JspPlaytest run summon minecraft:husk ~{x} ~ ~{z} {nbt}\n")
