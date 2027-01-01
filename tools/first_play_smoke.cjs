@@ -350,6 +350,33 @@ async function run() {
     await until('enhanced guild weapon', () => enhanced);
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
     bot.closeWindow(bot.currentWindow);
+    const fieldHealthBefore=bot.health;
+    let fieldIncoming=false,fieldOutgoing=false;
+    const observeFieldDamage=message=>{
+        const line=message?.toString?.()??String(message??'');
+        if(/받은 피해\s+[0-9]/.test(line))fieldIncoming=true;
+        if(/준 피해\s+[0-9]/.test(line))fieldOutgoing=true;
+    };
+    bot.on('messagestr',observeFieldDamage);
+    bot.on('actionBar',observeFieldDamage);
+    bot._client.on('action_bar',packet=>observeFieldDamage(packet.text??''));
+    bot._client.on('system_chat',packet=>{if(packet.isActionBar)observeFieldDamage(packet.content);});
+    bot.chat('/rpg beast sprout');
+    const fieldCreature=await until('custom field creature',()=>bot.nearestEntity(entity=>
+        entity.name==='husk'&&entity.position.distanceTo(bot.entity.position)<18));
+    for(let attempt=0;attempt<12&&!fieldOutgoing;attempt++){
+        const current=bot.entities[fieldCreature.id];
+        if(current&&current.position.distanceTo(bot.entity.position)<4.1)bot.attack(current);
+        await delay(350);
+    }
+    await until('custom field creature damage to player',()=>bot.health<fieldHealthBefore&&fieldIncoming);
+    await until('player damage to custom field creature',()=>fieldOutgoing);
+    bot.off('messagestr',observeFieldDamage);
+    bot.off('actionBar',observeFieldDamage);
+    console.log('Field creature verified two-way damage with live custom mob combat');
+    console.log('FIELD_CREATURE_CLEANUP');
+    await until('field fixture removed',()=>!bot.entities[fieldCreature.id]);
+    await delay(5500);
     bot.chat('/rpg sockettest');
     const socketTestGear = await until('socket test gear', () => bot.inventory.items().find(item =>
         JSON.stringify(item.nbt ?? {}).includes('Paper 소켓 검증 장비')));

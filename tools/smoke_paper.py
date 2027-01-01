@@ -419,7 +419,7 @@ def main():
                         env={**os.environ, "JSP_RESTART_CHECK_PATH": str(server_dir / "restart-expected.json")}
                     ) as client:
                         deadline = time.monotonic() + 320
-                        spawned = workshop_hit = test_admin = False
+                        spawned = workshop_hit = test_admin = field_creature_cleared = False
                         combat_guard_buffer = False
                         combat_guard_paused = False
                         guard_finished = False
@@ -436,6 +436,12 @@ def main():
                                     process.stdin.write("op JspPlaytest\n")
                                     process.stdin.flush()
                                     test_admin = True
+                                if not field_creature_cleared and "FIELD_CREATURE_CLEANUP" in recent:
+                                    process.stdin.write(
+                                        "execute at JspPlaytest run kill @e[type=minecraft:husk,distance=..10,sort=nearest,limit=1]\n"
+                                    )
+                                    process.stdin.flush()
+                                    field_creature_cleared = True
                                 fill = re.search(r"INBOX_FILL_SLOTS=(\d+)", recent)
                                 if fill and not bag_filled:
                                     slots = int(fill.group(1))
