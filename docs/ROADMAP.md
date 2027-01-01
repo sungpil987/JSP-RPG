@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 30129)
+Total output lines: 369
+
 Warning: truncated output (original token count: 31758)
 Total output lines: 377
 
@@ -133,8 +136,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.95.0 첫 전투와 귀환 | CI 통과 · 실화면 대기 | 개인별 수치 표시, 1인칭 피격 위치 조정, 던전 종료 시 복귀 좌표·게임 모드 검증. Paper에서 시작 검 반격과 양방향 액션바·숫자 데이터 수신 확인. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827/artifacts/18292829733) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52878067827/artifacts/18293514450) |
 | 0.96.0 첫 사냥과 장비 성장 | CI 통과 · 실화면 대기 | 첫 모험 안내에 의뢰 상태 표시. 첫 사냥에서 선택 직업의 강화 가능 무기를 확정 지급. Paper에서 테스트 몬스터 5마리 처치, 보상 1회 수령, +1 강화 확인. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138/artifacts/18294935499) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52879212138/artifacts/18293388708) |
 | 0.97.0 던전 클리어와 복귀 | CI 통과 · 실제 전투 대기 | 살아 있는 적만 집계해 구역 전환을 안정화. 재접속 귀환이 실패하면 원래 좌표를 보존하며 다른 사람의 활성 구역은 청소하지 않음. Paper에서 일반 던전 네 구역, 클리어 1회, 증표 지급, 귀환 검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325) · [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325/artifacts/18295595666) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/52880441325/artifacts/18295270461) |
-| 0.98.0 던전 중단과 장비 보존 | CI 통과 · 실화면 대기 | 이동 실패 시 웨이브 시작 방지. 월드 이동 전에 원래 게임 모드를 복구. Paper 자동 접속으로 자진 퇴장 후 생존 모드, 재접속 후 출발 위치와 생존 모드, +1 길드 무기 한 자루와 석실 증표 한 개를 확인. 네 구역 정리는 테스트용 피해 명령 사용. [Actions](https://github.com/sungpil…1758 tokens truncated…렬 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52897895435) |
-| 0.109.0 성기사·무투가 무기 외형 | CI 통과 · 실제 플레이 대기 | 성기사 영웅~신화 성검 3종, 무투가 영웅~신화 권갑 3종 자체 모델 제작. 총 12개 자체 모델, 기존 48개 직업/등급 CMD 유지. 각 큐브 좌표·재질 참조 검사 추가. 실제 손 정렬·렌더 품질 검증 대기. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52900884365) |
+| 0.98.0 던전 중단과 장비 보존 | CI 통과 · 실화면 대기 | 이동 실패 시 웨이브 시작 방지. 월드 이동 전에 원래 게임 모드를 복구. Paper 자동 접속으로 자진 퇴장 후 생존 모드, 재접속 후 출발 위치와 생존 모드, +1 길드 무기 한 자루와 석실 증표 한 개를 확인. 네 구역 …129 tokens truncated…더 품질 검증 대기. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52900884365) |
 | 0.110.0 직업별 전투 스타일 | CI 통과 · 실제 플레이 대기 | 8직업 기본기 사거리·형태를 공용 SkillStyle 규칙으로 관리, 보조기 반경 3.6~5블록 및 직업별 피해 계수, 궁수/창술사 전방 조준, 지원 직업 피해와 회복 균형 조정. 스킬 성장 GUI에서 실제 사거리·효과·회피 시간 표시, 첫 모험 키 안내 보강. 단위 테스트 추가. 실제 사냥 난이도 및 밸런스 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52901319456) |
 | 0.111.0 첫 플레이 동선 및 준비 상태 | CI 통과 · 실제 플레이 대기 | 첫 사냥 0~5 진행 및 수령 안내를 기존 스토리 추적이 없을 때 HUD/보스바에 표시. 수습 무기 보상에 식량 8개 추가, 일반 의뢰 수령 시 플레이어와 설정 저장. 첫 모험 추천 다음 목표 및 +1 강화 실제 비용, 던전 권장 레벨/무기/체력/마나 상태 표시(입장 제한 없음). 기존 보상 수령 상태 보존. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52902142576) |
 | 0.112.0 장비 파밍 보장 | CI 통과 · 실플레이 대기 | 일반 RPG 몬스터 6회, 정예 4회 연속 무장비 드롭 시 장비 1개 보장. 등급별 실패 누적 저장, 기존 확률/등급 분포 유지 및 일반 바닐라 몹 보장 제외. 신규 랜덤/던전 장비 고유 ID 부여. 던전 보상 등급 확률 및 필요 Lv.5 표시. 순수 확률·보장 테스트 추가. 실제 파밍 속도 미검증. [Actions](https://github.com/sungpil987/JSP-RPG/actions/runs/52904577195) |
@@ -171,6 +173,7 @@ Progress measures implemented and verified player-facing scope, not the number o
 | 0.136.0 던전 순회 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53057212699) | 일반과 고난도 순회 기록 분리, 미완료 테마 선택, 반복 완주 보너스. 세 테마 12개 구역과 보스 경고·방어 판정, 완주 후 서버 재시작 검증. |
 | 0.137.0 몬스터 도감 메달 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53058607838) | Shift+Q에서 24종 기록과 서식지 확인, 6개 분류와 전체 도감의 동·은·금 보상 21개. 기존 누적 처치 기록 사용. |
 | 0.138.0 도감 사냥 추적 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53059910556) | 메달 21개 추적, 별도 진행 막대, 몬스터 자동·수동 전환, 사냥터 이동과 던전 선택, 수령 후 해제 및 재시작 복원. |
+| 0.138.1 지역 의뢰 진행값 방어 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53089441673) | 음수·목표 초과 저장값을 표시와 완료 판정에서 0~목표로 제한. 음수/최대 정수 저장값 단위 회귀 테스트, Paper 서버 패키지·기동, Windows 런처 및 Fabric UI 작업 통과. 플레이어 데이터 형식과 월드에는 변경 없음. |
 
 ## Estimated completion by area
 
