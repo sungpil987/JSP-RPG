@@ -766,6 +766,15 @@ final class Equipment implements Listener {
     }
     void stats(Player p){p.sendMessage("§6◆ 장비 능력치 §f공격 +"+stat(p,atk)+" | 방어 +"+stat(p,def)+" | 치명타 "+Math.min(75,5+stat(p,crit)+plugin.progression().critBonus(p))+"%");p.sendMessage("§e골드 "+gold(p)+" §d강화 결정 "+count(p)+" §5세트 방어구 "+setPieces(p)+"/4");}
     void testLoot(Player p){give(p,create(p,2,0));give(p,shards(30));gold(p,1000);stats(p);}
+    void testSocket(Player p){
+        ItemStack item=create(p,4,3,0);ItemMeta meta=item.getItemMeta();
+        meta.getPersistentDataContainer().set(req,PersistentDataType.INTEGER,0);
+        meta.getPersistentDataContainer().set(k("relic_name"),PersistentDataType.STRING,"Paper 소켓 검증 장비");
+        item.setItemMeta(meta);refresh(item);
+        for(ItemStack overflow:p.getInventory().addItem(item,shards(20)).values())give(p,overflow);
+        gold(p,2000);commitWorkshop(p);p.updateInventory();
+        p.sendMessage("§aPaper 소켓 검증 장비와 골드 2,000 G · 강화 결정 20개 지급");
+    }
     private static final String[] STAT_NAMES={"공격력","방어력","치명타"};
     private NamespacedKey statKey(int stat){return stat==0?atk:stat==1?def:crit;}
     private NamespacedKey origin(int stat){return k("reforge_origin_"+stat);}

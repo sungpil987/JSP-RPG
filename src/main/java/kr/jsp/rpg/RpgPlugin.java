@@ -355,6 +355,7 @@ public final class RpgPlugin extends JavaPlugin implements Listener {
             case "gear" -> gear.open(p);
             case "stats" -> gear.stats(p);
             case "loot" -> {if(admin(p))gear.testLoot(p);}
+            case "sockettest" -> {if(Boolean.getBoolean("jsp.rpg.socket-smoke")&&admin(p))gear.testSocket(p);}
             case "skill" -> cast(p,args.length>1&&args[1].equals("3")?3:args.length>1&&args[1].equals("2")?1:0);
             case "ultimate" -> cast(p,3);
             case "talents" -> visuals.open(p,"skills");

@@ -350,6 +350,40 @@ async function run() {
     await until('enhanced guild weapon', () => enhanced);
     console.log('First hunt verified five fixture kills, one reward claim and first enhancement');
     bot.closeWindow(bot.currentWindow);
+    bot.chat('/rpg sockettest');
+    const socketTestGear = await until('socket test gear', () => bot.inventory.items().find(item =>
+        JSON.stringify(item.nbt ?? {}).includes('Paper 소켓 검증 장비')));
+    await bot.equip(socketTestGear,'hand');
+    bot.chat('/rpg gear');
+    await until('socket gear workshop', () => JSON.stringify(bot.currentWindow?.slots[21]?.nbt ?? {}).includes('보석 소켓'));
+    await click(21,'open socket workbench');
+    assert.equal(bot.currentWindow?.slots[10]?.name,'redstone');
+    assert.equal(bot.currentWindow?.slots[12]?.name,'emerald');
+    trigger(10);
+    await until('attack gem preview', () => JSON.stringify(bot.currentWindow?.slots[22]?.nbt ?? {}).includes('미리보기'));
+    const attackPreview=JSON.stringify(bot.currentWindow.slots[22].nbt);
+    assert(attackPreview.includes('40 G')&&attackPreview.includes('결정 2개')&&attackPreview.includes('공격력')&&attackPreview.includes('가방 공간 사용 없음'));
+    const attackMenu=bot.currentWindow;
+    bot.clickWindow(22,0,1).catch(error=>console.log('Socket apply:',error.message));
+    await until('first socket installed',()=>bot.currentWindow&&bot.currentWindow!==attackMenu
+        &&JSON.stringify(bot.currentWindow.slots[4]?.nbt??{}).includes('홍염 공격 보석'));
+    assert(JSON.stringify(bot.currentWindow.slots[4].nbt).includes('공격력 +2'));
+    assert(JSON.stringify(bot.currentWindow.slots[21]?.nbt??{}).includes('1/2'));
+    await click(21,'reopen two-socket preview');
+    trigger(12);
+    await until('defense gem preview',()=>JSON.stringify(bot.currentWindow?.slots[22]?.nbt??{}).includes('미리보기'));
+    const defensePreview=JSON.stringify(bot.currentWindow.slots[22].nbt);
+    assert(defensePreview.includes('50 G')&&defensePreview.includes('결정 2개')&&defensePreview.includes('방어력'));
+    const defenseMenu=bot.currentWindow;
+    bot.clickWindow(22,0,1).catch(error=>console.log('Socket apply:',error.message));
+    await until('second socket installed',()=>bot.currentWindow&&bot.currentWindow!==defenseMenu
+        &&JSON.stringify(bot.currentWindow.slots[4]?.nbt??{}).includes('비취 방어 보석'));
+    const socketed=JSON.stringify(bot.currentWindow.slots[4].nbt);
+    assert(socketed.includes('홍염 공격 보석')&&socketed.includes('비취 방어 보석')&&socketed.includes('2/2'));
+    await click(21,'verify full socket menu');
+    assert.equal(bot.currentWindow?.slots[22]?.name,'barrier');
+    console.log('Socket GUI verified two previews, exact costs, mixed stat bonuses, and full-socket refusal');
+    bot.closeWindow(bot.currentWindow);
     await openMain();
     const loreAt = (client, slot) => JSON.stringify(client.currentWindow?.slots[slot]?.nbt ?? {});
     await click(18, 'open hunt journal');

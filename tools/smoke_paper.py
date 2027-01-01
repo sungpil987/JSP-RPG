@@ -303,7 +303,7 @@ def main():
         log_path = server_dir / "paper-smoke.log"
         with log_path.open("w", encoding="utf-8") as log:
             process = subprocess.Popen(
-                ["java", "-Djsp.rpg.verify-dungeon-themes=true", "-Djsp.rpg.verify-trails=true", "-Xms512M", "-Xmx2G", "-jar", str(paper), "--nogui"],
+                ["java", "-Djsp.rpg.verify-dungeon-themes=true", "-Djsp.rpg.verify-trails=true", "-Djsp.rpg.socket-smoke=true", "-Xms512M", "-Xmx2G", "-jar", str(paper), "--nogui"],
                 cwd=server_dir,
                 stdin=subprocess.PIPE,
                 stdout=log,
@@ -419,7 +419,7 @@ def main():
                         env={**os.environ, "JSP_RESTART_CHECK_PATH": str(server_dir / "restart-expected.json")}
                     ) as client:
                         deadline = time.monotonic() + 320
-                        spawned = workshop_hit = False
+                        spawned = workshop_hit = test_admin = False
                         combat_guard_buffer = False
                         combat_guard_paused = False
                         guard_finished = False
@@ -432,6 +432,10 @@ def main():
                         try:
                             while client.poll() is None and time.monotonic() < deadline:
                                 recent = transcript.read_text(encoding="utf-8", errors="replace")
+                                if not test_admin and "JspPlaytest joined the game" in recent:
+                                    process.stdin.write("op JspPlaytest\n")
+                                    process.stdin.flush()
+                                    test_admin = True
                                 fill = re.search(r"INBOX_FILL_SLOTS=(\d+)", recent)
                                 if fill and not bag_filled:
                                     slots = int(fill.group(1))
