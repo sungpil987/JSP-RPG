@@ -432,6 +432,21 @@ async function run() {
     console.log('Socketed gear sale and salvage denied with item and wallet unchanged');
     bot.closeWindow(bot.currentWindow);
     await openMain();
+    await click(23,'open gear workshop for bulk protection');
+    await click(23,'open bulk cleanup');
+    await until('bulk gear cleanup',()=>bot.currentWindow?.title?.includes('장비 일괄 정리'));
+    assert(JSON.stringify(bot.currentWindow?.slots[4]?.nbt??{}).includes('정리 대상 0개'));
+    const bulkSocketGearBefore=JSON.stringify(bot.inventory.items().find(item=>JSON.stringify(item.nbt??{}).includes('Paper 소켓 검증 장비'))?.nbt??{});
+    const bulkWalletBefore=JSON.stringify(bot.currentWindow?.slots[6]?.nbt??{});
+    for(const [slot,action] of [[48,'bulk sale'],[50,'bulk salvage']]){
+        bot.clickWindow(slot,0,1).catch(error=>console.log('Bulk socket protection click:',error.message));
+        await delay(200);
+        assert.equal(JSON.stringify(bot.inventory.items().find(item=>JSON.stringify(item.nbt??{}).includes('Paper 소켓 검증 장비'))?.nbt??{}),bulkSocketGearBefore);
+        assert.equal(JSON.stringify(bot.currentWindow?.slots[6]?.nbt??{}),bulkWalletBefore);
+        console.log('Socketed gear preserved through '+action+' with zero eligible targets');
+    }
+    bot.closeWindow(bot.currentWindow);
+    await openMain();
     const loreAt = (client, slot) => JSON.stringify(client.currentWindow?.slots[slot]?.nbt ?? {});
     await click(18, 'open hunt journal');
     await click(14, 'track grove bronze', bot, 1);
