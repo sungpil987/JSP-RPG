@@ -40,6 +40,7 @@ final class Equipment implements Listener {
     }
     private boolean isGear(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().has(rarity,PersistentDataType.INTEGER);}
     boolean isLocked(ItemStack i){return i!=null&&i.hasItemMeta()&&i.getItemMeta().getPersistentDataContainer().getOrDefault(locked,PersistentDataType.BYTE,(byte)0)==(byte)1;}
+    private boolean hasSockets(ItemStack i){return validSocketGem(i,0)>0||validSocketGem(i,1)>0;}
     boolean toggleLock(Player p,int inventorySlot){
         if(!canManageGear(p))return false;
         if(inventorySlot<0||inventorySlot>=36){p.sendMessage("§c가방 슬롯이 올바르지 않습니다.");return false;}
@@ -52,9 +53,10 @@ final class Equipment implements Listener {
         return true;
     }
     @EventHandler public void protectLockedDrop(PlayerDropItemEvent event){
-        if(isLocked(event.getItemDrop().getItemStack())){
+        ItemStack item=event.getItemDrop().getItemStack();
+        if(isLocked(item)||hasSockets(item)){
             event.setCancelled(true);
-            event.getPlayer().sendMessage("§c잠금 장비는 버릴 수 없습니다. 가방에서 잠금을 해제하세요.");
+            event.getPlayer().sendMessage(isLocked(item)?"§c잠금 장비는 버릴 수 없습니다. 가방에서 잠금을 해제하세요.":"§c보석 장비는 버릴 수 없습니다. 가방에 보관하세요.");
         }
     }
     boolean usable(Player p,ItemStack i){
@@ -371,8 +373,10 @@ final class Equipment implements Listener {
         socketMeta.getPersistentDataContainer().set(socketGem1,PersistentDataType.INTEGER,3);socketed.setItemMeta(socketMeta);
         ForgeStats expected=new ForgeStats(12,3,7);
         ItemStack restored=ItemStack.deserializeBytes(socketed.serializeAsBytes());
+        ItemStack[] bag=new ItemStack[36];bag[0]=restored;
         if(GearSocket.capacityForRank(n(restored,rarity))!=2||socketCount(restored)!=2||!expected.equals(itemStats(restored))
                 ||stat(List.of(restored),Map.of(),atk)!=12||stat(List.of(restored),Map.of(),crit)!=7
+                ||!batchQuote(bag,35,5).items().isEmpty()
                 ||GearSocket.goldCost(1)!=40||GearSocket.goldCost(2)!=50||GearSocket.goldCost(3)!=60||GearSocket.SHARDS!=2)
             throw new IllegalStateException("Socket bonus, cost, or serialization mismatch");
         plugin.getLogger().info("Equipment sockets verified legacy defaults, two gem types, costs, and serialized stats");
@@ -899,7 +903,7 @@ final class Equipment implements Listener {
         for(int index=0;index<storage.length;index++){
             ItemStack item=storage[index];
             if(index==held||!isGear(item)||item.getAmount()!=1||isLocked(item)||pending(item)
-                    ||n(item,upgrade)!=0||!str(item,k("relic_name")).isEmpty()||!str(item,setKey).isEmpty())continue;
+                    ||hasSockets(item)||n(item,upgrade)!=0||!str(item,k("relic_name")).isEmpty()||!str(item,setKey).isEmpty())continue;
             if(item.getItemMeta().getPersistentDataContainer().has(origin(0),PersistentDataType.INTEGER)
                     ||item.getItemMeta().getPersistentDataContainer().has(origin(1),PersistentDataType.INTEGER)
                     ||item.getItemMeta().getPersistentDataContainer().has(origin(2),PersistentDataType.INTEGER))continue;
@@ -1214,6 +1218,7 @@ final class Equipment implements Listener {
         }
         if(pending(item)){player.sendMessage("§c재련 후보를 먼저 결정하세요.");return;}
         if(isLocked(item)){player.sendMessage("§c잠금 장비는 판매할 수 없습니다.");return;}
+        if(hasSockets(item)){player.sendMessage("§c보석이 장착된 장비는 판매할 수 없습니다.");return;}
         int price=salePrice(n(item,rarity),n(item,upgrade));
         if(price<=0||gold(player)>1000000000L-price){
             player.sendMessage("§c판매할 수 없거나 골드 보유 한도에 도달했습니다.");
@@ -1405,7 +1410,7 @@ final class Equipment implements Listener {
         }
         int u=n(item,upgrade),rank=n(item,rarity);
         if(salePrice(rank,u)==0)return;
-        if(clicked!=10&&isLocked(item)){p.sendMessage("§c잠금 장비는 재련하거나 분해할 수 없습니다.");return;}
+        if(clicked!=10&&(isLocked(item)||hasSockets(item))){p.sendMessage(isLocked(item)?"§c잠금 장비는 재련하거나 분해할 수 없습니다.":"§c보석이 장착된 장비는 분해할 수 없습니다.");return;}
         if(clicked==14){
             menu.quotedItem=null;
             p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));give(p,shards(1+rank+u/2));commitWorkshop(p);p.sendMessage("§a장비 분해 완료");reopen(p);return;
