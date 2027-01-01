@@ -696,8 +696,11 @@ async function run() {
             reconnect.on('messagestr', message => { if (message.includes('웨이브의 모든 적')) restartedEntry = true; });
             await trigger(11, reconnect);
             await until('restart fixture entry', () => restartedEntry && reconnect.game.gameMode === 'adventure');
-            fs.writeFileSync(process.env.JSP_RESTART_CHECK_PATH, JSON.stringify({x:origin.x,y:origin.y,z:origin.z,shards}));
-            console.log('Full restart fixture prepared with original location, enhanced sword and shard count');
+            fs.writeFileSync(process.env.JSP_RESTART_CHECK_PATH, JSON.stringify({
+                x:origin.x,y:origin.y,z:origin.z,shards,
+                socketedGems:['홍염 공격 보석','비취 방어 보석']
+            }));
+            console.log('Full restart fixture prepared with original location, enhanced sword, shard count, and socketed gear');
             const disconnected = new Promise(resolve => reconnect.once('end', resolve));
             reconnect.quit();
             await disconnected;

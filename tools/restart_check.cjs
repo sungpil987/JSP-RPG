@@ -19,8 +19,13 @@ async function run(){
     const count=key=>inventory().filter(item=>JSON.stringify(item.nbt??{}).includes(key)).reduce((sum,item)=>sum+item.count,0);
     await until('persisted sword and shard count',()=>{
         const swords=inventory().filter(item=>item.name==='iron_sword'&&JSON.stringify(item.nbt??{}).includes('길드 수습 무기'));
-        return swords.length===1&&JSON.stringify(swords[0].nbt).includes('강화 1/10')&&count('upgrade_shard')===expected.shards;
+        const socketed=inventory().filter(item=>JSON.stringify(item.nbt??{}).includes('Paper 소켓 검증 장비'));
+        return swords.length===1&&JSON.stringify(swords[0].nbt).includes('강화 1/10')&&count('upgrade_shard')===expected.shards
+            &&socketed.length===1&&(expected.socketedGems??[]).every(gem=>JSON.stringify(socketed[0].nbt).includes(gem));
     });
+    const savedSocketed=inventory().filter(item=>JSON.stringify(item.nbt??{}).includes('Paper 소켓 검증 장비'));
+    assert.equal(savedSocketed.length,1,'Socketed test gear must survive a full Paper restart');
+    for(const gem of expected.socketedGems??[])assert(JSON.stringify(savedSocketed[0].nbt).includes(gem),`Missing persisted gem: ${gem}`);
     assert(!inventory().some(item=>JSON.stringify(item.nbt??{}).includes('dungeon_trophy')
         && JSON.stringify(item.nbt).includes('석실의 파편')), 'spent crypt trophy reappeared after restart');
     bot.chat('/rpg');
@@ -52,6 +57,6 @@ async function run(){
     await delay(250);
     assert.equal(procs,1);
     console.log('Blade specialization verified after Paper restart, ground slam hit and single speed proc');
-    console.log('Full Paper restart verified return position, survival mode, enhanced guild sword, shard count and spent trophy');
+    console.log('Full Paper restart verified return position, survival mode, enhanced sword, shard count, spent trophy, and both socketed gems');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>bot.quit());
