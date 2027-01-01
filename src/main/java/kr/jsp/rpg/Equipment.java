@@ -372,6 +372,7 @@ final class Equipment implements Listener {
         ForgeStats expected=new ForgeStats(12,3,7);
         ItemStack restored=ItemStack.deserializeBytes(socketed.serializeAsBytes());
         if(GearSocket.capacityForRank(n(restored,rarity))!=2||socketCount(restored)!=2||!expected.equals(itemStats(restored))
+                ||stat(List.of(restored),Map.of(),atk)!=12||stat(List.of(restored),Map.of(),crit)!=7
                 ||GearSocket.goldCost(1)!=40||GearSocket.goldCost(2)!=50||GearSocket.goldCost(3)!=60||GearSocket.SHARDS!=2)
             throw new IllegalStateException("Socket bonus, cost, or serialization mismatch");
         plugin.getLogger().info("Equipment sockets verified legacy defaults, two gem types, costs, and serialized stats");
@@ -548,7 +549,7 @@ final class Equipment implements Listener {
     }
     private int stat(List<ItemStack> items,Map<String,Integer> sets,NamespacedKey key){
         int value=0;
-        for(ItemStack i:items)value+=contribution(i,key);
+        for(ItemStack i:items){ForgeStats stats=itemStats(i);value+=key.equals(atk)?stats.attack():key.equals(def)?stats.defense():key.equals(crit)?stats.crit():0;}
         if(key.equals(crit)){
             if(sets.getOrDefault("황혼 감시자",0)>=2)value+=5;
             if(sets.getOrDefault("고대 수호",0)>=4)value+=8;
