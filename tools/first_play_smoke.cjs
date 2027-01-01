@@ -431,8 +431,8 @@ async function run() {
     bot.off('messagestr',observeSocketProtection);
     console.log('Socketed gear sale and salvage denied with item and wallet unchanged');
     bot.closeWindow(bot.currentWindow);
-    await openMain();
-    await click(23,'open gear workshop for bulk protection');
+    bot.chat('/rpg gear');
+    await until('gear workshop for bulk protection',()=>bot.currentWindow?.slots[15]?.name==='gold_nugget');
     await click(23,'open bulk cleanup');
     await until('bulk gear cleanup',()=>bot.currentWindow?.title?.includes('장비 일괄 정리'));
     assert(JSON.stringify(bot.currentWindow?.slots[4]?.nbt??{}).includes('정리 대상 0개'));
