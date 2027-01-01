@@ -166,7 +166,7 @@ Total output lines: 100
 | 0.138.0 도감 사냥 추적 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53059910556) | 메달 21개 추적, 별도 진행 막대, 몬스터 자동·수동 전환, 사냥터 이동과 던전 선택, 수령 후 해제 및 재시작 복원. |
 | 0.138.1 지역 의뢰 진행값 방어 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53089441673) | 음수·목표 초과 저장값을 표시와 완료 판정에서 0~목표로 제한. 음수/최대 정수 저장값 단위 회귀 테스트, Paper 서버 패키지·기동, Windows 런처 및 Fabric UI 작업 통과. 플레이어 데이터 형식과 월드에는 변경 없음. |
 | 0.138.2 프런티어 월드 소유권 보호 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53114137812) | 새 월드만 자동 생성하고 JSP-RPG 소유 표식이 있는 월드만 다시 열도록 판정을 분리. 신규·소유·무표식·다른 소유자·대소문자 변형 다섯 경우 단위 테스트. Paper 빌드/기동, Windows 런처, Fabric UI 통과. 기존 월드 폴더와 플레이어 진행 파일은 수정하지 않음. |
-| 0.139.0 희귀 장비 보석 소켓 | CI 검증 중 | 희귀 등급은 1개, 전설·신화는 2개 소켓을 희귀도에서 계산해 구버전 장비를 무마이그레이션으로 지원. 공격·방어·치명 보석의 정확한 능력치와 비용을 미리 보고, 장비 PDC에 직접 저장한다. 잠금·재련 대기·전투 중 조작을 거부하며 가방 칸을 쓰지 않는다. 단위 테스트와 Paper 시작 시 장비 직렬화 검증 추가. 실제 플레이 화면과 재접속 확인은 남음. |
+| 0.139.0 희귀 장비 보석 소켓 | [Paper CI 통과](https://github.com/sungpil987/JSP-RPG/actions/runs/53168908825) | 희귀 등급 1개, 전설·신화 2개 소켓을 희귀도에서 계산해 구버전 장비를 무마이그레이션으로 지원. 공격·방어·치명 보석의 능력치·비용 미리보기, 전투 능력치 합산, PDC 저장을 추가했다. 보석 장비는 드롭·판매·분해·일괄 정리에서 보호한다. Java 단위 테스트 50개, Paper 1.20.1 기동·첫 플레이 프로토콜·던전/마을·팩/48 모델·백업, Windows 런처와 Fabric 빌드 통과. 보석 GUI의 실화면·재접속 확인은 대기. [서버](https://github.com/sungpil987/JSP-RPG/actions/runs/53168908825/artifacts/18414141284) · [Fabric](https://github.com/sungpil987/JSP-RPG/actions/runs/53168908825/artifacts/18413256733) |
 
 ## Estimated completion by area
 

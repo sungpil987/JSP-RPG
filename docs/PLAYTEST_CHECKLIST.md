@@ -1,6 +1,6 @@
 # JSP-RPG 첫 플레이 테스트 체크리스트
 
-현재 기준 빌드는 [0.138.0 Paper CI](https://github.com/sungpil987/JSP-RPG/actions/runs/53059910556)다. 서버와 클라이언트 파일은 해당 실행의 Artifacts에서 함께 받아 같은 버전끼리 사용한다. 기존 월드에 바로 덮어쓰지 말고 서버 폴더를 복사해 테스트한다.
+현재 기준 빌드는 [0.139.0 Paper CI](https://github.com/sungpil987/JSP-RPG/actions/runs/53168908825)다. 서버와 클라이언트 파일은 해당 실행의 Artifacts에서 함께 받아 같은 버전끼리 사용한다. 기존 월드에 바로 덮어쓰지 말고 서버 폴더를 복사해 테스트한다.
 
 ## 1. 실행 준비
 
