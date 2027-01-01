@@ -384,6 +384,26 @@ async function run() {
     assert.equal(bot.currentWindow?.slots[22]?.name,'barrier');
     console.log('Socket GUI verified two previews, exact costs, mixed stat bonuses, and full-socket refusal');
     bot.closeWindow(bot.currentWindow);
+    bot.chat('/rpg gear');
+    await until('socket protection workshop',()=>bot.currentWindow?.slots[15]?.name==='gold_nugget'
+        &&JSON.stringify(bot.currentWindow.slots[4]?.nbt??{}).includes('Paper 소켓 검증 장비'));
+    const socketedItemBeforeCleanup=JSON.stringify(bot.currentWindow.slots[4].nbt);
+    const socketWalletBeforeCleanup=JSON.stringify(bot.currentWindow.slots[16].nbt);
+    const socketProtection=new Set();
+    const observeSocketProtection=message=>{
+        if(message.includes('보석이 장착된 장비는 판매할 수 없습니다'))socketProtection.add('sale');
+        if(message.includes('보석이 장착된 장비는 분해할 수 없습니다'))socketProtection.add('salvage');
+    };
+    bot.on('messagestr',observeSocketProtection);
+    for(const [slot,action] of [[15,'sale'],[14,'salvage']]){
+        bot.clickWindow(slot,0,1).catch(error=>console.log('Socket protection click:',error.message));
+        await until('socketed gear '+action+' protection',()=>socketProtection.has(action));
+        assert.equal(JSON.stringify(bot.currentWindow?.slots[4]?.nbt??{}),socketedItemBeforeCleanup);
+        assert.equal(JSON.stringify(bot.currentWindow?.slots[16]?.nbt??{}),socketWalletBeforeCleanup);
+    }
+    bot.off('messagestr',observeSocketProtection);
+    console.log('Socketed gear sale and salvage denied with item and wallet unchanged');
+    bot.closeWindow(bot.currentWindow);
     await openMain();
     const loreAt = (client, slot) => JSON.stringify(client.currentWindow?.slots[slot]?.nbt ?? {});
     await click(18, 'open hunt journal');
